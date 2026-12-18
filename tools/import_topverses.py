@@ -18,7 +18,7 @@ BOOKS = {
     "James":"JAS","1 Peter":"1PE","2 Peter":"2PE","1 John":"1JN",
     "2 John":"2JN","3 John":"3JN","Jude":"JUD","Revelation":"REV"
 }
-REF = re.compile(r"^(.+?)\\s+(\\d+):(\\d+)$")
+REF = re.compile(r"^(.+?)\s+(\d+):(\d+)$", re.I)
 
 class Anchors(HTMLParser):
     def __init__(self):
