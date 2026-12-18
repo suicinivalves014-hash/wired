@@ -20,45 +20,61 @@ THEMES = {
 'justiça':('justiça','justo','verdade','retidão','mundo')}
 
 def clean_usfm(text):
-    text=re.sub(r'\\f .*?\\f\\*',' ',text,flags=re.S)
-    text=re.sub(r'\\x .*?\\x\\*',' ',text,flags=re.S)
-    text=re.sub(r'\\[a-zA-Z0-9]+\\*?',' ',text)
-    text=re.sub(r'\\s+',' ',text).strip()
-    return text
+    text = re.sub(r'\\f .*?\\f\*', ' ', text, flags=re.S)
+    text = re.sub(r'\\x .*?\\x\*', ' ', text, flags=re.S)
+    text = re.sub(r'\\[a-zA-Z0-9]+\*?', ' ', text)
+    text = re.sub(r'\|', ' ', text)
+    return re.sub(r'\s+', ' ', text).strip()
 
 def theme_for(text):
-    low=text.lower()
-    return next((name for name,words in THEMES.items() if any(w in low for w in words)),'reflexão')
+    low = text.lower()
+    return next((name for name, words in THEMES.items() if any(w in low for w in words)), 'reflexão')
 
 def parse_file(raw):
-    s=raw.decode('utf-8-sig',errors='replace')
-    match=re.search(r'\\id\\s+([A-Z0-9]{3})',s)
-    if not match or match.group(1) not in BOOKS: return []
-    book=BOOKS[match.group(1)]
-    tokens=list(re.finditer(r'\\c\\s+(\\d+)|\\v\\s+(\\d+(?:-\\d+)?)\\s*',s))
-    out=[]; chapter=None
-    for i,m in enumerate(tokens):
-        if m.group(1): chapter=int(m.group(1)); continue
-        if chapter is None: continue
-        verse=int(re.match(r'(\\d+)',m.group(2)).group(1))
-        end=tokens[i+1].start() if i+1<len(tokens) else len(s)
-        txt=clean_usfm(s[m.end():end])
-        txt=re.sub(r'^\\d+\\s*','',txt)
-        if len(txt)<8: continue
-        out.append({'book':book,'chapter':chapter,'verse':verse,'text':txt,'translation':'BLT','theme':theme_for(txt)})
+    s = raw.decode('utf-8-sig', errors='replace')
+    match = re.search(r'\\id\s+([A-Z0-9]{3})', s)
+    if not match or match.group(1) not in BOOKS:
+        return []
+    book = BOOKS[match.group(1)]
+    tokens = list(re.finditer(r'\\c\s+(\d+)|\\v\s+(\d+(?:-\d+)?)\s*', s))
+    out = []
+    chapter = None
+    for i, marker in enumerate(tokens):
+        if marker.group(1):
+            chapter = int(marker.group(1))
+            continue
+        if chapter is None:
+            continue
+        verse = int(re.match(r'(\d+)', marker.group(2)).group(1))
+        end = tokens[i + 1].start() if i + 1 < len(tokens) else len(s)
+        text = clean_usfm(s[marker.end():end])
+        text = re.sub(r'^\d+\s*', '', text)
+        if len(text) < 8:
+            continue
+        out.append({
+            'book': book, 'chapter': chapter, 'verse': verse,
+            'text': text, 'translation': 'BLT', 'theme': theme_for(text)
+        })
     return out
 
 def main():
-    if len(sys.argv)!=3: raise SystemExit('usage: import_porblt_usfm.py input.zip output.json')
-    rows=[]
-    with zipfile.ZipFile(sys.argv[1]) as z:
-        for name in z.namelist():
-            if name.lower().endswith(('.usfm','.sfm')): rows.extend(parse_file(z.read(name)))
-    seen=set(); unique=[]
+    if len(sys.argv) != 3:
+        raise SystemExit('usage: import_porblt_usfm.py input.zip output.json')
+    rows = []
+    with zipfile.ZipFile(sys.argv[1]) as archive:
+        for name in archive.namelist():
+            if name.lower().endswith(('.usfm', '.sfm')):
+                rows.extend(parse_file(archive.read(name)))
+    seen = set()
+    unique = []
     for row in rows:
-        key=(row['book'],row['chapter'],row['verse'])
-        if key not in seen: seen.add(key); unique.append(row)
-    Path(sys.argv[2]).parent.mkdir(parents=True,exist_ok=True)
-    Path(sys.argv[2]).write_text(json.dumps(unique,ensure_ascii=False,indent=2),encoding='utf-8')
+        key = (row['book'], row['chapter'], row['verse'])
+        if key not in seen:
+            seen.add(key)
+            unique.append(row)
+    Path(sys.argv[2]).parent.mkdir(parents=True, exist_ok=True)
+    Path(sys.argv[2]).write_text(json.dumps(unique, ensure_ascii=False, indent=2), encoding='utf-8')
     print(f'Wrote {len(unique)} verses')
-if __name__=='__main__': main()
+
+if __name__ == '__main__':
+    main()
