@@ -43,8 +43,15 @@ object WiredWidgetUpdater {
         val now = java.time.LocalDateTime.now()
         val verse = DailyVerse.forCurrentSlot(context)
         val date = now.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"))
-        val slotMinute = if (now.minute < 30) "00" else "30"
-        val slotLabel = "PASSAGE // ${now.hour.toString().padStart(2, '0')}:$slotMinute"
+        val interval = context.getSharedPreferences("wired_settings", Context.MODE_PRIVATE)
+            .getLong("refresh_minutes", 30L)
+        val cycleLabel = when (interval) {
+            15L -> "15 MIN"
+            30L -> "30 MIN"
+            60L -> "1 HOUR"
+            else -> "DAILY"
+        }
+        val slotLabel = "PASSAGE // $cycleLabel"
         val manager = AppWidgetManager.getInstance(context)
         widgetIds.forEach { id ->
             val views = RemoteViews(context.packageName, R.layout.wired_widget).apply {
