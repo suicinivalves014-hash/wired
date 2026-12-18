@@ -10,6 +10,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.text.Layout
+import android.text.TextPaint
 import android.text.StaticLayout
 import android.text.TextUtils
 import android.util.TypedValue
@@ -71,7 +72,7 @@ object WiredWidgetUpdater {
     ): Bitmap {
         val base = context.resources.getFont(R.font.ibm_plex_mono)
         val typeface = if (bold) Typeface.create(base, Typeface.BOLD) else base
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+        val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
             this.typeface = typeface
             textSize = TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_SP,
