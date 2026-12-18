@@ -124,8 +124,8 @@ def build_passages(rows, curated_refs=None):
     return passages
 
 def main():
-    if len(sys.argv) != 6:
-        raise SystemExit('usage: import_porblt_usfm.py input.zip curated.json topverses.json verses.json passages.json')
+    if len(sys.argv) != 5:
+        raise SystemExit('usage: import_porblt_usfm.py input.zip curated.json verses.json passages.json')
     rows = []
     with zipfile.ZipFile(sys.argv[1]) as archive:
         for name in archive.namelist():
@@ -143,20 +143,13 @@ def main():
         book = item.get('book')
         if book in BOOKS and 'endVerse' not in item:
             curated_refs.add((BOOKS[book], int(item['chapter']), int(item['verse'])))
-    topverses = json.loads(Path(sys.argv[3]).read_text(encoding='utf-8'))
-    top_refs = set()
-    for item in topverses.get('verses', []):
-        book = item.get('book')
-        if book in BOOKS.values():
-            top_refs.add((book, int(item['chapter']), int(item['verse'])))
-    combined_refs = curated_refs | top_refs
-    if not combined_refs:
+    if not curated_refs:
         raise SystemExit('No single-verse New Testament references found in external curation')
-    passages = build_passages(unique, combined_refs)
-    Path(sys.argv[4]).parent.mkdir(parents=True, exist_ok=True)
-    Path(sys.argv[4]).write_text(json.dumps(unique, ensure_ascii=False, indent=2), encoding='utf-8')
-    Path(sys.argv[5]).write_text(json.dumps(passages, ensure_ascii=False, indent=2), encoding='utf-8')
-    print(f'External curation: {len(curated_refs)} single-verse NT candidates; Top Verses: {len(top_refs)} references; union: {len(combined_refs)} unique NT candidates; accepted {len(passages)} after BLT integrity and standalone filters')
+    passages = build_passages(unique, curated_refs)
+    Path(sys.argv[3]).parent.mkdir(parents=True, exist_ok=True)
+    Path(sys.argv[3]).write_text(json.dumps(unique, ensure_ascii=False, indent=2), encoding='utf-8')
+    Path(sys.argv[4]).write_text(json.dumps(passages, ensure_ascii=False, indent=2), encoding='utf-8')
+    print(f'External curation: {len(curated_refs)} single-verse NT candidates; accepted {len(passages)} after BLT integrity and standalone filters')
 
 if __name__ == '__main__':
     main()
