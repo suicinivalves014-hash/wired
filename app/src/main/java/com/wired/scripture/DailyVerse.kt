@@ -109,14 +109,14 @@ private class VerseDatabase(context: Context) : SQLiteOpenHelper(context.applica
 }
 
 object DailyVerse {
-    private const val SLOT_MILLIS = 30L * 60L * 1000L
     @Volatile private var database: VerseDatabase? = null
 
     fun forCurrentSlot(context: Context): Verse {
         val db = database ?: synchronized(this) { database ?: VerseDatabase(context).also { database = it } }
-        val slot = System.currentTimeMillis() / SLOT_MILLIS
-        val manualOffset = context.getSharedPreferences("wired_settings", Context.MODE_PRIVATE)
-            .getLong("manual_offset", 0L)
+        val prefs = context.getSharedPreferences("wired_settings", Context.MODE_PRIVATE)
+        val intervalMinutes = prefs.getLong("refresh_minutes", 30L).coerceAtLeast(15L)
+        val slot = System.currentTimeMillis() / (intervalMinutes * 60_000L)
+        val manualOffset = prefs.getLong("manual_offset", 0L)
         return db.passageForSlot(slot + manualOffset)
             ?: Verse("As passagens estão sendo preparadas. Tente novamente em instantes.", "WIRED // PASSAGE INDEX", "WIRED", "system")
     }
