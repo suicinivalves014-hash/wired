@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Convert the official eBible.org PORBLT USFM ZIP into verses.json."""
-import json, re, sys, zipfile
+"""Convert official eBible.org PORBLT USFM into verses and coherent widget passages."""
+import collections, json, re, sys, zipfile
 from pathlib import Path
 
 BOOKS = {
@@ -17,14 +17,17 @@ THEMES = {
 'sofrimento':('sofr','tribulação','aflição','dor','persegui'),
 'paz':('paz','descanso','ansiedade','temor','medo'),
 'perdão':('perdão','perdoar','pecado','misericórdia','graça'),
-'justiça':('justiça','justo','verdade','retidão','mundo')}
+'justiça':('justiça','justo','verdade','retidão')}
+STRUCT = re.compile(r'\\(c|v|s[1-4]|p|m|q[1-4]|li[1-4])(?:\s+([0-9]+(?:-[0-9]+)?))?')
+END_SENTENCE = re.compile(r'[.!?][\"”’)]?$')
 
 def clean_usfm(text):
-    text = re.sub(r'\\f .*?\\f\*', ' ', text, flags=re.S)
-    text = re.sub(r'\\x .*?\\x\*', ' ', text, flags=re.S)
-    text = re.sub(r'\\[a-zA-Z0-9]+\*?', ' ', text)
-    text = re.sub(r'\|', ' ', text)
-    return re.sub(r'\s+', ' ', text).strip()
+    text = re.sub(r'\\f .*?\\f\\*', ' ', text, flags=re.S)
+    text = re.sub(r'\\x .*?\\x\\*', ' ', text, flags=re.S)
+    text = re.sub(r'\\[a-zA-Z0-9]+\\*?', ' ', text)
+    text = re.sub(r'\\[|]', ' ', text)
+    text = re.sub(r'\s+', ' ', text).strip()
+    return text
 
 def theme_for(text):
     low = text.lower()
@@ -36,45 +39,109 @@ def parse_file(raw):
     if not match or match.group(1) not in BOOKS:
         return []
     book = BOOKS[match.group(1)]
-    tokens = list(re.finditer(r'\\c\s+(\d+)|\\v\s+(\d+(?:-\d+)?)\s*', s))
-    out = []
-    chapter = None
-    for i, marker in enumerate(tokens):
-        if marker.group(1):
-            chapter = int(marker.group(1))
-            continue
-        if chapter is None:
-            continue
-        verse = int(re.match(r'(\d+)', marker.group(2)).group(1))
-        end = tokens[i + 1].start() if i + 1 < len(tokens) else len(s)
-        text = clean_usfm(s[marker.end():end])
-        text = re.sub(r'^\d+\s*', '', text)
-        if len(text) < 8:
-            continue
-        out.append({
-            'book': book, 'chapter': chapter, 'verse': verse,
-            'text': text, 'translation': 'BLT', 'theme': theme_for(text)
-        })
+    events = list(STRUCT.finditer(s))
+    chapters_with_headings = set()
+    scan_chapter = None
+    for event in events:
+        kind = event.group(1)
+        if kind == 'c' and event.group(2):
+            scan_chapter = int(event.group(2))
+        elif kind.startswith('s') and scan_chapter is not None:
+            chapters_with_headings.add(scan_chapter)
+
+    out, chapter, section_no, paragraph_no = [], None, 0, 0
+    group_id, group_title = None, ''
+    for i, event in enumerate(events):
+        kind, arg = event.group(1), event.group(2)
+        next_start = events[i + 1].start() if i + 1 < len(events) else len(s)
+        if kind == 'c' and arg:
+            chapter = int(arg)
+            group_id, group_title = f'{book}-{chapter}-chapter', ''
+            paragraph_no = 0
+        elif kind.startswith('s') and chapter is not None:
+            section_no += 1
+            group_id = f'{book}-{chapter}-section-{section_no}'
+            group_title = clean_usfm(s[event.end():next_start])
+        elif kind in ('p','m') or kind.startswith('q') or kind.startswith('li'):
+            if chapter is not None and chapter not in chapters_with_headings:
+                paragraph_no += 1
+                group_id = f'{book}-{chapter}-paragraph-{paragraph_no}'
+                group_title = ''
+        elif kind == 'v' and chapter is not None and arg:
+            verse = int(re.match(r'(\d+)', arg).group(1))
+            text = clean_usfm(s[event.end():next_start])
+            text = re.sub(r'^\d+\s*', '', text).strip()
+            if len(text) < 8:
+                continue
+            if group_id is None:
+                group_id = f'{book}-{chapter}-chapter'
+            out.append({
+                'book': book, 'chapter': chapter, 'verse': verse, 'text': text,
+                'translation': 'BLT', 'theme': theme_for(text),
+                'passage_id': group_id, 'passage_title': group_title
+            })
     return out
 
+def build_passages(rows):
+    groups = collections.OrderedDict()
+    for row in rows:
+        groups.setdefault(row['passage_id'], []).append(row)
+    passages = []
+    for group_id, verses in groups.items():
+        pending = []
+        def flush():
+            nonlocal pending
+            if not pending:
+                return
+            text = ' '.join(v['text'] for v in pending).strip()
+            if 45 <= len(text) <= 170 and END_SENTENCE.search(text):
+                first, last = pending[0], pending[-1]
+                start_v, end_v = first['verse'], last['verse']
+                ref = f"{first['book']} {first['chapter']}:{start_v}"
+                if end_v != start_v:
+                    ref += f"-{end_v}"
+                passages.append({
+                    'book': first['book'], 'chapter': first['chapter'],
+                    'start_verse': start_v, 'end_verse': end_v,
+                    'reference': ref, 'text': text,
+                    'title': first.get('passage_title',''),
+                    'theme': theme_for(text)
+                })
+            pending = []
+        for row in verses:
+            if pending:
+                current = ' '.join(v['text'] for v in pending)
+                if END_SENTENCE.search(pending[-1]['text']) and len(current) >= 45:
+                    flush()
+            pending.append(row)
+            combined = ' '.join(v['text'] for v in pending).strip()
+            if END_SENTENCE.search(row['text']) and 45 <= len(combined) <= 170:
+                flush()
+            elif len(combined) > 170 and END_SENTENCE.search(row['text']):
+                # Too long for a home-screen card: omit rather than cut a sentence.
+                pending = []
+        flush()
+    return passages
+
 def main():
-    if len(sys.argv) != 3:
-        raise SystemExit('usage: import_porblt_usfm.py input.zip output.json')
+    if len(sys.argv) != 4:
+        raise SystemExit('usage: import_porblt_usfm.py input.zip verses.json passages.json')
     rows = []
     with zipfile.ZipFile(sys.argv[1]) as archive:
         for name in archive.namelist():
             if name.lower().endswith(('.usfm', '.sfm')):
                 rows.extend(parse_file(archive.read(name)))
-    seen = set()
-    unique = []
+    seen, unique = set(), []
     for row in rows:
         key = (row['book'], row['chapter'], row['verse'])
         if key not in seen:
             seen.add(key)
             unique.append(row)
+    passages = build_passages(unique)
     Path(sys.argv[2]).parent.mkdir(parents=True, exist_ok=True)
     Path(sys.argv[2]).write_text(json.dumps(unique, ensure_ascii=False, indent=2), encoding='utf-8')
-    print(f'Wrote {len(unique)} verses')
+    Path(sys.argv[3]).write_text(json.dumps(passages, ensure_ascii=False, indent=2), encoding='utf-8')
+    print(f'Wrote {len(unique)} verses and {len(passages)} complete passages')
 
 if __name__ == '__main__':
     main()
