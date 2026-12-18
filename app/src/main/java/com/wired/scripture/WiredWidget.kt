@@ -1,67 +1,65 @@
 package com.wired.scripture
 
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
 import android.content.Context
-import androidx.glance.GlanceId
-import androidx.glance.GlanceModifier
-import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.GlanceAppWidgetReceiver
-import androidx.glance.appwidget.provideContent
-import androidx.glance.background
-import androidx.glance.layout.Alignment
-import androidx.glance.layout.Column
-import androidx.glance.layout.Row
-import androidx.glance.layout.Spacer
-import androidx.glance.layout.fillMaxSize
-import androidx.glance.layout.height
-import androidx.glance.layout.padding
-import androidx.glance.text.FontFamily
-import androidx.glance.text.FontWeight
-import androidx.glance.text.Text
-import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import android.widget.RemoteViews
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val bg = android.graphics.Color.rgb(5, 10, 9)
-private val green = android.graphics.Color.rgb(139, 222, 181)
-private val dim = android.graphics.Color.rgb(86, 137, 113)
-private val pale = android.graphics.Color.rgb(220, 238, 228)
-
-class WiredDailyWidget : GlanceAppWidget() {
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val today = LocalDate.now()
-        val verse = DailyVerse.forDate(context, today)
-        val time = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()))
-        val date = today.format(DateTimeFormatter.ofPattern("dd.MM.yyyy", Locale.getDefault()))
-        provideContent {
-            Column(
-                modifier = GlanceModifier.fillMaxSize().background(ColorProvider(bg)).padding(12.dp),
-                verticalAlignment = Alignment.Vertical.Top,
-                horizontalAlignment = Alignment.Horizontal.Start
-            ) {
-                Row(verticalAlignment = Alignment.Vertical.CenterVertically) {
-                    Text("THE WIRED", style = TextStyle(color = ColorProvider(green), fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace))
-                    Spacer(GlanceModifier.defaultWeight())
-                    Text("● ONLINE", style = TextStyle(color = ColorProvider(dim), fontSize = 8.sp, fontFamily = FontFamily.Monospace))
-                }
-                Spacer(GlanceModifier.height(7.dp))
-                Text(time, style = TextStyle(color = ColorProvider(pale), fontSize = 34.sp, fontFamily = FontFamily.Monospace))
-                Text(date, style = TextStyle(color = ColorProvider(dim), fontSize = 9.sp, fontFamily = FontFamily.Monospace))
-                Spacer(GlanceModifier.height(7.dp))
-                Text("DAILY SCRIPTURE // ${today.dayOfYear.toString().padStart(3, '0')}", style = TextStyle(color = ColorProvider(green), fontSize = 8.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace))
-                Spacer(GlanceModifier.height(4.dp))
-                Text(verse.text, style = TextStyle(color = ColorProvider(pale), fontSize = 11.sp, fontWeight = FontWeight.Medium))
-                Spacer(GlanceModifier.height(4.dp))
-                Text(verse.reference, style = TextStyle(color = ColorProvider(green), fontSize = 9.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace))
+/**
+ * The time is deliberately rendered by Android's native TextClock view in
+ * wired_widget.xml. It ticks inside the launcher without periodic app alarms.
+ */
+class WiredWidgetReceiver : AppWidgetProvider() {
+    override fun onUpdate(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray
+    ) {
+        val pendingResult = goAsync()
+        val app = context.applicationContext
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                WiredWidgetUpdater.update(app, appWidgetIds)
+            } finally {
+                pendingResult.finish()
             }
         }
     }
+
+    override fun onEnabled(context: Context) {
+        WiredWidgetUpdater.updateAll(context)
+    }
 }
 
-class WiredWidgetReceiver : GlanceAppWidgetReceiver() {
-    override val glanceAppWidget: GlanceAppWidget = WiredDailyWidget()
+object WiredWidgetUpdater {
+    fun updateAll(context: Context) {
+        val manager = AppWidgetManager.getInstance(context)
+        val component = ComponentName(context, WiredWidgetReceiver::class.java)
+        update(context, manager.getAppWidgetIds(component))
+    }
+
+    fun update(context: Context, widgetIds: IntArray) {
+        if (widgetIds.isEmpty()) return
+        val today = LocalDate.now()
+        val verse = DailyVerse.forDate(context, today)
+        val date = today.format(DateTimeFormatter.ofPattern("dd.MM.yyyy", Locale.getDefault()))
+        val dayNumber = today.dayOfYear.toString().padStart(3, '0')
+        val manager = AppWidgetManager.getInstance(context)
+        widgetIds.forEach { id ->
+            val views = RemoteViews(context.packageName, R.layout.wired_widget).apply {
+                setTextViewText(R.id.widget_date, date)
+                setTextViewText(R.id.widget_day, "DAILY SCRIPTURE // $dayNumber")
+                setTextViewText(R.id.widget_verse, verse.text)
+                setTextViewText(R.id.widget_reference, verse.reference)
+            }
+            manager.updateAppWidget(id, views)
+        }
+    }
 }
