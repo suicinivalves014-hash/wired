@@ -13,32 +13,29 @@
         android:orientation="horizontal"
         android:gravity="center_vertical">
 
-        <TextView
-            android:layout_width="wrap_content"
+        <ImageView
+            android:id="@+id/widget_header"
+            android:layout_width="130dp"
             android:layout_height="wrap_content"
-            android:text="THE WIRED ▪"
-            android:textColor="#D8C5F2"
-            android:textSize="10sp"
-            android:textStyle="bold"
-            android:fontFamily="@font/ibm_plex_mono" />
+            android:adjustViewBounds="true"
+            android:scaleType="fitStart"
+            android:contentDescription="THE WIRED" />
 
-        <TextView
+        <ImageView
+            android:id="@+id/widget_online"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:gravity="end"
-            android:text="● ONLINE"
-            android:textColor="#82749F"
-            android:textSize="8sp"
-            android:fontFamily="@font/ibm_plex_mono" />
+            android:adjustViewBounds="true"
+            android:scaleType="fitEnd"
+            android:contentDescription="ONLINE" />
     </LinearLayout>
 
-    <TextView
+    <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="5dp"
-        android:background="#55483F66"
-        android:text="" />
+        android:background="#55483F66" />
 
     <TextClock
         android:id="@+id/widget_clock"
@@ -50,46 +47,39 @@
         android:textSize="32sp"
         android:fontFamily="@font/ibm_plex_mono" />
 
-    <TextView
+    <ImageView
         android:id="@+id/widget_date"
-        android:layout_width="wrap_content"
+        android:layout_width="130dp"
         android:layout_height="wrap_content"
-        android:textColor="#82749F"
-        android:textSize="9sp"
-        android:fontFamily="@font/ibm_plex_mono" />
+        android:adjustViewBounds="true"
+        android:scaleType="fitStart"
+        android:contentDescription="Data" />
 
-    <TextView
+    <ImageView
         android:id="@+id/widget_day"
-        android:layout_width="wrap_content"
+        android:layout_width="220dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="7dp"
-        android:textColor="#B58AE8"
-        android:textSize="8sp"
-        android:textStyle="bold"
-        android:fontFamily="@font/ibm_plex_mono" />
+        android:adjustViewBounds="true"
+        android:scaleType="fitStart"
+        android:contentDescription="Intervalo de atualização" />
 
-    <TextView
+    <ImageView
         android:id="@+id/widget_verse"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:layout_marginTop="4dp"
-        android:gravity="top"
-        android:textColor="#D8C5F2"
-        android:textSize="10sp"
-        android:lineSpacingExtra="1dp"
-        android:textStyle="normal"
-        android:fontFamily="@font/ibm_plex_mono"
-        android:maxLines="4"
-        android:ellipsize="end" />
+        android:adjustViewBounds="true"
+        android:scaleType="fitStart"
+        android:contentDescription="Texto bíblico" />
 
-    <TextView
+    <ImageView
         android:id="@+id/widget_reference"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:textColor="#B58AE8"
-        android:textSize="9sp"
-        android:textStyle="bold"
-        android:fontFamily="@font/ibm_plex_mono" />
+        android:adjustViewBounds="true"
+        android:scaleType="fitStart"
+        android:contentDescription="Referência bíblica" />
 </LinearLayout>
