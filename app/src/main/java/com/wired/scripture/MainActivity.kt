@@ -15,6 +15,7 @@ import java.util.concurrent.TimeUnit
 class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WiredWidgetUpdater.updateAll(applicationContext)
         scheduleWidgetRefresh()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
