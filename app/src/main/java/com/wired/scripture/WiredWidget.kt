@@ -32,10 +32,6 @@ class WiredWidgetReceiver : AppWidgetProvider() {
             }
         }
     }
-
-    override fun onEnabled(context: Context) {
-        WiredWidgetUpdater.updateAll(context)
-    }
 }
 
 object WiredWidgetUpdater {
