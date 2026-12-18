@@ -1,0 +1,76 @@
+package com.wired.scripture
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+import java.time.LocalDate
+import org.json.JSONArray
+
+data class Verse(val text: String, val reference: String, val book: String, val theme: String)
+
+private class VerseDatabase(context: Context) : SQLiteOpenHelper(context.applicationContext, "wired_scripture.db", null, 1) {
+    private val appContext = context.applicationContext
+
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL("""CREATE TABLE verses (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            book TEXT NOT NULL, chapter INTEGER NOT NULL, verse INTEGER NOT NULL,
+            text TEXT NOT NULL, translation TEXT NOT NULL, theme TEXT NOT NULL,
+            UNIQUE(book, chapter, verse, translation)
+        )""".trimIndent())
+        db.execSQL("CREATE INDEX idx_verses_theme ON verses(theme)")
+        insertBundledVerses(db)
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        db.execSQL("DROP TABLE IF EXISTS verses")
+        onCreate(db)
+    }
+
+    private fun insertBundledVerses(db: SQLiteDatabase) {
+        db.beginTransaction()
+        try {
+            val json = appContext.assets.open("verses.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val rows = JSONArray(json)
+            for (i in 0 until rows.length()) {
+                val row = rows.getJSONObject(i)
+                db.execSQL(
+                    "INSERT OR IGNORE INTO verses(book, chapter, verse, text, translation, theme) VALUES(?, ?, ?, ?, ?, ?)",
+                    arrayOf(row.getString("book"), row.getInt("chapter"), row.getInt("verse"),
+                        row.getString("text"), row.optString("translation", "BLT"), row.optString("theme", "reflexão"))
+                )
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun verseForDate(date: LocalDate): Verse? {
+        readableDatabase.use { db ->
+            val day = date.toEpochDay()
+            val themes = listOf("amor", "fé", "esperança", "sabedoria", "sofrimento", "paz", "perdão", "justiça", "reflexão")
+            val preferred = themes[Math.floorMod(day, themes.size.toLong()).toInt()]
+            val themedCount = db.rawQuery("SELECT COUNT(*) FROM verses WHERE theme=? AND length(text)>=40", arrayOf(preferred)).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+            val selection = if (themedCount > 0) "theme=? AND length(text)>=40" else "length(text)>=40"
+            val countArgs = if (themedCount > 0) arrayOf(preferred) else null
+            val count = db.rawQuery("SELECT COUNT(*) FROM verses WHERE $selection", countArgs).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+            if (count == 0) return null
+            val index = Math.floorMod(day * 7919L + date.year * 104729L, count.toLong()).toInt()
+            val queryArgs = if (themedCount > 0) arrayOf(preferred, index.toString()) else arrayOf(index.toString())
+            db.rawQuery("SELECT text, chapter, verse, book, theme FROM verses WHERE $selection ORDER BY id LIMIT 1 OFFSET ?", queryArgs).use { c ->
+                if (!c.moveToFirst()) return null
+                val book = c.getString(3)
+                return Verse(c.getString(0), "$book ${c.getInt(1)}:${c.getInt(2)}", book, c.getString(4))
+            }
+        }
+    }
+}
+
+object DailyVerse {
+    @Volatile private var database: VerseDatabase? = null
+    fun forDate(context: Context, date: LocalDate = LocalDate.now()): Verse {
+        val db = database ?: synchronized(this) { database ?: VerseDatabase(context).also { database = it } }
+        return db.verseForDate(date) ?: Verse("A base de dados ainda não está disponível.", "WIRED // DATABASE EMPTY", "WIRED", "system")
+    }
+}
