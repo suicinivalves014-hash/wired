@@ -139,7 +139,8 @@ def build_passages(rows):
                                 'title': first.get('passage_title', ''),
                                 'theme': theme_for(text)
                             })
-                    break
+                    if len(text) >= 45:
+                        break
     return passages
 
 def main():
