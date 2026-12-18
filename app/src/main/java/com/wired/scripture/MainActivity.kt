@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.view.Gravity
 import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.TextView
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -61,8 +62,38 @@ class MainActivity : Activity() {
             })
         }
         root.addView(row)
+
+        root.addView(label("PANEL OPACITY", 12f, violet, true).apply {
+            setPadding(0, dp(30), 0, dp(8))
+        })
+        root.addView(label("Ajuste a opacidade do fundo do widget.", 11f, lavender).apply {
+            setPadding(0, 0, 0, dp(12))
+        })
+        val initialOpacity = prefs.getInt("panel_opacity", 50).coerceIn(0, 100)
+        val opacityValue = label("$initialOpacity%", 14f, lavender, true)
+        root.addView(opacityValue)
+        val opacitySlider = SeekBar(this).apply {
+            max = 100
+            progress = initialOpacity
+            progressTintList = android.content.res.ColorStateList.valueOf(violet)
+            thumbTintList = android.content.res.ColorStateList.valueOf(lavender)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    opacityValue.text = "$progress%"
+                    prefs.edit().putInt("panel_opacity", progress).apply()
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                    WiredWidgetUpdater.updateAll(applicationContext)
+                }
+            })
+        }
+        root.addView(opacitySlider, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(42)
+        ))
+
         root.addView(label("MANUAL CONTROL", 12f, violet, true).apply {
-            setPadding(0, dp(30), 0, dp(10))
+            setPadding(0, dp(26), 0, dp(10))
         })
         val next = label("[  NEXT PASSAGE  ]", 13f, lavender, true).apply {
             setPadding(dp(22), dp(14), dp(22), dp(14))
