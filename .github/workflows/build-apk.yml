@@ -18,8 +18,8 @@ jobs:
       - name: Prepare BLT New Testament data
         run: |
           curl -L --fail --retry 3 https://ebible.org/Scriptures/porblt_usfm.zip -o porblt_usfm.zip
-          python3 tools/import_porblt_usfm.py porblt_usfm.zip app/src/main/assets/verses.json
-          python3 tools/validate_verses.py app/src/main/assets/verses.json
+          python3 tools/import_porblt_usfm.py porblt_usfm.zip app/src/main/assets/verses.json app/src/main/assets/passages.json
+          python3 tools/validate_verses.py app/src/main/assets/verses.json app/src/main/assets/passages.json
 
       - name: Set up Java
         uses: actions/setup-java@v4
