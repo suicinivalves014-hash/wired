@@ -68,9 +68,9 @@
         android:layout_marginTop="4dp"
         android:gravity="top"
         android:textColor="#DCEEE4"
-        android:textSize="11sp"
+        android:textSize="10sp"
         android:textStyle="normal"
-        android:maxLines="3"
+        android:maxLines="4"
         android:ellipsize="end" />
 
     <TextView
