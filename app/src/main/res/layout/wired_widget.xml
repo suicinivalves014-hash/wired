@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:padding="12dp"
-    android:background="#1A001A0D">
+    android:background="#80001A0D">
 
     <LinearLayout
         android:layout_width="match_parent"
