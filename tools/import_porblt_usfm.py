@@ -98,10 +98,12 @@ def has_independent_opening(text):
     }
     return word not in dependent
 
-def build_passages(rows):
+def build_passages(rows, curated_refs=None):
     """Select only individual verses that read as complete, self-contained sentences."""
     passages, seen = [], set()
     for row in rows:
+        if curated_refs is not None and (row['book'], row['chapter'], row['verse']) not in curated_refs:
+            continue
         text = row['text'].strip()
         if len(text) < 8 or len(text) > 170:
             continue
@@ -122,8 +124,8 @@ def build_passages(rows):
     return passages
 
 def main():
-    if len(sys.argv) != 4:
-        raise SystemExit('usage: import_porblt_usfm.py input.zip verses.json passages.json')
+    if len(sys.argv) != 5:
+        raise SystemExit('usage: import_porblt_usfm.py input.zip curated.json verses.json passages.json')
     rows = []
     with zipfile.ZipFile(sys.argv[1]) as archive:
         for name in archive.namelist():
@@ -135,11 +137,19 @@ def main():
         if key not in seen:
             seen.add(key)
             unique.append(row)
-    passages = build_passages(unique)
-    Path(sys.argv[2]).parent.mkdir(parents=True, exist_ok=True)
-    Path(sys.argv[2]).write_text(json.dumps(unique, ensure_ascii=False, indent=2), encoding='utf-8')
-    Path(sys.argv[3]).write_text(json.dumps(passages, ensure_ascii=False, indent=2), encoding='utf-8')
-    print(f'Wrote {len(unique)} verses and {len(passages)} complete passages')
+    curated = json.loads(Path(sys.argv[2]).read_text(encoding='utf-8'))
+    curated_refs = set()
+    for item in curated.get('verses', []):
+        book = item.get('book')
+        if book in BOOKS and 'endVerse' not in item:
+            curated_refs.add((BOOKS[book], int(item['chapter']), int(item['verse'])))
+    if not curated_refs:
+        raise SystemExit('No single-verse New Testament references found in external curation')
+    passages = build_passages(unique, curated_refs)
+    Path(sys.argv[3]).parent.mkdir(parents=True, exist_ok=True)
+    Path(sys.argv[3]).write_text(json.dumps(unique, ensure_ascii=False, indent=2), encoding='utf-8')
+    Path(sys.argv[4]).write_text(json.dumps(passages, ensure_ascii=False, indent=2), encoding='utf-8')
+    print(f'External curation: {len(curated_refs)} single-verse NT candidates; accepted {len(passages)} after BLT integrity and standalone filters')
 
 if __name__ == '__main__':
     main()
