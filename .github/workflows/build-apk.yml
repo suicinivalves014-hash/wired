@@ -19,7 +19,8 @@ jobs:
         run: |
           curl -L --fail --retry 3 https://ebible.org/Scriptures/porblt_usfm.zip -o porblt_usfm.zip
           curl -L --fail --retry 3 https://bible.helloao.org/api/d/verse-of-the-day/verses.json -o curated_verses.json
-          python3 tools/import_porblt_usfm.py porblt_usfm.zip curated_verses.json app/src/main/assets/verses.json app/src/main/assets/passages.json
+          python3 tools/merge_curated_refs.py curated_verses.json curated_additional_refs.json curated_merged.json
+          python3 tools/import_porblt_usfm.py porblt_usfm.zip curated_merged.json app/src/main/assets/verses.json app/src/main/assets/passages.json
           python3 tools/validate_verses.py app/src/main/assets/verses.json app/src/main/assets/passages.json
 
       - name: Set up Java
