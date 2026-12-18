@@ -47,7 +47,7 @@ class MainActivity : Activity() {
         val options = listOf(15L to "15 MIN", 30L to "30 MIN", 60L to "1 HOUR", 1440L to "DAILY")
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         options.forEach { (minutes, title) ->
-            val button = label(title, 10f, if (selected == minutes) background else phosphor, true).apply {
+            val button = label(title, 10f, if (selected == minutes) terminalBackground else phosphor, true).apply {
                 setPadding(dp(9), dp(12), dp(9), dp(12))
                 setBackgroundColor(if (selected == minutes) phosphor else Color.rgb(0, 32, 20))
                 setOnClickListener {
