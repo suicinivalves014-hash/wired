@@ -41,6 +41,11 @@ jobs:
         with:
           gradle-version: '8.13'
 
+      - name: Install IBM Plex Mono font
+        run: |
+          mkdir -p app/src/main/res/font
+          curl -L --fail --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono%5Bwght%5D.ttf' -o app/src/main/res/font/ibm_plex_mono.ttf
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
