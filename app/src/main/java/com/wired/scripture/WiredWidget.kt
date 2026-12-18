@@ -4,19 +4,24 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Typeface
-import android.os.Build
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.TypefaceSpan
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextUtils
+import android.util.TypedValue
 import android.widget.RemoteViews
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
- * The time is deliberately rendered by Android's native TextClock view in
- * wired_widget.xml. It ticks inside the launcher without periodic app alarms.
+ * The clock remains Android's native TextClock so it can tick every minute
+ * inside the launcher. All other widget copy is rasterized with the bundled
+ * IBM Plex Mono font: RemoteViews receives pixels, not a font-family request.
  */
 class WiredWidgetReceiver : AppWidgetProvider() {
     override fun onUpdate(
@@ -37,10 +42,60 @@ class WiredWidgetReceiver : AppWidgetProvider() {
 }
 
 object WiredWidgetUpdater {
+    private const val COLOR_TEXT = "#D8C5F2"
+    private const val COLOR_MUTED = "#82749F"
+    private const val COLOR_ACCENT = "#B58AE8"
+
     fun updateAll(context: Context) {
         val manager = AppWidgetManager.getInstance(context)
         val component = ComponentName(context, WiredWidgetReceiver::class.java)
         update(context, manager.getAppWidgetIds(component))
+    }
+
+    private fun dp(context: Context, value: Float): Int =
+        TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            value,
+            context.resources.displayMetrics
+        ).toInt().coerceAtLeast(1)
+
+    private fun textBitmap(
+        context: Context,
+        value: String,
+        widthPx: Int,
+        sizeSp: Float,
+        color: String,
+        bold: Boolean = false,
+        align: Layout.Alignment = Layout.Alignment.ALIGN_NORMAL,
+        maxLines: Int = 1
+    ): Bitmap {
+        val base = context.resources.getFont(R.font.ibm_plex_mono)
+        val typeface = if (bold) Typeface.create(base, Typeface.BOLD) else base
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+            this.typeface = typeface
+            textSize = TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_SP,
+                sizeSp,
+                context.resources.displayMetrics
+            )
+            this.color = Color.parseColor(color)
+        }
+        val safeText = value.ifEmpty { " " }
+        val layout = StaticLayout.Builder
+            .obtain(safeText, 0, safeText.length, paint, widthPx.coerceAtLeast(1))
+            .setAlignment(align)
+            .setIncludePad(false)
+            .setLineSpacing(dp(context, 1f).toFloat(), 1f)
+            .setMaxLines(maxLines)
+            .setEllipsize(TextUtils.TruncateAt.END)
+            .build()
+        val bitmap = Bitmap.createBitmap(
+            widthPx.coerceAtLeast(1),
+            layout.height.coerceAtLeast(dp(context, sizeSp * 1.4f)),
+            Bitmap.Config.ARGB_8888
+        )
+        Canvas(bitmap).apply { layout.draw(this) }
+        return bitmap
     }
 
     fun update(context: Context, widgetIds: IntArray) {
@@ -58,25 +113,50 @@ object WiredWidgetUpdater {
         }
         val slotLabel = "PASSAGE // $cycleLabel"
         val manager = AppWidgetManager.getInstance(context)
-        val wiredTypeface = context.resources.getFont(R.font.ibm_plex_mono)
-        fun mono(value: String): CharSequence {
-            val styled = SpannableString(value)
-            if (Build.VERSION.SDK_INT >= 28 && value.isNotEmpty()) {
-                styled.setSpan(
-                    TypefaceSpan(wiredTypeface),
-                    0,
-                    value.length,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-            }
-            return styled
-        }
+        val density = context.resources.displayMetrics.density
+
         widgetIds.forEach { id ->
+            val options = manager.getAppWidgetOptions(id)
+            val minWidthDp = options.getInt(
+                AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,
+                280
+            ).coerceAtLeast(220)
+            val contentWidthDp = (minWidthDp - 24).coerceAtLeast(180)
+            val contentWidthPx = dp(context, contentWidthDp.toFloat())
+
             val views = RemoteViews(context.packageName, R.layout.wired_widget).apply {
-                setTextViewText(R.id.widget_date, mono(date))
-                setTextViewText(R.id.widget_day, mono(slotLabel))
-                setTextViewText(R.id.widget_verse, mono(verse.text))
-                setTextViewText(R.id.widget_reference, mono(verse.reference))
+                setImageViewBitmap(
+                    R.id.widget_header,
+                    textBitmap(context, "THE WIRED ▪", dp(context, 130f), 10f, COLOR_TEXT, true)
+                )
+                setImageViewBitmap(
+                    R.id.widget_online,
+                    textBitmap(
+                        context, "● ONLINE", dp(context, 110f), 8f, COLOR_MUTED,
+                        align = Layout.Alignment.ALIGN_OPPOSITE
+                    )
+                )
+                setImageViewBitmap(
+                    R.id.widget_date,
+                    textBitmap(context, date, dp(context, 130f), 9f, COLOR_MUTED)
+                )
+                setImageViewBitmap(
+                    R.id.widget_day,
+                    textBitmap(context, slotLabel, dp(context, 220f), 8f, COLOR_ACCENT, true)
+                )
+                setImageViewBitmap(
+                    R.id.widget_verse,
+                    textBitmap(
+                        context, verse.text, contentWidthPx, 10f, COLOR_TEXT,
+                        maxLines = 4
+                    )
+                )
+                setImageViewBitmap(
+                    R.id.widget_reference,
+                    textBitmap(
+                        context, verse.reference, contentWidthPx, 9f, COLOR_ACCENT, true
+                    )
+                )
             }
             manager.updateAppWidget(id, views)
         }
