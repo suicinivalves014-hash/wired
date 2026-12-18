@@ -18,7 +18,7 @@ class MainActivity : Activity() {
     private val phosphor = Color.rgb(140, 255, 178)
     private val softGreen = Color.rgb(79, 173, 114)
     private val pale = Color.rgb(217, 255, 227)
-    private val background = Color.rgb(0, 10, 7)
+    private val terminalBackground = Color.rgb(0, 10, 7)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -27,7 +27,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(dp(24), dp(30), dp(24), dp(24))
-            setBackgroundColor(background)
+            setBackgroundColor(terminalBackground)
         }
         fun label(value: String, size: Float, color: Int, bold: Boolean = false): TextView =
             TextView(this).apply {
