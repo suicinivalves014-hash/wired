@@ -15,8 +15,7 @@ import java.util.concurrent.TimeUnit
 class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        ClockScheduler.schedule(applicationContext)
-        ClockScheduler.refreshFromActivity(applicationContext)
+        WiredWidgetUpdater.updateAll(applicationContext)
         scheduleWidgetRefresh()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -32,7 +31,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }
         val info = TextView(this).apply {
-            text = "Daily Scripture\n\nNovo Testamento completo disponível offline.\n27 livros • 7.942 versículos\n\nWidget 3 × 2 com relógio e passagem diária.\nAtualização de relógio a cada minuto (sujeita às regras de economia de bateria do Android).\n\nAdicione o widget à tela inicial:\nsegure um espaço vazio → Widgets → WIRED.\n\nTradução: Bíblia Livre Para Todos (BLT).\n© 2022 Free Bible Ministry, Inc.\nLicença CC BY-SA 4.0.\neBible.org/bible/details.php?id=porblt"
+            text = "Daily Scripture\\n\\nNovo Testamento completo disponível offline.\\n27 livros • 7.942 versículos\\n\\nWidget 3 × 2 com relógio nativo do Android.\\nO horário acompanha o relógio do sistema, sem alarmes periódicos.\\n\\nAdicione o widget à tela inicial:\\nsegure um espaço vazio → Widgets → WIRED.\\n\\nTradução: Bíblia Livre Para Todos (BLT).\\n© 2022 Free Bible Ministry, Inc.\\nLicença CC BY-SA 4.0.\\neBible.org/bible/details.php?id=porblt"
             textSize = 15f
             setTextColor(Color.rgb(220, 238, 228))
             gravity = Gravity.CENTER
