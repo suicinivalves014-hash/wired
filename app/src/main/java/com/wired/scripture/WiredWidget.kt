@@ -8,9 +8,6 @@ import android.widget.RemoteViews
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /**
  * The time is deliberately rendered by Android's native TextClock view in
@@ -43,15 +40,16 @@ object WiredWidgetUpdater {
 
     fun update(context: Context, widgetIds: IntArray) {
         if (widgetIds.isEmpty()) return
-        val today = LocalDate.now()
-        val verse = DailyVerse.forDate(context, today)
-        val date = today.format(DateTimeFormatter.ofPattern("dd.MM.yyyy", Locale.getDefault()))
-        val dayNumber = today.dayOfYear.toString().padStart(3, '0')
+        val now = java.time.LocalDateTime.now()
+        val verse = DailyVerse.forCurrentSlot(context)
+        val date = now.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"))
+        val slotMinute = if (now.minute < 30) "00" else "30"
+        val slotLabel = "PASSAGE // ${now.hour.toString().padStart(2, '0')}:$slotMinute"
         val manager = AppWidgetManager.getInstance(context)
         widgetIds.forEach { id ->
             val views = RemoteViews(context.packageName, R.layout.wired_widget).apply {
                 setTextViewText(R.id.widget_date, date)
-                setTextViewText(R.id.widget_day, "DAILY SCRIPTURE // $dayNumber")
+                setTextViewText(R.id.widget_day, slotLabel)
                 setTextViewText(R.id.widget_verse, verse.text)
                 setTextViewText(R.id.widget_reference, verse.reference)
             }
