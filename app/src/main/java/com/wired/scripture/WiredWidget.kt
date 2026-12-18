@@ -104,8 +104,9 @@ object WiredWidgetUpdater {
         val now = java.time.LocalDateTime.now()
         val verse = DailyVerse.forCurrentSlot(context)
         val date = now.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"))
-        val interval = context.getSharedPreferences("wired_settings", Context.MODE_PRIVATE)
-            .getLong("refresh_minutes", 30L)
+        val prefs = context.getSharedPreferences("wired_settings", Context.MODE_PRIVATE)
+        val interval = prefs.getLong("refresh_minutes", 30L)
+        val panelOpacity = prefs.getInt("panel_opacity", 50).coerceIn(0, 100)
         val cycleLabel = when (interval) {
             15L -> "15 MIN"
             30L -> "30 MIN"
@@ -114,18 +115,15 @@ object WiredWidgetUpdater {
         }
         val slotLabel = "PASSAGE // $cycleLabel"
         val manager = AppWidgetManager.getInstance(context)
-        val density = context.resources.displayMetrics.density
+        val contentWidthPx = dp(context, 256f)
 
         widgetIds.forEach { id ->
-            val options = manager.getAppWidgetOptions(id)
-            val minWidthDp = options.getInt(
-                AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,
-                280
-            ).coerceAtLeast(220)
-            val contentWidthDp = (minWidthDp - 24).coerceAtLeast(180)
-            val contentWidthPx = dp(context, contentWidthDp.toFloat())
-
             val views = RemoteViews(context.packageName, R.layout.wired_widget).apply {
+                val panelColor = Color.argb(
+                    (panelOpacity * 255 / 100),
+                    8, 8, 18
+                )
+                setInt(R.id.widget_root, "setBackgroundColor", panelColor)
                 setImageViewBitmap(
                     R.id.widget_header,
                     textBitmap(context, "THE WIRED ▪", dp(context, 130f), 10f, COLOR_TEXT, true)
