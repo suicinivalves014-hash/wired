@@ -118,12 +118,12 @@ def build_passages(rows):
                     break
                 chosen.append(row)
                 text = ' '.join(v['text'] for v in chosen).strip()
-                if len(text) > 220:
+                if len(text) > 170:
                     break
                 if END_SENTENCE.search(row['text']):
                     # One verse is allowed only when it reads as a complete,
                     # independently opened thought. Longer units retain context.
-                    if 45 <= len(text) <= 220:
+                    if 45 <= len(text) <= 170:
                         last = chosen[-1]
                         start_v, end_v = first['verse'], last['verse']
                         ref = f"{first['book']} {first['chapter']}:{start_v}"
