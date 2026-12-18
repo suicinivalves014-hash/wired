@@ -12,3 +12,11 @@ assert all(45 <= len(p["text"]) <= 170 for p in passages), "passage length outsi
 assert all(re.search(r'[.!?][\"”’)]?$', p["text"]) for p in passages), "passage ends mid-sentence"
 print(f"OK: {len(verses):,} verses across 27 books; {len(passages):,} complete widget passages")
 print(collections.Counter(p["theme"] for p in passages))
+
+dependent = {"e", "mas", "porque", "pois", "portanto", "então", "assim", "ora",
+             "quando", "enquanto", "embora", "se", "que", "como", "contudo",
+             "todavia", "porém", "logo"}
+def opening_word(text):
+    match = re.match(r"^[“\"']?([A-Za-zÀ-ÿ]+)", text.strip())
+    return match.group(1).lower() if match else ""
+assert all(opening_word(p["text"]) not in dependent for p in passages), "dependent passage opening"
