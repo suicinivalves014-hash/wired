@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:padding="12dp"
-    android:background="#80001A0D">
+    android:background="#80080812">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -16,11 +16,11 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="THE WIRED"
-            android:textColor="#8CFFB2"
+            android:text="THE WIRED ▪"
+            android:textColor="#D8C5F2"
             android:textSize="10sp"
             android:textStyle="bold"
-            android:fontFamily="monospace" />
+            android:fontFamily="@font/ibm_plex_mono" />
 
         <TextView
             android:layout_width="0dp"
@@ -28,10 +28,16 @@
             android:layout_weight="1"
             android:gravity="end"
             android:text="● ONLINE"
-            android:textColor="#4FAD72"
+            android:textColor="#82749F"
             android:textSize="8sp"
-            android:fontFamily="monospace" />
+            android:fontFamily="@font/ibm_plex_mono" />
     </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="5dp"
+        android:background="#55483F66" />
 
     <TextClock
         android:id="@+id/widget_clock"
@@ -39,26 +45,27 @@
         android:layout_height="wrap_content"
         android:format12Hour="HH:mm"
         android:format24Hour="HH:mm"
-        android:textColor="#D9FFE3"
-        android:textSize="34sp"
-        android:fontFamily="monospace" />
+        android:textColor="#A98BD5"
+        android:textSize="32sp"
+        android:fontFamily="@font/ibm_plex_mono" />
+
     <TextView
         android:id="@+id/widget_date"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="#568971"
+        android:textColor="#82749F"
         android:textSize="9sp"
-        android:fontFamily="monospace" />
+        android:fontFamily="@font/ibm_plex_mono" />
 
     <TextView
         android:id="@+id/widget_day"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="7dp"
-        android:textColor="#8BDEB5"
+        android:textColor="#B58AE8"
         android:textSize="8sp"
         android:textStyle="bold"
-        android:fontFamily="monospace" />
+        android:fontFamily="@font/ibm_plex_mono" />
 
     <TextView
         android:id="@+id/widget_verse"
@@ -67,9 +74,11 @@
         android:layout_weight="1"
         android:layout_marginTop="4dp"
         android:gravity="top"
-        android:textColor="#DCEEE4"
+        android:textColor="#D8C5F2"
         android:textSize="10sp"
+        android:lineSpacingExtra="1dp"
         android:textStyle="normal"
+        android:fontFamily="@font/ibm_plex_mono"
         android:maxLines="4"
         android:ellipsize="end" />
 
@@ -78,8 +87,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:textColor="#8BDEB5"
+        android:textColor="#B58AE8"
         android:textSize="9sp"
         android:textStyle="bold"
-        android:fontFamily="monospace" />
+        android:fontFamily="@font/ibm_plex_mono" />
 </LinearLayout>
