@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:padding="12dp"
-    android:background="#30050A09">
+    android:background="#1A001A0D">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -17,7 +17,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="THE WIRED"
-            android:textColor="#8BDEB5"
+            android:textColor="#8CFFB2"
             android:textSize="10sp"
             android:textStyle="bold"
             android:fontFamily="monospace" />
@@ -28,7 +28,7 @@
             android:layout_weight="1"
             android:gravity="end"
             android:text="● ONLINE"
-            android:textColor="#568971"
+            android:textColor="#4FAD72"
             android:textSize="8sp"
             android:fontFamily="monospace" />
     </LinearLayout>
@@ -39,7 +39,7 @@
         android:layout_height="wrap_content"
         android:format12Hour="HH:mm"
         android:format24Hour="HH:mm"
-        android:textColor="#DCEEE4"
+        android:textColor="#D9FFE3"
         android:textSize="34sp"
         android:fontFamily="monospace" />
     <TextView
