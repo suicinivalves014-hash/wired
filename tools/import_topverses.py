@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Import reference-only Top Verses rankings for the 27 New Testament books."""
 import html
+import urllib.error
 import json
 import re
 import sys
@@ -43,10 +44,22 @@ class Anchors(HTMLParser):
 def main():
     out = {}
     for name, code in BOOKS.items():
-        url = "https://www.topverses.com/Bible/" + name.replace(" ", "%20")
-        req = Request(url, headers={"User-Agent":"WIRED-Daily-Scripture/1.0 (reference index import)"})
-        with urlopen(req, timeout=30) as response:
-            page = response.read().decode("utf-8", "replace")
+        url = "https://www.topverses.com/bible/" + name.replace(" ", "%20").lower()
+        req = Request(url, headers={
+            "User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            "Accept":"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language":"en-US,en;q=0.9",
+            "Referer":"https://www.topverses.com/"
+        })
+        for attempt in range(3):
+            try:
+                with urlopen(req, timeout=30) as response:
+                    page = response.read().decode("utf-8", "replace")
+                break
+            except urllib.error.HTTPError as error:
+                if error.code != 403 or attempt == 2:
+                    raise
+                time.sleep(2 ** attempt)
         parser = Anchors()
         parser.feed(page)
         for item in parser.refs:
