@@ -29,10 +29,14 @@ object ClockScheduler {
         alarmManager.setRepeating(AlarmManager.RTC, firstTick, MINUTE_MS, pending)
     }
 
-    fun updateNow(context: Context) {
+    suspend fun updateNow(context: Context) {
+        WiredDailyWidget().updateAll(context.applicationContext)
+    }
+
+    fun refreshFromActivity(context: Context) {
         val app = context.applicationContext
         CoroutineScope(Dispatchers.IO).launch {
-            runCatching { WiredDailyWidget().updateAll(app) }
+            runCatching { updateNow(app) }
         }
     }
 }
@@ -40,13 +44,29 @@ object ClockScheduler {
 class ClockTickReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != "com.wired.scripture.CLOCK_TICK") return
-        ClockScheduler.updateNow(context)
+        val pendingResult = goAsync()
+        val app = context.applicationContext
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                ClockScheduler.updateNow(app)
+            } finally {
+                pendingResult.finish()
+            }
+        }
     }
 }
 
 class RescheduleClockReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         ClockScheduler.schedule(context)
-        ClockScheduler.updateNow(context)
+        val pendingResult = goAsync()
+        val app = context.applicationContext
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                ClockScheduler.updateNow(app)
+            } finally {
+                pendingResult.finish()
+            }
+        }
     }
 }
