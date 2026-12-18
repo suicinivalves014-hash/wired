@@ -82,45 +82,64 @@ def parse_file(raw):
             })
     return out
 
+def has_independent_opening(text):
+    """Conservative filter: reject verse fragments that visibly depend on prior discourse."""
+    value = text.strip()
+    if not value or not value[0].isupper():
+        return False
+    first = re.match(r'^[“"\']?([A-Za-zÀ-ÿ]+)', value)
+    if not first:
+        return False
+    word = first.group(1).lower()
+    dependent = {
+        'e', 'mas', 'porque', 'pois', 'portanto', 'então', 'assim',
+        'ora', 'quando', 'enquanto', 'embora', 'se', 'que', 'como',
+        'contudo', 'todavia', 'porém', 'logo'
+    }
+    return word not in dependent
+
 def build_passages(rows):
+    """Build complete verse or verse-range units; never cut or rewrite Bible text."""
     groups = collections.OrderedDict()
     for row in rows:
         groups.setdefault(row['passage_id'], []).append(row)
-    passages = []
-    for group_id, verses in groups.items():
-        pending = []
-        def flush():
-            nonlocal pending
-            if not pending:
-                return
-            text = ' '.join(v['text'] for v in pending).strip()
-            if 45 <= len(text) <= 170 and END_SENTENCE.search(text):
-                first, last = pending[0], pending[-1]
-                start_v, end_v = first['verse'], last['verse']
-                ref = f"{first['book']} {first['chapter']}:{start_v}"
-                if end_v != start_v:
-                    ref += f"-{end_v}"
-                passages.append({
-                    'book': first['book'], 'chapter': first['chapter'],
-                    'start_verse': start_v, 'end_verse': end_v,
-                    'reference': ref, 'text': text,
-                    'title': first.get('passage_title',''),
-                    'theme': theme_for(text)
-                })
-            pending = []
-        for row in verses:
-            if pending:
-                current = ' '.join(v['text'] for v in pending)
-                if END_SENTENCE.search(pending[-1]['text']) and len(current) >= 45:
-                    flush()
-            pending.append(row)
-            combined = ' '.join(v['text'] for v in pending).strip()
-            if END_SENTENCE.search(row['text']) and 45 <= len(combined) <= 170:
-                flush()
-            elif len(combined) > 170 and END_SENTENCE.search(row['text']):
-                # Too long for a home-screen card: omit rather than cut a sentence.
-                pending = []
-        flush()
+
+    passages, seen = [], set()
+    for verses in groups.values():
+        for start in range(len(verses)):
+            first = verses[start]
+            if not has_independent_opening(first['text']):
+                continue
+            chosen = []
+            for row in verses[start:]:
+                # Do not cross a chapter or a discontinuity in verse numbering.
+                if chosen and (row['chapter'] != chosen[-1]['chapter'] or
+                               row['verse'] != chosen[-1]['verse'] + 1):
+                    break
+                chosen.append(row)
+                text = ' '.join(v['text'] for v in chosen).strip()
+                if len(text) > 220:
+                    break
+                if END_SENTENCE.search(row['text']):
+                    # One verse is allowed only when it reads as a complete,
+                    # independently opened thought. Longer units retain context.
+                    if 45 <= len(text) <= 220:
+                        last = chosen[-1]
+                        start_v, end_v = first['verse'], last['verse']
+                        ref = f"{first['book']} {first['chapter']}:{start_v}"
+                        if end_v != start_v:
+                            ref += f"-{end_v}"
+                        key = (ref, text)
+                        if key not in seen:
+                            seen.add(key)
+                            passages.append({
+                                'book': first['book'], 'chapter': first['chapter'],
+                                'start_verse': start_v, 'end_verse': end_v,
+                                'reference': ref, 'text': text,
+                                'title': first.get('passage_title', ''),
+                                'theme': theme_for(text)
+                            })
+                    break
     return passages
 
 def main():
