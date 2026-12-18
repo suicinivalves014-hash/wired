@@ -30,7 +30,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }
         val info = TextView(this).apply {
-            text = "Daily Scripture\\n\\nNovo Testamento completo disponível offline.\\n27 livros • 7.942 versículos\\n\\nWidget 3 × 2 com relógio nativo do Android.\\nO horário acompanha o relógio do sistema, sem alarmes periódicos.\\n\\nAdicione o widget à tela inicial:\\nsegure um espaço vazio → Widgets → WIRED.\\n\\nTradução: Bíblia Livre Para Todos (BLT).\\n© 2022 Free Bible Ministry, Inc.\\nLicença CC BY-SA 4.0.\\neBible.org/bible/details.php?id=porblt"
+            text = "Daily Scripture\\n\\nNovo Testamento completo disponível offline.\\n27 livros • 7.942 versículos\\n\\nWidget 3 × 2 com relógio nativo do Android.\\nO versículo muda a cada 30 minutos (o Android pode atrasar a execução para economizar bateria).\\n\\nAdicione o widget à tela inicial:\\nsegure um espaço vazio → Widgets → WIRED.\\n\\nTradução: Bíblia Livre Para Todos (BLT).\\n© 2022 Free Bible Ministry, Inc.\\nLicença CC BY-SA 4.0.\\neBible.org/bible/details.php?id=porblt"
             textSize = 15f
             setTextColor(Color.rgb(220, 238, 228))
             gravity = Gravity.CENTER
@@ -42,7 +42,7 @@ class MainActivity : Activity() {
     }
 
     private fun scheduleWidgetRefresh() {
-        val request = PeriodicWorkRequestBuilder<WidgetRefreshWorker>(15, TimeUnit.MINUTES).build()
+        val request = PeriodicWorkRequestBuilder<WidgetRefreshWorker>(30, TimeUnit.MINUTES).build()
         WorkManager.getInstance(applicationContext).enqueueUniquePeriodicWork(
             "wired_widget_refresh", ExistingPeriodicWorkPolicy.UPDATE, request
         )
