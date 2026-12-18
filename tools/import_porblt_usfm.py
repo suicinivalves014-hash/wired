@@ -99,48 +99,26 @@ def has_independent_opening(text):
     return word not in dependent
 
 def build_passages(rows):
-    """Build complete verse or verse-range units; never cut or rewrite Bible text."""
-    groups = collections.OrderedDict()
-    for row in rows:
-        groups.setdefault(row['passage_id'], []).append(row)
-
+    """Select only individual verses that read as complete, self-contained sentences."""
     passages, seen = [], set()
-    for verses in groups.values():
-        for start in range(len(verses)):
-            first = verses[start]
-            if not has_independent_opening(first['text']):
-                continue
-            chosen = []
-            for row in verses[start:]:
-                # Do not cross a chapter or a discontinuity in verse numbering.
-                if chosen and (row['chapter'] != chosen[-1]['chapter'] or
-                               row['verse'] != chosen[-1]['verse'] + 1):
-                    break
-                chosen.append(row)
-                text = ' '.join(v['text'] for v in chosen).strip()
-                if len(text) > 170:
-                    break
-                if END_SENTENCE.search(row['text']):
-                    # One verse is allowed only when it reads as a complete,
-                    # independently opened thought. Longer units retain context.
-                    if 45 <= len(text) <= 170:
-                        last = chosen[-1]
-                        start_v, end_v = first['verse'], last['verse']
-                        ref = f"{first['book']} {first['chapter']}:{start_v}"
-                        if end_v != start_v:
-                            ref += f"-{end_v}"
-                        key = (ref, text)
-                        if key not in seen:
-                            seen.add(key)
-                            passages.append({
-                                'book': first['book'], 'chapter': first['chapter'],
-                                'start_verse': start_v, 'end_verse': end_v,
-                                'reference': ref, 'text': text,
-                                'title': first.get('passage_title', ''),
-                                'theme': theme_for(text)
-                            })
-                    if len(text) >= 45:
-                        break
+    for row in rows:
+        text = row['text'].strip()
+        if len(text) < 8 or len(text) > 170:
+            continue
+        if not has_independent_opening(text) or not END_SENTENCE.search(text):
+            continue
+        ref = f"{row['book']} {row['chapter']}:{row['verse']}"
+        key = (ref, text)
+        if key in seen:
+            continue
+        seen.add(key)
+        passages.append({
+            'book': row['book'], 'chapter': row['chapter'],
+            'start_verse': row['verse'], 'end_verse': row['verse'],
+            'reference': ref, 'text': text,
+            'title': row.get('passage_title', ''),
+            'theme': theme_for(text)
+        })
     return passages
 
 def main():
