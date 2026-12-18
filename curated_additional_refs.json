@@ -1,0 +1,1829 @@
+{
+  "verses": [
+    {
+      "book": "JHN",
+      "chapter": 1,
+      "verse": 1
+    },
+    {
+      "book": "JHN",
+      "chapter": 1,
+      "verse": 4
+    },
+    {
+      "book": "JHN",
+      "chapter": 1,
+      "verse": 12
+    },
+    {
+      "book": "JHN",
+      "chapter": 1,
+      "verse": 14
+    },
+    {
+      "book": "JHN",
+      "chapter": 1,
+      "verse": 29
+    },
+    {
+      "book": "JHN",
+      "chapter": 3,
+      "verse": 5
+    },
+    {
+      "book": "JHN",
+      "chapter": 3,
+      "verse": 16
+    },
+    {
+      "book": "JHN",
+      "chapter": 3,
+      "verse": 17
+    },
+    {
+      "book": "JHN",
+      "chapter": 3,
+      "verse": 36
+    },
+    {
+      "book": "JHN",
+      "chapter": 4,
+      "verse": 24
+    },
+    {
+      "book": "JHN",
+      "chapter": 5,
+      "verse": 24
+    },
+    {
+      "book": "JHN",
+      "chapter": 6,
+      "verse": 35
+    },
+    {
+      "book": "JHN",
+      "chapter": 6,
+      "verse": 68
+    },
+    {
+      "book": "JHN",
+      "chapter": 8,
+      "verse": 12
+    },
+    {
+      "book": "JHN",
+      "chapter": 8,
+      "verse": 32
+    },
+    {
+      "book": "JHN",
+      "chapter": 10,
+      "verse": 10
+    },
+    {
+      "book": "JHN",
+      "chapter": 10,
+      "verse": 11
+    },
+    {
+      "book": "JHN",
+      "chapter": 10,
+      "verse": 27
+    },
+    {
+      "book": "JHN",
+      "chapter": 11,
+      "verse": 25
+    },
+    {
+      "book": "JHN",
+      "chapter": 12,
+      "verse": 24
+    },
+    {
+      "book": "JHN",
+      "chapter": 13,
+      "verse": 34
+    },
+    {
+      "book": "JHN",
+      "chapter": 14,
+      "verse": 1
+    },
+    {
+      "book": "JHN",
+      "chapter": 14,
+      "verse": 6
+    },
+    {
+      "book": "JHN",
+      "chapter": 14,
+      "verse": 15
+    },
+    {
+      "book": "JHN",
+      "chapter": 14,
+      "verse": 27
+    },
+    {
+      "book": "JHN",
+      "chapter": 15,
+      "verse": 5
+    },
+    {
+      "book": "JHN",
+      "chapter": 15,
+      "verse": 12
+    },
+    {
+      "book": "JHN",
+      "chapter": 15,
+      "verse": 13
+    },
+    {
+      "book": "JHN",
+      "chapter": 16,
+      "verse": 33
+    },
+    {
+      "book": "JHN",
+      "chapter": 17,
+      "verse": 3
+    },
+    {
+      "book": "JHN",
+      "chapter": 20,
+      "verse": 31
+    },
+    {
+      "book": "MAT",
+      "chapter": 5,
+      "verse": 3
+    },
+    {
+      "book": "MAT",
+      "chapter": 5,
+      "verse": 4
+    },
+    {
+      "book": "MAT",
+      "chapter": 5,
+      "verse": 5
+    },
+    {
+      "book": "MAT",
+      "chapter": 5,
+      "verse": 6
+    },
+    {
+      "book": "MAT",
+      "chapter": 5,
+      "verse": 7
+    },
+    {
+      "book": "MAT",
+      "chapter": 5,
+      "verse": 8
+    },
+    {
+      "book": "MAT",
+      "chapter": 5,
+      "verse": 9
+    },
+    {
+      "book": "MAT",
+      "chapter": 5,
+      "verse": 10
+    },
+    {
+      "book": "MAT",
+      "chapter": 5,
+      "verse": 13
+    },
+    {
+      "book": "MAT",
+      "chapter": 5,
+      "verse": 14
+    },
+    {
+      "book": "MAT",
+      "chapter": 5,
+      "verse": 16
+    },
+    {
+      "book": "MAT",
+      "chapter": 5,
+      "verse": 44
+    },
+    {
+      "book": "MAT",
+      "chapter": 5,
+      "verse": 48
+    },
+    {
+      "book": "MAT",
+      "chapter": 6,
+      "verse": 6
+    },
+    {
+      "book": "MAT",
+      "chapter": 6,
+      "verse": 9
+    },
+    {
+      "book": "MAT",
+      "chapter": 6,
+      "verse": 10
+    },
+    {
+      "book": "MAT",
+      "chapter": 6,
+      "verse": 11
+    },
+    {
+      "book": "MAT",
+      "chapter": 6,
+      "verse": 12
+    },
+    {
+      "book": "MAT",
+      "chapter": 6,
+      "verse": 14
+    },
+    {
+      "book": "MAT",
+      "chapter": 6,
+      "verse": 19
+    },
+    {
+      "book": "MAT",
+      "chapter": 6,
+      "verse": 20
+    },
+    {
+      "book": "MAT",
+      "chapter": 6,
+      "verse": 21
+    },
+    {
+      "book": "MAT",
+      "chapter": 6,
+      "verse": 24
+    },
+    {
+      "book": "MAT",
+      "chapter": 6,
+      "verse": 25
+    },
+    {
+      "book": "MAT",
+      "chapter": 6,
+      "verse": 33
+    },
+    {
+      "book": "MAT",
+      "chapter": 6,
+      "verse": 34
+    },
+    {
+      "book": "MAT",
+      "chapter": 7,
+      "verse": 7
+    },
+    {
+      "book": "MAT",
+      "chapter": 7,
+      "verse": 12
+    },
+    {
+      "book": "MAT",
+      "chapter": 1,
+      "verse": 21
+    },
+    {
+      "book": "MAT",
+      "chapter": 3,
+      "verse": 17
+    },
+    {
+      "book": "MAT",
+      "chapter": 4,
+      "verse": 4
+    },
+    {
+      "book": "MAT",
+      "chapter": 4,
+      "verse": 19
+    },
+    {
+      "book": "MAT",
+      "chapter": 9,
+      "verse": 37
+    },
+    {
+      "book": "MAT",
+      "chapter": 10,
+      "verse": 16
+    },
+    {
+      "book": "MAT",
+      "chapter": 10,
+      "verse": 39
+    },
+    {
+      "book": "MAT",
+      "chapter": 11,
+      "verse": 28
+    },
+    {
+      "book": "MAT",
+      "chapter": 11,
+      "verse": 29
+    },
+    {
+      "book": "MAT",
+      "chapter": 11,
+      "verse": 30
+    },
+    {
+      "book": "MAT",
+      "chapter": 12,
+      "verse": 34
+    },
+    {
+      "book": "MAT",
+      "chapter": 16,
+      "verse": 18
+    },
+    {
+      "book": "MAT",
+      "chapter": 16,
+      "verse": 24
+    },
+    {
+      "book": "MAT",
+      "chapter": 16,
+      "verse": 26
+    },
+    {
+      "book": "MAT",
+      "chapter": 18,
+      "verse": 3
+    },
+    {
+      "book": "MAT",
+      "chapter": 18,
+      "verse": 20
+    },
+    {
+      "book": "MAT",
+      "chapter": 18,
+      "verse": 22
+    },
+    {
+      "book": "MAT",
+      "chapter": 19,
+      "verse": 14
+    },
+    {
+      "book": "MAT",
+      "chapter": 19,
+      "verse": 26
+    },
+    {
+      "book": "MAT",
+      "chapter": 20,
+      "verse": 28
+    },
+    {
+      "book": "MAT",
+      "chapter": 22,
+      "verse": 37
+    },
+    {
+      "book": "MAT",
+      "chapter": 22,
+      "verse": 39
+    },
+    {
+      "book": "MAT",
+      "chapter": 24,
+      "verse": 35
+    },
+    {
+      "book": "MAT",
+      "chapter": 25,
+      "verse": 21
+    },
+    {
+      "book": "MAT",
+      "chapter": 25,
+      "verse": 40
+    },
+    {
+      "book": "MAT",
+      "chapter": 26,
+      "verse": 28
+    },
+    {
+      "book": "MAT",
+      "chapter": 26,
+      "verse": 41
+    },
+    {
+      "book": "MAT",
+      "chapter": 28,
+      "verse": 6
+    },
+    {
+      "book": "MAT",
+      "chapter": 28,
+      "verse": 18
+    },
+    {
+      "book": "MAT",
+      "chapter": 28,
+      "verse": 19
+    },
+    {
+      "book": "MAT",
+      "chapter": 28,
+      "verse": 20
+    },
+    {
+      "book": "MRK",
+      "chapter": 1,
+      "verse": 15
+    },
+    {
+      "book": "MRK",
+      "chapter": 2,
+      "verse": 17
+    },
+    {
+      "book": "MRK",
+      "chapter": 2,
+      "verse": 27
+    },
+    {
+      "book": "MRK",
+      "chapter": 4,
+      "verse": 39
+    },
+    {
+      "book": "MRK",
+      "chapter": 8,
+      "verse": 34
+    },
+    {
+      "book": "MRK",
+      "chapter": 8,
+      "verse": 36
+    },
+    {
+      "book": "MRK",
+      "chapter": 9,
+      "verse": 23
+    },
+    {
+      "book": "MRK",
+      "chapter": 10,
+      "verse": 14
+    },
+    {
+      "book": "MRK",
+      "chapter": 10,
+      "verse": 27
+    },
+    {
+      "book": "MRK",
+      "chapter": 10,
+      "verse": 45
+    },
+    {
+      "book": "MRK",
+      "chapter": 11,
+      "verse": 24
+    },
+    {
+      "book": "MRK",
+      "chapter": 12,
+      "verse": 30
+    },
+    {
+      "book": "MRK",
+      "chapter": 12,
+      "verse": 31
+    },
+    {
+      "book": "MRK",
+      "chapter": 16,
+      "verse": 15
+    },
+    {
+      "book": "LUK",
+      "chapter": 1,
+      "verse": 37
+    },
+    {
+      "book": "LUK",
+      "chapter": 2,
+      "verse": 10
+    },
+    {
+      "book": "LUK",
+      "chapter": 2,
+      "verse": 11
+    },
+    {
+      "book": "LUK",
+      "chapter": 2,
+      "verse": 14
+    },
+    {
+      "book": "LUK",
+      "chapter": 4,
+      "verse": 18
+    },
+    {
+      "book": "LUK",
+      "chapter": 6,
+      "verse": 31
+    },
+    {
+      "book": "LUK",
+      "chapter": 6,
+      "verse": 36
+    },
+    {
+      "book": "LUK",
+      "chapter": 6,
+      "verse": 37
+    },
+    {
+      "book": "LUK",
+      "chapter": 6,
+      "verse": 38
+    },
+    {
+      "book": "LUK",
+      "chapter": 9,
+      "verse": 23
+    },
+    {
+      "book": "LUK",
+      "chapter": 10,
+      "verse": 27
+    },
+    {
+      "book": "LUK",
+      "chapter": 11,
+      "verse": 9
+    },
+    {
+      "book": "LUK",
+      "chapter": 12,
+      "verse": 15
+    },
+    {
+      "book": "LUK",
+      "chapter": 15,
+      "verse": 7
+    },
+    {
+      "book": "LUK",
+      "chapter": 19,
+      "verse": 10
+    },
+    {
+      "book": "LUK",
+      "chapter": 23,
+      "verse": 34
+    },
+    {
+      "book": "ACT",
+      "chapter": 1,
+      "verse": 8
+    },
+    {
+      "book": "ACT",
+      "chapter": 1,
+      "verse": 14
+    },
+    {
+      "book": "ACT",
+      "chapter": 2,
+      "verse": 4
+    },
+    {
+      "book": "ACT",
+      "chapter": 2,
+      "verse": 17
+    },
+    {
+      "book": "ACT",
+      "chapter": 2,
+      "verse": 21
+    },
+    {
+      "book": "ACT",
+      "chapter": 2,
+      "verse": 38
+    },
+    {
+      "book": "ACT",
+      "chapter": 2,
+      "verse": 42
+    },
+    {
+      "book": "ACT",
+      "chapter": 2,
+      "verse": 47
+    },
+    {
+      "book": "ACT",
+      "chapter": 3,
+      "verse": 6
+    },
+    {
+      "book": "ACT",
+      "chapter": 3,
+      "verse": 19
+    },
+    {
+      "book": "ACT",
+      "chapter": 4,
+      "verse": 12
+    },
+    {
+      "book": "ACT",
+      "chapter": 4,
+      "verse": 20
+    },
+    {
+      "book": "ACT",
+      "chapter": 4,
+      "verse": 31
+    },
+    {
+      "book": "ACT",
+      "chapter": 5,
+      "verse": 29
+    },
+    {
+      "book": "ACT",
+      "chapter": 7,
+      "verse": 59
+    },
+    {
+      "book": "ACT",
+      "chapter": 8,
+      "verse": 35
+    },
+    {
+      "book": "ACT",
+      "chapter": 9,
+      "verse": 15
+    },
+    {
+      "book": "ACT",
+      "chapter": 10,
+      "verse": 34
+    },
+    {
+      "book": "ACT",
+      "chapter": 10,
+      "verse": 43
+    },
+    {
+      "book": "ACT",
+      "chapter": 13,
+      "verse": 2
+    },
+    {
+      "book": "ACT",
+      "chapter": 13,
+      "verse": 38
+    },
+    {
+      "book": "ACT",
+      "chapter": 14,
+      "verse": 22
+    },
+    {
+      "book": "ACT",
+      "chapter": 15,
+      "verse": 11
+    },
+    {
+      "book": "ACT",
+      "chapter": 16,
+      "verse": 30
+    },
+    {
+      "book": "ACT",
+      "chapter": 16,
+      "verse": 31
+    },
+    {
+      "book": "ACT",
+      "chapter": 17,
+      "verse": 11
+    },
+    {
+      "book": "ACT",
+      "chapter": 17,
+      "verse": 24
+    },
+    {
+      "book": "ACT",
+      "chapter": 17,
+      "verse": 28
+    },
+    {
+      "book": "ACT",
+      "chapter": 17,
+      "verse": 30
+    },
+    {
+      "book": "ACT",
+      "chapter": 20,
+      "verse": 24
+    },
+    {
+      "book": "ACT",
+      "chapter": 20,
+      "verse": 35
+    },
+    {
+      "book": "ROM",
+      "chapter": 1,
+      "verse": 16
+    },
+    {
+      "book": "ROM",
+      "chapter": 1,
+      "verse": 17
+    },
+    {
+      "book": "ROM",
+      "chapter": 1,
+      "verse": 20
+    },
+    {
+      "book": "ROM",
+      "chapter": 3,
+      "verse": 10
+    },
+    {
+      "book": "ROM",
+      "chapter": 3,
+      "verse": 23
+    },
+    {
+      "book": "ROM",
+      "chapter": 3,
+      "verse": 24
+    },
+    {
+      "book": "ROM",
+      "chapter": 4,
+      "verse": 25
+    },
+    {
+      "book": "ROM",
+      "chapter": 5,
+      "verse": 1
+    },
+    {
+      "book": "ROM",
+      "chapter": 5,
+      "verse": 3
+    },
+    {
+      "book": "ROM",
+      "chapter": 5,
+      "verse": 5
+    },
+    {
+      "book": "ROM",
+      "chapter": 5,
+      "verse": 8
+    },
+    {
+      "book": "ROM",
+      "chapter": 5,
+      "verse": 12
+    },
+    {
+      "book": "ROM",
+      "chapter": 6,
+      "verse": 4
+    },
+    {
+      "book": "ROM",
+      "chapter": 6,
+      "verse": 11
+    },
+    {
+      "book": "ROM",
+      "chapter": 6,
+      "verse": 23
+    },
+    {
+      "book": "ROM",
+      "chapter": 7,
+      "verse": 19
+    },
+    {
+      "book": "ROM",
+      "chapter": 7,
+      "verse": 24
+    },
+    {
+      "book": "ROM",
+      "chapter": 8,
+      "verse": 1
+    },
+    {
+      "book": "ROM",
+      "chapter": 8,
+      "verse": 2
+    },
+    {
+      "book": "ROM",
+      "chapter": 8,
+      "verse": 14
+    },
+    {
+      "book": "ROM",
+      "chapter": 8,
+      "verse": 15
+    },
+    {
+      "book": "ROM",
+      "chapter": 8,
+      "verse": 18
+    },
+    {
+      "book": "ROM",
+      "chapter": 8,
+      "verse": 26
+    },
+    {
+      "book": "ROM",
+      "chapter": 8,
+      "verse": 28
+    },
+    {
+      "book": "ROM",
+      "chapter": 8,
+      "verse": 31
+    },
+    {
+      "book": "ROM",
+      "chapter": 8,
+      "verse": 35
+    },
+    {
+      "book": "ROM",
+      "chapter": 8,
+      "verse": 37
+    },
+    {
+      "book": "ROM",
+      "chapter": 8,
+      "verse": 38
+    },
+    {
+      "book": "ROM",
+      "chapter": 8,
+      "verse": 39
+    },
+    {
+      "book": "ROM",
+      "chapter": 10,
+      "verse": 9
+    },
+    {
+      "book": "ROM",
+      "chapter": 10,
+      "verse": 13
+    },
+    {
+      "book": "ROM",
+      "chapter": 10,
+      "verse": 17
+    },
+    {
+      "book": "ROM",
+      "chapter": 11,
+      "verse": 33
+    },
+    {
+      "book": "ROM",
+      "chapter": 11,
+      "verse": 36
+    },
+    {
+      "book": "ROM",
+      "chapter": 12,
+      "verse": 1
+    },
+    {
+      "book": "ROM",
+      "chapter": 12,
+      "verse": 2
+    },
+    {
+      "book": "ROM",
+      "chapter": 12,
+      "verse": 12
+    },
+    {
+      "book": "ROM",
+      "chapter": 12,
+      "verse": 15
+    },
+    {
+      "book": "ROM",
+      "chapter": 12,
+      "verse": 18
+    },
+    {
+      "book": "ROM",
+      "chapter": 12,
+      "verse": 21
+    },
+    {
+      "book": "ROM",
+      "chapter": 13,
+      "verse": 8
+    },
+    {
+      "book": "ROM",
+      "chapter": 13,
+      "verse": 10
+    },
+    {
+      "book": "ROM",
+      "chapter": 14,
+      "verse": 8
+    },
+    {
+      "book": "ROM",
+      "chapter": 15,
+      "verse": 4
+    },
+    {
+      "book": "ROM",
+      "chapter": 15,
+      "verse": 13
+    },
+    {
+      "book": "1CO",
+      "chapter": 1,
+      "verse": 18
+    },
+    {
+      "book": "1CO",
+      "chapter": 1,
+      "verse": 27
+    },
+    {
+      "book": "1CO",
+      "chapter": 2,
+      "verse": 9
+    },
+    {
+      "book": "1CO",
+      "chapter": 3,
+      "verse": 16
+    },
+    {
+      "book": "1CO",
+      "chapter": 6,
+      "verse": 19
+    },
+    {
+      "book": "1CO",
+      "chapter": 6,
+      "verse": 20
+    },
+    {
+      "book": "1CO",
+      "chapter": 9,
+      "verse": 24
+    },
+    {
+      "book": "1CO",
+      "chapter": 10,
+      "verse": 13
+    },
+    {
+      "book": "1CO",
+      "chapter": 10,
+      "verse": 31
+    },
+    {
+      "book": "1CO",
+      "chapter": 11,
+      "verse": 24
+    },
+    {
+      "book": "1CO",
+      "chapter": 12,
+      "verse": 12
+    },
+    {
+      "book": "1CO",
+      "chapter": 12,
+      "verse": 27
+    },
+    {
+      "book": "1CO",
+      "chapter": 13,
+      "verse": 4
+    },
+    {
+      "book": "1CO",
+      "chapter": 13,
+      "verse": 13
+    },
+    {
+      "book": "1CO",
+      "chapter": 15,
+      "verse": 55
+    },
+    {
+      "book": "1CO",
+      "chapter": 15,
+      "verse": 58
+    },
+    {
+      "book": "1CO",
+      "chapter": 16,
+      "verse": 13
+    },
+    {
+      "book": "1CO",
+      "chapter": 16,
+      "verse": 14
+    },
+    {
+      "book": "2CO",
+      "chapter": 1,
+      "verse": 3
+    },
+    {
+      "book": "2CO",
+      "chapter": 3,
+      "verse": 17
+    },
+    {
+      "book": "2CO",
+      "chapter": 4,
+      "verse": 7
+    },
+    {
+      "book": "2CO",
+      "chapter": 4,
+      "verse": 16
+    },
+    {
+      "book": "2CO",
+      "chapter": 4,
+      "verse": 18
+    },
+    {
+      "book": "2CO",
+      "chapter": 5,
+      "verse": 7
+    },
+    {
+      "book": "2CO",
+      "chapter": 5,
+      "verse": 17
+    },
+    {
+      "book": "2CO",
+      "chapter": 5,
+      "verse": 21
+    },
+    {
+      "book": "2CO",
+      "chapter": 12,
+      "verse": 9
+    },
+    {
+      "book": "GAL",
+      "chapter": 2,
+      "verse": 20
+    },
+    {
+      "book": "GAL",
+      "chapter": 3,
+      "verse": 28
+    },
+    {
+      "book": "GAL",
+      "chapter": 5,
+      "verse": 1
+    },
+    {
+      "book": "GAL",
+      "chapter": 5,
+      "verse": 22
+    },
+    {
+      "book": "GAL",
+      "chapter": 5,
+      "verse": 23
+    },
+    {
+      "book": "GAL",
+      "chapter": 6,
+      "verse": 2
+    },
+    {
+      "book": "GAL",
+      "chapter": 6,
+      "verse": 9
+    },
+    {
+      "book": "EPH",
+      "chapter": 1,
+      "verse": 3
+    },
+    {
+      "book": "EPH",
+      "chapter": 2,
+      "verse": 8
+    },
+    {
+      "book": "EPH",
+      "chapter": 2,
+      "verse": 9
+    },
+    {
+      "book": "EPH",
+      "chapter": 2,
+      "verse": 10
+    },
+    {
+      "book": "EPH",
+      "chapter": 3,
+      "verse": 20
+    },
+    {
+      "book": "EPH",
+      "chapter": 4,
+      "verse": 2
+    },
+    {
+      "book": "EPH",
+      "chapter": 4,
+      "verse": 15
+    },
+    {
+      "book": "EPH",
+      "chapter": 4,
+      "verse": 32
+    },
+    {
+      "book": "EPH",
+      "chapter": 5,
+      "verse": 2
+    },
+    {
+      "book": "EPH",
+      "chapter": 6,
+      "verse": 10
+    },
+    {
+      "book": "EPH",
+      "chapter": 6,
+      "verse": 11
+    },
+    {
+      "book": "EPH",
+      "chapter": 6,
+      "verse": 12
+    },
+    {
+      "book": "EPH",
+      "chapter": 6,
+      "verse": 18
+    },
+    {
+      "book": "PHP",
+      "chapter": 1,
+      "verse": 6
+    },
+    {
+      "book": "PHP",
+      "chapter": 1,
+      "verse": 21
+    },
+    {
+      "book": "PHP",
+      "chapter": 2,
+      "verse": 3
+    },
+    {
+      "book": "PHP",
+      "chapter": 2,
+      "verse": 5
+    },
+    {
+      "book": "PHP",
+      "chapter": 2,
+      "verse": 9
+    },
+    {
+      "book": "PHP",
+      "chapter": 2,
+      "verse": 10
+    },
+    {
+      "book": "PHP",
+      "chapter": 2,
+      "verse": 13
+    },
+    {
+      "book": "PHP",
+      "chapter": 3,
+      "verse": 13
+    },
+    {
+      "book": "PHP",
+      "chapter": 3,
+      "verse": 14
+    },
+    {
+      "book": "PHP",
+      "chapter": 3,
+      "verse": 20
+    },
+    {
+      "book": "PHP",
+      "chapter": 4,
+      "verse": 4
+    },
+    {
+      "book": "PHP",
+      "chapter": 4,
+      "verse": 6
+    },
+    {
+      "book": "PHP",
+      "chapter": 4,
+      "verse": 7
+    },
+    {
+      "book": "PHP",
+      "chapter": 4,
+      "verse": 8
+    },
+    {
+      "book": "PHP",
+      "chapter": 4,
+      "verse": 11
+    },
+    {
+      "book": "PHP",
+      "chapter": 4,
+      "verse": 13
+    },
+    {
+      "book": "PHP",
+      "chapter": 4,
+      "verse": 19
+    },
+    {
+      "book": "COL",
+      "chapter": 1,
+      "verse": 15
+    },
+    {
+      "book": "COL",
+      "chapter": 1,
+      "verse": 16
+    },
+    {
+      "book": "COL",
+      "chapter": 2,
+      "verse": 6
+    },
+    {
+      "book": "COL",
+      "chapter": 3,
+      "verse": 2
+    },
+    {
+      "book": "COL",
+      "chapter": 3,
+      "verse": 12
+    },
+    {
+      "book": "COL",
+      "chapter": 3,
+      "verse": 13
+    },
+    {
+      "book": "COL",
+      "chapter": 3,
+      "verse": 16
+    },
+    {
+      "book": "COL",
+      "chapter": 3,
+      "verse": 17
+    },
+    {
+      "book": "COL",
+      "chapter": 3,
+      "verse": 23
+    },
+    {
+      "book": "1TH",
+      "chapter": 4,
+      "verse": 13
+    },
+    {
+      "book": "1TH",
+      "chapter": 5,
+      "verse": 16
+    },
+    {
+      "book": "1TH",
+      "chapter": 5,
+      "verse": 17
+    },
+    {
+      "book": "1TH",
+      "chapter": 5,
+      "verse": 18
+    },
+    {
+      "book": "1TH",
+      "chapter": 5,
+      "verse": 21
+    },
+    {
+      "book": "1TI",
+      "chapter": 1,
+      "verse": 15
+    },
+    {
+      "book": "1TI",
+      "chapter": 2,
+      "verse": 5
+    },
+    {
+      "book": "1TI",
+      "chapter": 4,
+      "verse": 12
+    },
+    {
+      "book": "1TI",
+      "chapter": 6,
+      "verse": 10
+    },
+    {
+      "book": "1TI",
+      "chapter": 6,
+      "verse": 12
+    },
+    {
+      "book": "2TI",
+      "chapter": 1,
+      "verse": 7
+    },
+    {
+      "book": "2TI",
+      "chapter": 2,
+      "verse": 15
+    },
+    {
+      "book": "2TI",
+      "chapter": 3,
+      "verse": 16
+    },
+    {
+      "book": "2TI",
+      "chapter": 3,
+      "verse": 17
+    },
+    {
+      "book": "2TI",
+      "chapter": 4,
+      "verse": 7
+    },
+    {
+      "book": "TIT",
+      "chapter": 2,
+      "verse": 11
+    },
+    {
+      "book": "TIT",
+      "chapter": 3,
+      "verse": 5
+    },
+    {
+      "book": "HEB",
+      "chapter": 1,
+      "verse": 3
+    },
+    {
+      "book": "HEB",
+      "chapter": 4,
+      "verse": 12
+    },
+    {
+      "book": "HEB",
+      "chapter": 4,
+      "verse": 15
+    },
+    {
+      "book": "HEB",
+      "chapter": 4,
+      "verse": 16
+    },
+    {
+      "book": "HEB",
+      "chapter": 9,
+      "verse": 27
+    },
+    {
+      "book": "HEB",
+      "chapter": 10,
+      "verse": 24
+    },
+    {
+      "book": "HEB",
+      "chapter": 10,
+      "verse": 25
+    },
+    {
+      "book": "HEB",
+      "chapter": 11,
+      "verse": 1
+    },
+    {
+      "book": "HEB",
+      "chapter": 11,
+      "verse": 6
+    },
+    {
+      "book": "HEB",
+      "chapter": 12,
+      "verse": 1
+    },
+    {
+      "book": "HEB",
+      "chapter": 12,
+      "verse": 2
+    },
+    {
+      "book": "HEB",
+      "chapter": 13,
+      "verse": 5
+    },
+    {
+      "book": "HEB",
+      "chapter": 13,
+      "verse": 8
+    },
+    {
+      "book": "JAS",
+      "chapter": 1,
+      "verse": 5
+    },
+    {
+      "book": "JAS",
+      "chapter": 1,
+      "verse": 17
+    },
+    {
+      "book": "JAS",
+      "chapter": 1,
+      "verse": 22
+    },
+    {
+      "book": "JAS",
+      "chapter": 2,
+      "verse": 17
+    },
+    {
+      "book": "JAS",
+      "chapter": 4,
+      "verse": 7
+    },
+    {
+      "book": "JAS",
+      "chapter": 5,
+      "verse": 16
+    },
+    {
+      "book": "1PE",
+      "chapter": 1,
+      "verse": 3
+    },
+    {
+      "book": "1PE",
+      "chapter": 2,
+      "verse": 9
+    },
+    {
+      "book": "1PE",
+      "chapter": 3,
+      "verse": 15
+    },
+    {
+      "book": "1PE",
+      "chapter": 4,
+      "verse": 8
+    },
+    {
+      "book": "1PE",
+      "chapter": 5,
+      "verse": 7
+    },
+    {
+      "book": "1PE",
+      "chapter": 5,
+      "verse": 8
+    },
+    {
+      "book": "2PE",
+      "chapter": 3,
+      "verse": 9
+    },
+    {
+      "book": "2PE",
+      "chapter": 3,
+      "verse": 18
+    },
+    {
+      "book": "1JN",
+      "chapter": 1,
+      "verse": 7
+    },
+    {
+      "book": "1JN",
+      "chapter": 1,
+      "verse": 9
+    },
+    {
+      "book": "1JN",
+      "chapter": 2,
+      "verse": 15
+    },
+    {
+      "book": "1JN",
+      "chapter": 3,
+      "verse": 1
+    },
+    {
+      "book": "1JN",
+      "chapter": 3,
+      "verse": 16
+    },
+    {
+      "book": "1JN",
+      "chapter": 4,
+      "verse": 7
+    },
+    {
+      "book": "1JN",
+      "chapter": 4,
+      "verse": 8
+    },
+    {
+      "book": "1JN",
+      "chapter": 4,
+      "verse": 10
+    },
+    {
+      "book": "1JN",
+      "chapter": 4,
+      "verse": 18
+    },
+    {
+      "book": "1JN",
+      "chapter": 4,
+      "verse": 19
+    },
+    {
+      "book": "1JN",
+      "chapter": 5,
+      "verse": 4
+    },
+    {
+      "book": "1JN",
+      "chapter": 5,
+      "verse": 13
+    },
+    {
+      "book": "1JN",
+      "chapter": 5,
+      "verse": 14
+    },
+    {
+      "book": "JUD",
+      "chapter": 1,
+      "verse": 24
+    },
+    {
+      "book": "REV",
+      "chapter": 1,
+      "verse": 8
+    },
+    {
+      "book": "REV",
+      "chapter": 2,
+      "verse": 10
+    },
+    {
+      "book": "REV",
+      "chapter": 3,
+      "verse": 20
+    },
+    {
+      "book": "REV",
+      "chapter": 21,
+      "verse": 1
+    },
+    {
+      "book": "REV",
+      "chapter": 21,
+      "verse": 4
+    },
+    {
+      "book": "REV",
+      "chapter": 21,
+      "verse": 5
+    },
+    {
+      "book": "REV",
+      "chapter": 22,
+      "verse": 13
+    },
+    {
+      "book": "REV",
+      "chapter": 22,
+      "verse": 20
+    },
+    {
+      "book": "MAT",
+      "chapter": 1,
+      "verse": 20
+    },
+    {
+      "book": "MAT",
+      "chapter": 1,
+      "verse": 23
+    },
+    {
+      "book": "MAT",
+      "chapter": 2,
+      "verse": 2
+    },
+    {
+      "book": "MAT",
+      "chapter": 2,
+      "verse": 10
+    },
+    {
+      "book": "MAT",
+      "chapter": 2,
+      "verse": 11
+    },
+    {
+      "book": "LUK",
+      "chapter": 1,
+      "verse": 30
+    },
+    {
+      "book": "LUK",
+      "chapter": 1,
+      "verse": 31
+    },
+    {
+      "book": "LUK",
+      "chapter": 1,
+      "verse": 35
+    },
+    {
+      "book": "LUK",
+      "chapter": 1,
+      "verse": 38
+    },
+    {
+      "book": "LUK",
+      "chapter": 1,
+      "verse": 46
+    },
+    {
+      "book": "LUK",
+      "chapter": 1,
+      "verse": 47
+    },
+    {
+      "book": "LUK",
+      "chapter": 1,
+      "verse": 68
+    },
+    {
+      "book": "LUK",
+      "chapter": 2,
+      "verse": 7
+    },
+    {
+      "book": "LUK",
+      "chapter": 2,
+      "verse": 8
+    },
+    {
+      "book": "LUK",
+      "chapter": 2,
+      "verse": 9
+    },
+    {
+      "book": "LUK",
+      "chapter": 2,
+      "verse": 15
+    },
+    {
+      "book": "LUK",
+      "chapter": 2,
+      "verse": 19
+    },
+    {
+      "book": "LUK",
+      "chapter": 2,
+      "verse": 20
+    },
+    {
+      "book": "LUK",
+      "chapter": 2,
+      "verse": 30
+    },
+    {
+      "book": "LUK",
+      "chapter": 2,
+      "verse": 52
+    },
+    {
+      "book": "JHN",
+      "chapter": 1,
+      "verse": 5
+    },
+    {
+      "book": "JHN",
+      "chapter": 1,
+      "verse": 9
+    },
+    {
+      "book": "JHN",
+      "chapter": 1,
+      "verse": 18
+    },
+    {
+      "book": "GAL",
+      "chapter": 4,
+      "verse": 4
+    },
+    {
+      "book": "PHP",
+      "chapter": 2,
+      "verse": 6
+    },
+    {
+      "book": "PHP",
+      "chapter": 2,
+      "verse": 7
+    },
+    {
+      "book": "HEB",
+      "chapter": 2,
+      "verse": 14
+    },
+    {
+      "book": "TIT",
+      "chapter": 2,
+      "verse": 13
+    },
+    {
+      "book": "1JN",
+      "chapter": 4,
+      "verse": 9
+    },
+    {
+      "book": "2CO",
+      "chapter": 9,
+      "verse": 15
+    }
+  ]
+}
