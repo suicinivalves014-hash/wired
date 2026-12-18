@@ -115,7 +115,9 @@ object DailyVerse {
     fun forCurrentSlot(context: Context): Verse {
         val db = database ?: synchronized(this) { database ?: VerseDatabase(context).also { database = it } }
         val slot = System.currentTimeMillis() / SLOT_MILLIS
-        return db.passageForSlot(slot)
+        val manualOffset = context.getSharedPreferences("wired_settings", Context.MODE_PRIVATE)
+            .getLong("manual_offset", 0L)
+        return db.passageForSlot(slot + manualOffset)
             ?: Verse("As passagens estão sendo preparadas. Tente novamente em instantes.", "WIRED // PASSAGE INDEX", "WIRED", "system")
     }
 }
