@@ -3,7 +3,6 @@ package com.wired.scripture
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
-import java.time.LocalDate
 import org.json.JSONArray
 
 data class Verse(val text: String, val reference: String, val book: String, val theme: String)
@@ -46,19 +45,28 @@ private class VerseDatabase(context: Context) : SQLiteOpenHelper(context.applica
         }
     }
 
-    fun verseForDate(date: LocalDate): Verse? {
+    fun verseForSlot(slot: Long): Verse? {
         readableDatabase.use { db ->
-            val day = date.toEpochDay()
             val themes = listOf("amor", "fé", "esperança", "sabedoria", "sofrimento", "paz", "perdão", "justiça", "reflexão")
-            val preferred = themes[Math.floorMod(day, themes.size.toLong()).toInt()]
-            val themedCount = db.rawQuery("SELECT COUNT(*) FROM verses WHERE theme=? AND length(text)>=40", arrayOf(preferred)).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+            val preferred = themes[Math.floorMod(slot, themes.size.toLong()).toInt()]
+            val themedCount = db.rawQuery(
+                "SELECT COUNT(*) FROM verses WHERE theme=? AND length(text)>=40",
+                arrayOf(preferred)
+            ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
             val selection = if (themedCount > 0) "theme=? AND length(text)>=40" else "length(text)>=40"
             val countArgs = if (themedCount > 0) arrayOf(preferred) else null
-            val count = db.rawQuery("SELECT COUNT(*) FROM verses WHERE $selection", countArgs).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+            val count = db.rawQuery(
+                "SELECT COUNT(*) FROM verses WHERE $selection", countArgs
+            ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
             if (count == 0) return null
-            val index = Math.floorMod(day * 7919L + date.year * 104729L, count.toLong()).toInt()
+
+            // Stable selection: the same verse remains visible throughout this half-hour.
+            val index = Math.floorMod(slot * 7919L + slot / 48L * 104729L, count.toLong()).toInt()
             val queryArgs = if (themedCount > 0) arrayOf(preferred, index.toString()) else arrayOf(index.toString())
-            db.rawQuery("SELECT text, chapter, verse, book, theme FROM verses WHERE $selection ORDER BY id LIMIT 1 OFFSET ?", queryArgs).use { c ->
+            db.rawQuery(
+                "SELECT text, chapter, verse, book, theme FROM verses WHERE $selection ORDER BY id LIMIT 1 OFFSET ?",
+                queryArgs
+            ).use { c ->
                 if (!c.moveToFirst()) return null
                 val book = c.getString(3)
                 return Verse(c.getString(0), "$book ${c.getInt(1)}:${c.getInt(2)}", book, c.getString(4))
@@ -68,9 +76,12 @@ private class VerseDatabase(context: Context) : SQLiteOpenHelper(context.applica
 }
 
 object DailyVerse {
+    private const val SLOT_MILLIS = 30L * 60L * 1000L
     @Volatile private var database: VerseDatabase? = null
-    fun forDate(context: Context, date: LocalDate = LocalDate.now()): Verse {
+
+    fun forCurrentSlot(context: Context): Verse {
         val db = database ?: synchronized(this) { database ?: VerseDatabase(context).also { database = it } }
-        return db.verseForDate(date) ?: Verse("A base de dados ainda não está disponível.", "WIRED // DATABASE EMPTY", "WIRED", "system")
+        val slot = System.currentTimeMillis() / SLOT_MILLIS
+        return db.verseForSlot(slot) ?: Verse("A base de dados ainda não está disponível.", "WIRED // DATABASE EMPTY", "WIRED", "system")
     }
 }
