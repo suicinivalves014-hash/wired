@@ -39,7 +39,9 @@
         android:layout_height="wrap_content"
         android:format12Hour="HH:mm"
         android:format24Hour="HH:mm"
-        android:timeZone=""/>
+        android:textColor="#DCEEE4"
+        android:textSize="34sp"
+        android:fontFamily="monospace" />
     <TextView
         android:id="@+id/widget_date"
         android:layout_width="wrap_content"
