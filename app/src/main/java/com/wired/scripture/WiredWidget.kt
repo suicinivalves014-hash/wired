@@ -4,6 +4,11 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
+import android.graphics.Typeface
+import android.os.Build
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.TypefaceSpan
 import android.widget.RemoteViews
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,12 +58,25 @@ object WiredWidgetUpdater {
         }
         val slotLabel = "PASSAGE // $cycleLabel"
         val manager = AppWidgetManager.getInstance(context)
+        val wiredTypeface = context.resources.getFont(R.font.ibm_plex_mono)
+        fun mono(value: String): CharSequence {
+            val styled = SpannableString(value)
+            if (Build.VERSION.SDK_INT >= 28 && value.isNotEmpty()) {
+                styled.setSpan(
+                    TypefaceSpan(wiredTypeface),
+                    0,
+                    value.length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
+            return styled
+        }
         widgetIds.forEach { id ->
             val views = RemoteViews(context.packageName, R.layout.wired_widget).apply {
-                setTextViewText(R.id.widget_date, date)
-                setTextViewText(R.id.widget_day, slotLabel)
-                setTextViewText(R.id.widget_verse, verse.text)
-                setTextViewText(R.id.widget_reference, verse.reference)
+                setTextViewText(R.id.widget_date, mono(date))
+                setTextViewText(R.id.widget_day, mono(slotLabel))
+                setTextViewText(R.id.widget_verse, mono(verse.text))
+                setTextViewText(R.id.widget_reference, mono(verse.reference))
             }
             manager.updateAppWidget(id, views)
         }
