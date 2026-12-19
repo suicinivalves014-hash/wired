@@ -15,12 +15,11 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Prepare BLT New Testament data
+      - name: Prepare ACF curated Bible data
         run: |
-          curl -L --fail --retry 3 https://ebible.org/Scriptures/porblt_usfm.zip -o porblt_usfm.zip
-          curl -L --fail --retry 3 https://bible.helloao.org/api/d/verse-of-the-day/verses.json -o curated_verses.json
-          python3 tools/merge_curated_refs.py curated_verses.json curated_additional_refs.json curated_merged.json
-          python3 tools/import_porblt_usfm.py porblt_usfm.zip curated_merged.json app/src/main/assets/verses.json app/src/main/assets/passages.json
+          curl -L --fail --retry 3 https://raw.githubusercontent.com/thiagobodruk/bible/master/json/pt_acf.json -o pt_acf.json
+          mkdir -p app/src/main/assets
+          python3 tools/import_acf_json.py pt_acf.json curated_acf_refs.txt app/src/main/assets/verses.json app/src/main/assets/passages.json
           python3 tools/validate_verses.py app/src/main/assets/verses.json app/src/main/assets/passages.json
 
       - name: Set up Java
