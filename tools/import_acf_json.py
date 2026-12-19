@@ -51,7 +51,7 @@ def main():
         if key in seen:
             raise SystemExit(f"Duplicate curated reference: {line}")
         seen.add(key)
-        if not book or chapter < 1 or chapter > len(book["chapters"]) or verse < 1 or verse > len(book["chapters"][chapter-1].__len__()):
+        if not book or chapter < 1 or chapter > len(book["chapters"]) or verse < 1 or verse > len(book["chapters"][chapter-1]):
             missing.append(line)
             continue
         text = book["chapters"][chapter-1][verse-1].strip()
