@@ -7,7 +7,7 @@ import org.json.JSONArray
 
 data class Verse(val text: String, val reference: String, val book: String, val theme: String)
 
-private class VerseDatabase(context: Context) : SQLiteOpenHelper(context.applicationContext, "wired_scripture.db", null, 2) {
+private class VerseDatabase(context: Context) : SQLiteOpenHelper(context.applicationContext, "wired_scripture.db", null, 3) {
     private val appContext = context.applicationContext
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -37,6 +37,11 @@ private class VerseDatabase(context: Context) : SQLiteOpenHelper(context.applica
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) {
             createPassageTable(db)
+        }
+        if (oldVersion < 3) {
+            db.delete("verses", null, null)
+            db.delete("passages", null, null)
+            insertBundledVerses(db)
             insertBundledPassages(db)
         }
     }
@@ -51,7 +56,7 @@ private class VerseDatabase(context: Context) : SQLiteOpenHelper(context.applica
                 db.execSQL(
                     "INSERT OR IGNORE INTO verses(book, chapter, verse, text, translation, theme) VALUES(?, ?, ?, ?, ?, ?)",
                     arrayOf(row.getString("book"), row.getInt("chapter"), row.getInt("verse"),
-                        row.getString("text"), row.optString("translation", "BLT"), row.optString("theme", "reflexão"))
+                        row.getString("text"), row.optString("translation", "ACF"), row.optString("theme", "reflexão"))
                 )
             }
             db.setTransactionSuccessful()
