@@ -108,7 +108,7 @@ class MainActivity : Activity() {
         }
         root.addView(next)
         root.addView(label(
-            "Novo Testamento • BLT\nWidget 3 × 2 • atualização offline\n\nO Android pode atrasar atualizações em segundo plano\npara economizar bateria.",
+            "Bíblia completa • ACF\n66 livros • 760 referências • offline\n\nO Android pode atrasar atualizações em segundo plano\npara economizar bateria.",
             11f, muted
         ).apply { setPadding(0, dp(30), 0, 0) })
         setContentView(root)
