@@ -110,10 +110,10 @@ object WiredWidgetUpdater {
         val cycleLabel = when (interval) {
             15L -> "15 MIN"
             30L -> "30 MIN"
-            60L -> "1 HOUR"
-            else -> "DAILY"
+            60L -> "1 HORA"
+            else -> "DIARIO"
         }
-        val slotLabel = "PASSAGE // $cycleLabel"
+        val slotLabel = "PASAJES // $cycleLabel"
         val manager = AppWidgetManager.getInstance(context)
         val contentWidthPx = dp(context, 256f)
 
@@ -131,7 +131,7 @@ object WiredWidgetUpdater {
                 setImageViewBitmap(
                     R.id.widget_online,
                     textBitmap(
-                        context, "● ONLINE", dp(context, 110f), 8f, COLOR_MUTED,
+                        context, "● EN LÍNEA", dp(context, 110f), 8f, COLOR_MUTED,
                         align = Layout.Alignment.ALIGN_OPPOSITE
                     )
                 )
@@ -144,7 +144,7 @@ object WiredWidgetUpdater {
                     textBitmap(context, slotLabel, dp(context, 220f), 8f, COLOR_ACCENT, true)
                 )
                 val weatherLabel = context.getSharedPreferences("wired_weather", Context.MODE_PRIVATE)
-                    .getString("label", "WEATHER // ENABLE LOCATION") ?: "WEATHER // UNAVAILABLE"
+                    .getString("label", "CLIMA // ACTIVÁ LA UBICACIÓN") ?: "CLIMA // NO DISPONIBLE"
                 setImageViewBitmap(
                     R.id.widget_weather,
                     textBitmap(context, weatherLabel, dp(context, 220f), 9f, "#39FF14", true)
