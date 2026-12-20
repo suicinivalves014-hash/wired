@@ -541,7 +541,7 @@ class MainActivity : Activity() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
         val title = terminalInput("TÍTULO (OPCIONAL)", entry.title)
         val body = terminalInput("Escreva o que você quer guardar...", entry.body, true)
-        val music = terminalInput("¿Qué estuviste escuchando? (obrigatório)", entry.music)
+        val music = terminalInput("¿Qué estuviste escuchando?", entry.music)
         val photos = entry.photos.toMutableList()
         activePhotoSelection = photos
         if (!entry.prompt.isNullOrBlank()) {
@@ -559,9 +559,20 @@ class MainActivity : Activity() {
         val dialog = AlertDialog.Builder(this).setTitle("CHEMANDU // REWRITE FRAGMENT").setView(ScrollView(this).apply { addView(box) })
             .setNegativeButton("CANCEL", null)
             .setPositiveButton("GUARDAR") { _, _ ->
-                if (!body.text.isNullOrBlank() && !music.text.isNullOrBlank()) {
-                    journal.save(title.text.toString(), body.text.toString(), entry.location, entry.id, feelings, entry.prompt, music.text.toString(), photos)
-                    showJournal()
+                if (body.text.isNullOrBlank()) {
+                    body.error = "Escreva alguma coisa."
+                } else {
+                    try {
+                        journal.save(
+                            title.text.toString(), body.text.toString(), entry.location, entry.id,
+                            feelings, entry.prompt, music.text.toString(), photos.toList()
+                        )
+                        activePhotoSelection = null
+                        activePhotoStrip = null
+                        showJournal()
+                    } catch (e: Exception) {
+                        Toast.makeText(this, "Não foi possível guardar: ${e.message}", Toast.LENGTH_LONG).show()
+                    }
                 }
             }.create()
         dialog.show()
