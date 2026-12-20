@@ -36,6 +36,22 @@ class BibleDatabase(context: Context) : SQLiteOpenHelper(context.applicationCont
     fun books(): List<BibleBook> = readableDatabase.rawQuery("SELECT id,name,testament,chapter_count FROM books ORDER BY id", null).use { c ->
         buildList { while (c.moveToNext()) add(BibleBook(c.getInt(0), c.getString(1), c.getString(2), c.getInt(3))) }
     }
+
+    /** Resolve Portuguese abbreviations without confusing João (Jo) and Jó (Jó). */
+    fun resolveBookId(referenceName: String): Int? {
+        val raw = referenceName.trim().lowercase(java.util.Locale.ROOT).replace(Regex("\\s+"), " ")
+        val aliases = mapOf(
+            "jo" to 43, "joão" to 43, "joao" to 43, "john" to 43,
+            "jó" to 18, "job" to 18
+        )
+        aliases[raw]?.let { return it }
+        fun normalize(value: String): String = java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "").lowercase(java.util.Locale.ROOT)
+            .replace(Regex("[^a-z0-9]"), "")
+        val wanted = normalize(raw)
+        return books().firstOrNull { normalize(it.name) == wanted }?.id
+    }
+
     fun verses(bookId: Int, chapter: Int): List<BibleVerse> = readableDatabase.rawQuery(
         "SELECT verse,text FROM bible_verses WHERE book_id=? AND chapter=? ORDER BY verse",
         arrayOf(bookId.toString(), chapter.toString())
