@@ -8,9 +8,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.provider.Settings
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlin.random.Random
@@ -61,6 +59,7 @@ object ChemanduNotificationScheduler {
 }
 
 class ChemanduNotificationReceiver : BroadcastReceiver() {
+    @Suppress("DEPRECATION")
     override fun onReceive(context: Context, intent: Intent?) {
         val prefs = context.getSharedPreferences("wired_settings", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("chemandu_daily_enabled", true)) return
@@ -84,7 +83,7 @@ class ChemanduNotificationReceiver : BroadcastReceiver() {
         val pending = PendingIntent.getActivity(context, 7342, open,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val builder = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(context, ChemanduNotificationScheduler.CHANNEL_ID)
-            else @Suppress("DEPRECATION") android.app.Notification.Builder(context)
+            else android.app.Notification.Builder(context)
         val notification = builder.setSmallIcon(R.drawable.wired_icon)
             .setContentTitle("CHEMANDU // DAILY FRAGMENT")
             .setContentText(prompt)
