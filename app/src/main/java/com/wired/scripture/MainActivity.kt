@@ -823,15 +823,29 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun showTerminal() {
-        content.addView(label("TERMINAL DEL SISTEMA WIRED", 14f, green, true))
-        content.addView(label("BASE DE DATOS: LOCAL", 10f, lavender))
-        content.addView(label("BIBLIA: ACF SIN CONEXIÓN / 66 LIBROS", 10f, lavender))
-        content.addView(label("CHEMANDU: AES-256-GCM ENCRIPTADO", 10f, lavender))
-        content.addView(label("UBICACIÓN: PUNTUAL / CON TU PERMISO", 10f, lavender))
-        content.addView(label(getSharedPreferences("wired_weather", MODE_PRIVATE).getString("label", "CLIMA: FALTA PERMISO DE UBICACIÓN") ?: "CLIMA: NO DISPONIBLE", 10f, muted))
-        content.addView(label("C:\\WIRED> _", 11f, green).apply { setPadding(0, dp(20), 0, 0) })
+        content.addView(label("WIRED TERMINAL // LAYER 01", 15f, green, true))
+        content.addView(label("It ain't 2009 no more.", 10f, violet).apply { gravity = Gravity.START; setPadding(0, dp(3), 0, dp(18)) })
+        val books = runCatching { bible.books() }.getOrDefault(emptyList())
+        val fragments = runCatching { journal.entries().size }.getOrDefault(-1)
+        val widgetCount = runCatching { android.appwidget.AppWidgetManager.getInstance(this).getAppWidgetIds(android.content.ComponentName(this, WiredWidgetReceiver::class.java)).size }.getOrDefault(-1)
+        val weather = getSharedPreferences("wired_weather", MODE_PRIVATE).getString("label", null) ?: "UNKNOWN // SIN DATOS"
+        val notifications = if (androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled()) "ENABLED" else "DISABLED"
+        val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(12), dp(12), dp(12)); background = terminalPanel(Color.rgb(10, 13, 18), green) }
+        panel.addView(label("SYSTEM STATUS", 11f, green, true).apply { gravity = Gravity.START })
+        fun status(key: String, value: String) { panel.addView(label("$key // $value", 9f, lavender).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, 0) }) }
+        status("BIBLE DATABASE", if (books.isNotEmpty()) "READY // ${books.size} BOOKS" else "UNAVAILABLE")
+        status("CHEMANDU STORAGE", if (fragments >= 0) "READY // ${fragments} FRAGMENTS" else "UNKNOWN")
+        status("HOME WIDGET", if (widgetCount > 0) "ACTIVE // $widgetCount" else if (widgetCount == 0) "NOT INSTALLED" else "UNKNOWN")
+        status("NOTIFICATIONS", notifications)
+        status("WEATHER CACHE", weather.uppercase())
+        content.addView(panel)
+        content.addView(label("QUICK ACCESS", 11f, violet, true).apply { gravity = Gravity.START; setPadding(0, dp(20), 0, dp(8)) })
+        content.addView(actionButton("OPEN BIBLE // LECTURA") { showTab("READ") })
+        content.addView(actionButton("OPEN CHEMANDU // MEMORY") { showTab("chemandu.exe") })
+        content.addView(actionButton("SYSTEM SETTINGS // CONFIGURACIÓN") { showTab("SETTINGS") })
+        content.addView(label("LOCAL FIRST. NO REMOTE SESSION REQUIRED.", 8f, muted).apply { gravity = Gravity.START; setPadding(0, dp(22), 0, 0) })
+        content.addView(label("C:\\WIRED> _", 10f, green).apply { gravity = Gravity.START; setPadding(0, dp(12), 0, 0) })
     }
-
     private fun authenticateChemandu() {
         if (biometricPromptInFlight) return
         val authenticators = BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
