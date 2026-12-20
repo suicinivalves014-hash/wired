@@ -20,6 +20,7 @@ jobs:
         run: |
           curl -L --fail --retry 3 https://raw.githubusercontent.com/thiagobodruk/bible/master/json/pt_acf.json -o pt_acf.json
           mkdir -p app/src/main/assets
+          python3 tools/build_bible_asset.py pt_acf.json app/src/main/assets/bible.json
           python3 tools/import_acf_json.py pt_acf.json curated_acf_refs.txt app/src/main/assets/verses.json app/src/main/assets/passages.json
           python3 tools/validate_verses.py app/src/main/assets/verses.json app/src/main/assets/passages.json
 
