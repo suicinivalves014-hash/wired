@@ -242,7 +242,7 @@ class MainActivity : Activity() {
         val parts = reference.substring(split + 1).split(':')
         if (parts.size < 2) return
         fun norm(value: String): String = Normalizer.normalize(value, Normalizer.Form.NFD)
-            .replace(Regex("\\\\p{Mn}+"), "").lowercase().replace(Regex("[^a-z0-9]"), "")
+            .replace(Regex("\\p{Mn}+"), "").lowercase().replace(Regex("[^a-z0-9]"), "")
         val book = bible.books().firstOrNull { norm(it.name) == norm(bookName) } ?: return
         selectedBook = book.id
         selectedChapter = (parts[0].toIntOrNull() ?: 1).coerceIn(1, book.chapterCount)
