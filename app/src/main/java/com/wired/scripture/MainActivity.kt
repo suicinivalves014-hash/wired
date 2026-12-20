@@ -1,7 +1,9 @@
 package com.wired.scripture
 
 import android.Manifest
-import android.app.Activity
+import androidx.fragment.app.FragmentActivity
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import android.app.AlertDialog
 import android.app.TimePickerDialog
 import android.Manifest.permission.POST_NOTIFICATIONS
@@ -33,7 +35,7 @@ import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
 import java.text.Normalizer
 
-class MainActivity : Activity() {
+class MainActivity : FragmentActivity() {
     private val prefs by lazy { getSharedPreferences("wired_settings", MODE_PRIVATE) }
     private val lavender = Color.rgb(216, 197, 242)
     private val violet = Color.rgb(181, 138, 232)
