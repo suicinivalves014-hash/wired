@@ -257,16 +257,27 @@ class MainActivity : Activity() {
         return bible.verses(book.id, chapter).firstOrNull { it.number == verseNumber }?.text
     }
 
+    private fun favoriteOrder(reference: String): Triple<Int, Int, Int> {
+        val match = Regex("^(.+?)\\s+(\\d+):(\\d+)$").find(reference.trim())
+            ?: return Triple(Int.MAX_VALUE, Int.MAX_VALUE, Int.MAX_VALUE)
+        val name = Normalizer.normalize(match.groupValues[1], Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "").lowercase()
+        val bookId = bible.books().firstOrNull {
+            Normalizer.normalize(it.name, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase() == name
+        }?.id ?: Int.MAX_VALUE
+        return Triple(bookId, match.groupValues[2].toIntOrNull() ?: Int.MAX_VALUE,
+            match.groupValues[3].toIntOrNull() ?: Int.MAX_VALUE)
+    }
+
     private fun showFavorites() {
-        content.addView(label("RESALTADOS // PASAJES GUARDADOS", 16f, green, true))
-        content.addView(label("MARCÁ LOS VERSÍCULOS Y COMPARTILOS POR WHATSAPP.", 10f, muted))
-        val shareButton = actionButton("COMPARTIR POR WHATSAPP") {
+        content.addView(label("RESALTADOS", 16f, green, true))
+        content.addView(label("MANTENÉ PRESIONADO UN VERSÍCULO PARA EMPEZAR A ELEGIR.", 9f, muted))
+        val shareButton = actionButton("COMPARTIR") {
             if (selectedFavoriteVerses.isEmpty()) {
-                Toast.makeText(this, "PRIMERO MARCÁ UNO O MÁS VERSÍCULOS", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "MANTENÉ PRESIONADO UN VERSÍCULO PARA ELEGIR", Toast.LENGTH_SHORT).show()
             } else {
-                val body = selectedFavoriteVerses.entries.joinToString("\n\n") { (reference, verse) ->
-                    "$verse\n$reference"
-                }
+                val ordered = selectedFavoriteVerses.entries.sortedBy { favoriteOrder(it.key) }
+                val body = ordered.joinToString("\n\n") { (reference, verse) -> "$verse\n$reference" }
                 val message = "$body\n\n— WIRED"
                 val send = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
@@ -278,53 +289,62 @@ class MainActivity : Activity() {
                         type = "text/plain"
                         putExtra(Intent.EXTRA_TEXT, message)
                     }
-                    startActivity(Intent.createChooser(fallback, "COMPARTIR VERSÍCULOS"))
+                    startActivity(Intent.createChooser(fallback, "COMPARTIR"))
                 }
             }
         }
+        shareButton.text = if (selectedFavoriteVerses.isEmpty()) "COMPARTIR" else "COMPARTIR " + selectedFavoriteVerses.size
+        shareButton.visibility = if (selectedFavoriteVerses.isEmpty()) View.GONE else View.VISIBLE
         content.addView(shareButton)
         val db = WiredDatabase(this)
-        db.readableDatabase.rawQuery("SELECT verse_reference FROM favorites ORDER BY created_at DESC", null).use { c ->
-            while (c.moveToNext()) {
-                val ref = c.getString(0)
-                val fullText = resolveFavoriteVerse(ref)
-                val card = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding(dp(12), dp(12), dp(12), dp(12))
-                    background = android.graphics.drawable.GradientDrawable().apply {
-                        setColor(Color.argb(28, 57, 255, 20))
-                        cornerRadius = dp(5).toFloat()
-                        setStroke(dp(1), Color.argb(55, 57, 255, 20))
+        val refs = db.readableDatabase.rawQuery("SELECT verse_reference FROM favorites", null).use { c ->
+            buildList { while (c.moveToNext()) add(c.getString(0)) }
+        }.sortedBy { favoriteOrder(it) }
+        refs.forEach { ref ->
+            val fullText = resolveFavoriteVerse(ref)
+            val selected = selectedFavoriteVerses.containsKey(ref)
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(10), dp(8), dp(10), dp(8))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(if (selected) Color.argb(35, 57, 255, 20) else Color.TRANSPARENT)
+                    cornerRadius = dp(4).toFloat()
+                    if (selected) setStroke(dp(1), Color.argb(95, 57, 255, 20))
+                }
+                isClickable = true
+                isLongClickable = true
+                setOnLongClickListener {
+                    if (fullText != null) {
+                        selectedFavoriteVerses[ref] = fullText
+                        showTab("FAVORITES")
+                    }
+                    true
+                }
+                setOnClickListener {
+                    if (selectedFavoriteVerses.isNotEmpty() && fullText != null) {
+                        if (selectedFavoriteVerses.containsKey(ref)) selectedFavoriteVerses.remove(ref)
+                        else selectedFavoriteVerses[ref] = fullText
+                        showTab("FAVORITES")
                     }
                 }
-                card.addView(label(ref, 12f, green, true).apply { gravity = Gravity.START })
-                card.addView(TextView(this).apply {
-                    text = fullText ?: "NO SE PUDO RECUPERAR ESTE VERSÍCULO. VOLVÉ A GUARDARLO DESDE LECTURA."
-                    textSize = 17f
-                    setTextColor(lavender)
-                    typeface = Typeface.create("serif", Typeface.NORMAL)
-                    gravity = Gravity.START
-                    includeFontPadding = true
-                    setLineSpacing(dp(6).toFloat(), 1.1f)
-                })
-                card.addView(CheckBox(this).apply {
-                    text = "SELECCIONAR PARA COMPARTIR"
-                    textSize = 11f
-                    setTextColor(green)
-                    buttonTintList = android.content.res.ColorStateList.valueOf(green)
-                    isChecked = selectedFavoriteVerses.containsKey(ref)
-                    isEnabled = fullText != null
-                    setOnCheckedChangeListener { _, checked ->
-                        if (checked && fullText != null) selectedFavoriteVerses[ref] = fullText
-                        else selectedFavoriteVerses.remove(ref)
-                        shareButton.text = if (selectedFavoriteVerses.isEmpty()) "COMPARTIR POR WHATSAPP"
-                            else "COMPARTIR " + selectedFavoriteVerses.size + " VERSÍCULO(S) POR WHATSAPP"
-                    }
-                })
-                content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
             }
+            card.addView(label(ref, 11f, green, true).apply { gravity = Gravity.START })
+            card.addView(TextView(this).apply {
+                text = fullText ?: "NO SE PUDO RECUPERAR ESTE VERSÍCULO."
+                textSize = 16f
+                setTextColor(lavender)
+                typeface = Typeface.create("serif", Typeface.NORMAL)
+                gravity = Gravity.START
+                includeFontPadding = true
+                setLineSpacing(dp(4).toFloat(), 1.08f)
+            })
+            if (selected) card.addView(label("SELECCIONADO", 9f, green, true).apply { gravity = Gravity.END })
+            content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) })
         }
         db.close()
+        if (selectedFavoriteVerses.isNotEmpty()) {
+            content.addView(label(selectedFavoriteVerses.size.toString() + " SELECCIONADO(S) · TOCÁ PARA SUMAR O QUITAR", 9f, muted))
+        }
     }
     private fun showJournal() {
         content.addView(label("C:\\WIRED\\CHEMANDU> chemandu.exe", 13f, green, true))
