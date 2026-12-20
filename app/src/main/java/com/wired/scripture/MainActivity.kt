@@ -461,9 +461,13 @@ class MainActivity : FragmentActivity() {
             if (!entry.location.isNullOrBlank()) card.addView(label("COORDINATES // " + entry.location, 8f, muted).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, 0) })
             val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10), 0, 0) }
             actions.addView(actionButton("↗ EDIT") { editJournalEntry(entry) }.apply { setTextColor(lavender) }, LinearLayout.LayoutParams(0, dp(36), 1f).apply { marginEnd = dp(6) })
-            actions.addView(actionButton("× ERASE") {
-                AlertDialog.Builder(this).setMessage("Apagar este fragmento privado?")
-                    .setNegativeButton("VOLTAR", null).setPositiveButton("APAGAR") { _, _ -> journal.delete(entry.id); showJournal() }.show()
+            actions.addView(actionButton("× BORRAR") {
+                AlertDialog.Builder(this)
+                    .setTitle("CHEMANDU // MEMORY PROTOCOL")
+                    .setMessage("Hay recuerdos que escribimos para no perderlos. ¿De verdad querés dejar ir este?")
+                    .setNegativeButton("CANCELAR", null)
+                    .setPositiveButton("BORRAR") { _, _ -> journal.delete(entry.id); showJournal() }
+                    .show()
             }.apply { setTextColor(violet) }, LinearLayout.LayoutParams(0, dp(36), 1f))
             card.addView(actions)
             content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(11) })
