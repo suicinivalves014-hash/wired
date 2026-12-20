@@ -622,7 +622,7 @@ class MainActivity : FragmentActivity() {
                     try {
                         journal.save(
                             title.text.toString(), body.text.toString(), entry.location, entry.id,
-                            feelings, entry.prompt, music.text.toString(), photos.toList(), tags.text.toString().split(",").map { it.trim() }.filter { it.isNotBlank() }
+                            feelings = feelings, tags = tags.text.toString().split(",").map { it.trim() }.filter { it.isNotBlank() }, prompt = entry.prompt, music = music.text.toString(), photos = photos.toList()
                         )
                         editSaved = true
                         activePhotoSelection = null
@@ -829,6 +829,7 @@ class MainActivity : FragmentActivity() {
             pendingPrompt = null
             pendingMusic = ""
             pendingPhotos = emptyList()
+            pendingTags = emptyList()
             activePhotoSelection = null
             activePhotoStrip = null
             activePhotoOriginals = emptySet()
