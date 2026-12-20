@@ -101,64 +101,92 @@ object WiredWidgetUpdater {
         return bitmap
     }
 
+    /**
+     * Small custom pixel/terminal weather insignia.
+     * The icon family uses hard-edged cells, scanline accents and the WIRED
+     * phosphor palette instead of platform emoji or generic Material symbols.
+     */
     private fun weatherBitmap(context: Context, code: Int, temp: Float, place: String): Bitmap {
         val width = dp(context, 150f)
         val height = dp(context, 42f)
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val green = Color.parseColor("#39FF14")
+        val phosphor = Color.parseColor("#39FF14")
         val violet = Color.parseColor("#B58AE8")
-        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = green
-            style = Paint.Style.STROKE
-            strokeWidth = dp(context, 1.5f).toFloat()
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
+        val dim = Color.parseColor("#554A69")
+        val cell = dp(context, 2f).toFloat()
+        val ox = dp(context, 5f).toFloat()
+        val oy = dp(context, 7f).toFloat()
+        val pixel = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = phosphor; style = Paint.Style.FILL }
+        val faint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = dim; style = Paint.Style.FILL }
+        fun px(x: Int, y: Int, paint: Paint = pixel, sx: Int = 1, sy: Int = 1) {
+            canvas.drawRect(ox + x * cell, oy + y * cell, ox + (x + sx) * cell, oy + (y + sy) * cell, paint)
         }
-        val cx = dp(context, 15f).toFloat()
-        val cy = dp(context, 18f).toFloat()
-        when {
-            code == 0 || code == 1 -> {
-                canvas.drawCircle(cx, cy, dp(context, 6f).toFloat(), p)
-                for (i in 0..7) {
-                    val a = Math.PI * i / 4.0
-                    val x1 = cx + kotlin.math.cos(a).toFloat() * dp(context, 9f)
-                    val y1 = cy + kotlin.math.sin(a).toFloat() * dp(context, 9f)
-                    val x2 = cx + kotlin.math.cos(a).toFloat() * dp(context, 12f)
-                    val y2 = cy + kotlin.math.sin(a).toFloat() * dp(context, 12f)
-                    canvas.drawLine(x1, y1, x2, y2, p)
-                }
+        fun horizontal(y: Int, x1: Int, x2: Int, paint: Paint = pixel) {
+            for (x in x1..x2) px(x, y, paint)
+        }
+        when (code) {
+            0, 1 -> { // SIGNAL / clear sky
+                px(5, 4, faint, 3, 3); px(6, 3); px(6, 8); px(3, 5); px(9, 5)
+                px(4, 3); px(8, 3); px(4, 7); px(8, 7)
+                px(6, 5, pixel, 1, 1)
             }
-            code in 51..67 || code in 80..82 || code >= 95 -> {
-                canvas.drawArc(cx - dp(context, 9f), cy - dp(context, 5f), cx + dp(context, 8f), cy + dp(context, 8f), 180f, 180f, false, p)
-                canvas.drawRoundRect(cx - dp(context, 12f), cy, cx + dp(context, 12f), cy + dp(context, 7f), dp(context, 4f).toFloat(), dp(context, 4f).toFloat(), p)
-                if (code >= 95) {
-                    canvas.drawLine(cx + dp(context, 2f), cy + dp(context, 8f), cx - dp(context, 2f), cy + dp(context, 14f), p)
-                    canvas.drawLine(cx - dp(context, 2f), cy + dp(context, 14f), cx + dp(context, 2f), cy + dp(context, 14f), p)
+            2, 3, 45, 48 -> { // CLOUD / overcast and fog
+                horizontal(6, 3, 9); horizontal(5, 4, 8); horizontal(4, 5, 7)
+                px(2, 6); px(10, 6); horizontal(7, 4, 8)
+                if (code == 45 || code == 48) {
+                    horizontal(10, 2, 10, faint); horizontal(12, 3, 9)
                 } else {
-                    canvas.drawLine(cx - dp(context, 6f), cy + dp(context, 9f), cx - dp(context, 8f), cy + dp(context, 13f), p)
-                    canvas.drawLine(cx + dp(context, 4f), cy + dp(context, 9f), cx + dp(context, 2f), cy + dp(context, 13f), p)
+                    px(2, 4, faint); px(10, 4, faint)
                 }
             }
-            else -> {
-                canvas.drawArc(cx - dp(context, 9f), cy - dp(context, 5f), cx + dp(context, 8f), cy + dp(context, 8f), 180f, 180f, false, p)
-                canvas.drawRoundRect(cx - dp(context, 12f), cy, cx + dp(context, 12f), cy + dp(context, 7f), dp(context, 4f).toFloat(), dp(context, 4f).toFloat(), p)
+            in 51..67, in 80..82 -> { // RAIN / precipitation
+                horizontal(5, 4, 8); horizontal(4, 5, 7); px(3, 6); px(9, 6)
+                horizontal(7, 4, 8)
+                px(4, 9); px(7, 10); px(10, 9)
+                px(4, 10, faint); px(7, 11, faint); px(10, 10, faint)
+            }
+            in 95..99 -> { // ELECTRICAL / storm
+                horizontal(4, 5, 8); horizontal(5, 4, 9); px(3, 6); px(10, 6)
+                horizontal(7, 4, 9)
+                px(7, 8); px(6, 9); px(7, 9); px(6, 10); px(5, 11); px(6, 11)
+            }
+            else -> { // UNKNOWN / offline signal
+                px(3, 3, faint, 7, 1); px(3, 9, faint, 7, 1)
+                px(3, 4); px(9, 4); px(5, 6); px(7, 6); px(6, 7); px(6, 8)
             }
         }
+        // Tiny terminal registration marks frame the glyph.
+        val frame = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = dim; strokeWidth = cell }
+        canvas.drawLine(ox - cell, oy, ox + cell, oy, frame)
+        canvas.drawLine(ox - cell, oy, ox - cell, oy + dp(context, 3f), frame)
+        canvas.drawLine(ox + dp(context, 24f), oy + dp(context, 15f), ox + dp(context, 26f), oy + dp(context, 15f), frame)
+
         val typeface = context.resources.getFont(R.font.ibm_plex_mono)
         val tempPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = violet
             textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12f, context.resources.displayMetrics)
             this.typeface = Typeface.create(typeface, Typeface.BOLD)
         }
-        val placePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val metaPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor(COLOR_MUTED)
-            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 7f, context.resources.displayMetrics)
+            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 6.5f, context.resources.displayMetrics)
             this.typeface = typeface
         }
-        canvas.drawText(String.format(java.util.Locale("pt", "BR"), "%.1f°C", temp), dp(context, 34f).toFloat(), dp(context, 18f).toFloat(), tempPaint)
-        val shortPlace = place.uppercase(java.util.Locale("pt", "BR")).take(17)
-        canvas.drawText(shortPlace, dp(context, 34f).toFloat(), dp(context, 31f).toFloat(), placePaint)
+        val state = when (code) {
+            0 -> "CLEAR // 00"
+            1, 2 -> "CLOUD // 01"
+            3 -> "OVERCAST // 02"
+            45, 48 -> "FOG // 03"
+            in 51..67 -> "RAIN // 04"
+            in 80..82 -> "SHOWER // 05"
+            in 95..99 -> "STORM // 06"
+            else -> "WX // NO SIGNAL"
+        }
+        canvas.drawText(String.format(java.util.Locale("pt", "BR"), "%.1f°C", temp), dp(context, 36f).toFloat(), dp(context, 18f).toFloat(), tempPaint)
+        canvas.drawText(state, dp(context, 36f).toFloat(), dp(context, 29f).toFloat(), metaPaint)
+        val shortPlace = place.uppercase(java.util.Locale("pt", "BR")).take(12)
+        canvas.drawText(shortPlace, dp(context, 36f).toFloat(), dp(context, 38f).toFloat(), metaPaint)
         return bitmap
     }
 
