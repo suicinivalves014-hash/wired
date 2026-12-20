@@ -123,6 +123,7 @@ object WiredWidgetUpdater {
             val openPassage = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 putExtra("wired_widget_reference", verse.reference)
+                putExtra("wired_widget_book", verse.book)
             }
             val passageIntent = PendingIntent.getActivity(context, id, openPassage,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -160,8 +161,8 @@ object WiredWidgetUpdater {
                 setImageViewBitmap(
                     R.id.widget_verse,
                     textBitmap(
-                        context, verse.text, contentWidthPx, 9f, COLOR_TEXT,
-                        maxLines = 12
+                        context, verse.text, contentWidthPx, 10.5f, COLOR_TEXT,
+                        maxLines = 14
                     )
                 )
                 setImageViewBitmap(
