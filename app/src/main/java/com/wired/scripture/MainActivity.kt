@@ -78,7 +78,7 @@ class MainActivity : Activity() {
         val nav = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val primary = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("READ", "FAVORITES").forEach { tab ->
-            primary.addView(label(if (tab == "READ") "LECTURA" else "GRIFADOS", 11f, if (currentTab == tab) lavender else violet, true).apply {
+            primary.addView(label(if (tab == "READ") "LECTURA" else "RESALTADOS", 11f, if (currentTab == tab) lavender else violet, true).apply {
                 gravity = Gravity.CENTER
                 setPadding(dp(8), dp(10), dp(8), dp(10))
                 setBackgroundColor(if (currentTab == tab) Color.rgb(35, 27, 49) else Color.TRANSPARENT)
@@ -191,7 +191,7 @@ class MainActivity : Activity() {
             }
         })
         content.addView(results)
-        content.addView(label("TOCÁ UN VERSÍCULO PARA MARCARLO O SACAR LA MARCA", 9f, muted).apply {
+        content.addView(label("TOCÁ UN VERSÍCULO PARA RESALTARLO O SACAR EL RESALTADO", 9f, muted).apply {
             gravity = Gravity.START; setPadding(0, dp(14), 0, dp(8))
         })
         bible.verses(selectedBook, selectedChapter).forEach { verse ->
@@ -229,7 +229,7 @@ class MainActivity : Activity() {
             arrayOf(reference, System.currentTimeMillis())
         )
         db.close()
-        Toast.makeText(this, if (exists) "SE SACÓ DE GRIFADOS" else "SE GUARDÓ EN GRIFADOS", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, if (exists) "SE SACÓ DE RESALTADOS" else "SE GUARDÓ EN RESALTADOS", Toast.LENGTH_SHORT).show()
     }
 
     private fun addFavorite(reference: String) {
@@ -238,11 +238,11 @@ class MainActivity : Activity() {
             "INSERT OR IGNORE INTO favorites(verse_reference,created_at) VALUES(?,?)",
             arrayOf(reference, System.currentTimeMillis())
         )
-        Toast.makeText(this, "SE GUARDÓ EN GRIFADOS", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "SE GUARDÓ EN RESALTADOS", Toast.LENGTH_SHORT).show()
     }
 
     private fun showFavorites() {
-        content.addView(label("GRIFADOS // PASAJES GUARDADOS", 16f, green, true))
+        content.addView(label("RESALTADOS // PASAJES GUARDADOS", 16f, green, true))
         val db = WiredDatabase(this)
         db.readableDatabase.rawQuery("SELECT verse_reference,created_at FROM favorites ORDER BY created_at DESC", null).use { c ->
             if (c.count == 0) content.addView(label("TODAVÍA NO TENÉS PASAJES GUARDADOS.", 14f, muted))
