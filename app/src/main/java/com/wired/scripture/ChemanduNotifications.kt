@@ -50,7 +50,7 @@ object ChemanduNotificationScheduler {
         if (Build.VERSION.SDK_INT >= 26) {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             val channel = NotificationChannel(CHANNEL_ID, "Chemandu // Daily Fragment", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Uma pergunta diária para seu diário privado."
+                description = "Una pregunta diaria para tu diario privado."
                 enableVibration(true)
             }
             manager.createNotificationChannel(channel)
