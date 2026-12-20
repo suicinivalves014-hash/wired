@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.LocationManager
+import android.location.Geocoder
 import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
@@ -50,7 +51,17 @@ class WidgetRefreshWorker(appContext: Context, params: WorkerParameters) : Corou
             val current = json.getJSONObject("current")
             val temp = current.getDouble("temperature_2m")
             val unit = current.optString("temperature_2m", "°C")
-            val label = String.format(Locale.getDefault(), "%.1f°C", temp) + "  •  UBICACIÓN DEL DISPOSITIVO"
+            val city = try {
+                if (Geocoder.isPresent()) {
+                    @Suppress("DEPRECATION")
+                    Geocoder(applicationContext, Locale("es", "AR"))
+                        .getFromLocation(location.latitude, location.longitude, 1)
+                        ?.firstOrNull()
+                        ?.let { address -> address.locality ?: address.subAdminArea ?: address.adminArea }
+                } else null
+            } catch (_: Exception) { null }
+            val place = city?.takeIf { it.isNotBlank() } ?: "LOCALIDAD NO DISPONIBLE"
+            val label = String.format(Locale.getDefault(), "%.1f°C", temp) + "  •  " + place.uppercase(Locale("es", "AR"))
             prefs.edit().putString("label", label).putLong("updated_at", System.currentTimeMillis()).apply()
         } finally { connection.disconnect() }
     }
