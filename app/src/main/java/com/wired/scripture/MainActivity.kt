@@ -27,6 +27,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
+import java.text.Normalizer
 
 class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("wired_settings", MODE_PRIVATE) }
@@ -244,21 +245,41 @@ class MainActivity : Activity() {
         Toast.makeText(this, "SE GUARDÓ EN RESALTADOS", Toast.LENGTH_SHORT).show()
     }
 
+    private fun resolveFavoriteVerse(reference: String): String? {
+        val match = Regex("^(.+?)\\s+(\\d+):(\\d+)$").find(reference.trim()) ?: return null
+        val rawBookName = match.groupValues[1].trim()
+        val chapter = match.groupValues[2].toIntOrNull() ?: return null
+        val verseNumber = match.groupValues[3].toIntOrNull() ?: return null
+        fun normalize(value: String): String = Normalizer.normalize(value, Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "").lowercase().replace(Regex("[^a-z0-9]"), "")
+        val wanted = normalize(rawBookName)
+        val book = bible.books().firstOrNull { normalize(it.name) == wanted } ?: return null
+        return bible.verses(book.id, chapter).firstOrNull { it.number == verseNumber }?.text
+    }
+
     private fun showFavorites() {
         content.addView(label("RESALTADOS // PASAJES GUARDADOS", 16f, green, true))
-        content.addView(label("SELECCIONÁ LOS VERSÍCULOS QUE QUERÉS COMPARTIR.", 10f, muted))
-        val shareButton = actionButton("COMPARTIR SELECCIONADOS") {
+        content.addView(label("MARCÁ LOS VERSÍCULOS Y COMPARTILOS POR WHATSAPP.", 10f, muted))
+        val shareButton = actionButton("COMPARTIR POR WHATSAPP") {
             if (selectedFavoriteVerses.isEmpty()) {
-                Toast.makeText(this, "SELECCIONÁ AL MENOS UN VERSÍCULO", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "PRIMERO MARCÁ UNO O MÁS VERSÍCULOS", Toast.LENGTH_SHORT).show()
             } else {
                 val body = selectedFavoriteVerses.entries.joinToString("\n\n") { (reference, verse) ->
                     "$verse\n$reference"
                 }
+                val message = "$body\n\n— WIRED"
                 val send = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, "$body\n\n— WIRED")
+                    putExtra(Intent.EXTRA_TEXT, message)
+                    setPackage("com.whatsapp")
                 }
-                startActivity(Intent.createChooser(send, "COMPARTIR POR"))
+                try { startActivity(send) } catch (_: Exception) {
+                    val fallback = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, message)
+                    }
+                    startActivity(Intent.createChooser(fallback, "COMPARTIR VERSÍCULOS"))
+                }
             }
         }
         content.addView(shareButton)
@@ -266,24 +287,19 @@ class MainActivity : Activity() {
         db.readableDatabase.rawQuery("SELECT verse_reference FROM favorites ORDER BY created_at DESC", null).use { c ->
             while (c.moveToNext()) {
                 val ref = c.getString(0)
-                val match = Regex("^(.+) (\\d+):(\\d+)$").find(ref)
-                val book = match?.groupValues?.get(1)?.let { n -> bible.books().firstOrNull { it.name.equals(n, true) } }
-                val chapter = match?.groupValues?.get(2)?.toIntOrNull()
-                val number = match?.groupValues?.get(3)?.toIntOrNull()
-                val verseText = if (book != null && chapter != null && number != null)
-                    bible.verses(book.id, chapter).firstOrNull { it.number == number }?.text else null
-                val fullText = verseText ?: "No se encontró el texto."
+                val fullText = resolveFavoriteVerse(ref)
                 val card = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     setPadding(dp(12), dp(12), dp(12), dp(12))
                     background = android.graphics.drawable.GradientDrawable().apply {
-                        setColor(Color.argb(24, 57, 255, 20))
+                        setColor(Color.argb(28, 57, 255, 20))
                         cornerRadius = dp(5).toFloat()
+                        setStroke(dp(1), Color.argb(55, 57, 255, 20))
                     }
                 }
                 card.addView(label(ref, 12f, green, true).apply { gravity = Gravity.START })
                 card.addView(TextView(this).apply {
-                    text = fullText
+                    text = fullText ?: "NO SE PUDO RECUPERAR ESTE VERSÍCULO. VOLVÉ A GUARDARLO DESDE LECTURA."
                     textSize = 17f
                     setTextColor(lavender)
                     typeface = Typeface.create("serif", Typeface.NORMAL)
@@ -292,15 +308,17 @@ class MainActivity : Activity() {
                     setLineSpacing(dp(6).toFloat(), 1.1f)
                 })
                 card.addView(CheckBox(this).apply {
-                    text = "SELECCIONAR"
+                    text = "SELECCIONAR PARA COMPARTIR"
+                    textSize = 11f
                     setTextColor(green)
                     buttonTintList = android.content.res.ColorStateList.valueOf(green)
                     isChecked = selectedFavoriteVerses.containsKey(ref)
+                    isEnabled = fullText != null
                     setOnCheckedChangeListener { _, checked ->
-                        if (checked) selectedFavoriteVerses[ref] = fullText
+                        if (checked && fullText != null) selectedFavoriteVerses[ref] = fullText
                         else selectedFavoriteVerses.remove(ref)
-                        shareButton.text = if (selectedFavoriteVerses.isEmpty()) "COMPARTIR SELECCIONADOS"
-                            else "COMPARTIR " + selectedFavoriteVerses.size + " VERSÍCULO(S)"
+                        shareButton.text = if (selectedFavoriteVerses.isEmpty()) "COMPARTIR POR WHATSAPP"
+                            else "COMPARTIR " + selectedFavoriteVerses.size + " VERSÍCULO(S) POR WHATSAPP"
                     }
                 })
                 content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
