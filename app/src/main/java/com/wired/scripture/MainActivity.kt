@@ -501,7 +501,8 @@ class MainActivity : Activity() {
                 dialog.setOnShowListener {
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                         if (body.text.isNullOrBlank()) { body.error = "Write something first"; return@setOnClickListener }
-                        pendingJournal = title.text.toString() to body.text.toString()\n                        pendingFeelings = feelings.toMap()
+                        pendingJournal = title.text.toString() to body.text.toString()
+                        pendingFeelings = feelings.toMap()
                         pendingLocation = includeLocation.isChecked
                         if (pendingLocation && !hasLocationPermission()) {
                             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), LOCATION_REQUEST)
