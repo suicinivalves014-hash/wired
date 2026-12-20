@@ -71,16 +71,21 @@ class MainActivity : Activity() {
             setBackgroundColor(terminalBackground)
         }
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        header.addView(label("WIRED_ // LAYER 01", 21f, lavender, true), LinearLayout.LayoutParams(0, dp(42), 1f))
-        header.addView(label("⚙", 19f, muted, true).apply {
+        header.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(label("WIRED", 23f, lavender, true).apply { gravity = Gravity.START; letterSpacing = 0.18f })
+            addView(label("THE WIRED IS ALMOST REAL.", 8f, green, true).apply { gravity = Gravity.START; letterSpacing = 0.10f })
+        }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        header.addView(label("≋", 21f, violet, true).apply {
             contentDescription = "Configuración"
-            setPadding(dp(12), dp(8), dp(4), dp(8))
+            setPadding(dp(14), dp(8), dp(4), dp(8))
             setOnClickListener { showTab("SETTINGS") }
         })
         root.addView(header)
-        root.addView(label("TERMINAL PERSONAL • ARCHIVO SIN CONEXIÓN", 10f, muted).apply {
+        root.addView(label("NO HAY DISTANCIA ENTRE LA RED Y VOS  //  NODE 01", 9f, muted).apply {
             gravity = Gravity.START
-            setPadding(0, dp(2), 0, dp(12))
+            letterSpacing = 0.06f
+            setPadding(0, dp(1), 0, dp(14))
         })
         val nav = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val primary = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -103,7 +108,7 @@ class MainActivity : Activity() {
         }
         nav.addView(secondary)
         root.addView(nav)
-        root.addView(View(this).apply { setBackgroundColor(Color.rgb(65, 48, 91)) }, LinearLayout.LayoutParams(-1, dp(1)))
+        root.addView(View(this).apply { setBackgroundColor(green); alpha = 0.42f }, LinearLayout.LayoutParams(-1, dp(1)))
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(16), 0, dp(20))
@@ -380,31 +385,51 @@ class MainActivity : Activity() {
         }
     }
     private fun showJournal() {
-        content.addView(label("C:\\WIRED\\CHEMANDU> chemandu.exe", 13f, green, true))
-        content.addView(label("PRIVATE MEMORY ARCHIVE", 16f, lavender, true).apply { setPadding(0, dp(12), 0, dp(4)) })
-        content.addView(label("LOCAL ENCRYPTED STORAGE // NO CLOUD SYNC", 10f, muted))
-        content.addView(actionButton("+ NEW ENTRY") { newJournalEntry() })
-        content.addView(View(this).apply { setBackgroundColor(Color.rgb(65, 48, 91)) }, LinearLayout.LayoutParams(-1, dp(1)))
-        journal.entries().forEach { entry ->
-            val time = Instant.ofEpochMilli(entry.createdAt).atZone(ZoneId.of(entry.zone))
-                .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss"))
-            content.addView(label("$time  ${entry.title}", 13f, green, true).apply {
-                gravity = Gravity.START; setPadding(0, dp(14), 0, dp(4))
-            })
-            content.addView(label(entry.body, 15f, lavender).apply { gravity = Gravity.START })
-            if (entry.feelings.isNotEmpty()) content.addView(label("¿CÓMO TE SENTÍAS?  " + entry.feelings.keys.joinToString(" · ") + entry.feelings.filterValues { it == "avassalador" }.keys.joinToString("") { "  // " + it.uppercase() + " ×" }, 10f, violet).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, dp(3)) })
-            if (!entry.location.isNullOrBlank()) content.addView(label("LOCATION: ${entry.location}", 10f, muted).apply { gravity = Gravity.START })
-            val entryActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            entryActions.addView(actionButton("[ EDIT ]") { editJournalEntry(entry) }, LinearLayout.LayoutParams(0, dp(38), 1f))
-            entryActions.addView(actionButton("[ DELETE ]") {
-                AlertDialog.Builder(this).setMessage("Delete this private entry?")
-                    .setNegativeButton("CANCELAR", null).setPositiveButton("DELETE") { _, _ ->
-                        journal.delete(entry.id); showJournal()
-                    }.show()
-            }, LinearLayout.LayoutParams(0, dp(38), 1f))
-            content.addView(entryActions)
+        content.addView(label("C:\\WIRED\\CHEMANDU> chemandu.exe", 11f, green, true).apply { gravity = Gravity.START; letterSpacing = 0.08f })
+        content.addView(label("THE MEMORY FRAGMENT", 19f, lavender, true).apply { gravity = Gravity.START; setPadding(0, dp(12), 0, dp(3)); letterSpacing = 0.04f })
+        content.addView(label("UM ARQUIVO ÍNTIMO // ENCRIPTADO // OFFLINE", 9f, muted).apply { gravity = Gravity.START; letterSpacing = 0.06f })
+        val entries = journal.entries()
+        content.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            background = terminalPanel(Color.rgb(15, 18, 25), green)
+            addView(label("MEMORY BANK / " + entries.size.toString().padStart(3, '0') + " FRAGMENTS", 9f, green, true), LinearLayout.LayoutParams(0, -2, 1f))
+            addView(label("● LOCAL", 8f, muted, true))
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14); bottomMargin = dp(10) })
+        content.addView(actionButton("＋  ESCRIBIR UN FRAGMENTO") { newJournalEntry() }.apply {
+            setTextColor(green); background = terminalPanel(Color.rgb(19, 28, 27), green)
+            setPadding(dp(12), dp(15), dp(12), dp(15))
+        })
+        content.addView(label("────────────────────────────────", 10f, violet).apply { gravity = Gravity.START; setPadding(0, dp(13), 0, dp(5)) })
+        if (entries.isEmpty()) {
+            content.addView(label("NO MEMORY FOUND.", 12f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(22), 0, dp(4)) })
+            content.addView(label("O espaço está vazio. Talvez seja hora de guardar alguma coisa.", 11f, muted).apply { gravity = Gravity.START })
         }
-        content.addView(label("C:\\WIRED\\CHEMANDU> _", 10f, green))
+        entries.forEachIndexed { index, entry ->
+            val time = Instant.ofEpochMilli(entry.createdAt).atZone(ZoneId.of(entry.zone))
+                .format(DateTimeFormatter.ofPattern("dd MMM yyyy  //  HH:mm", java.util.Locale("pt", "BR")))
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; setPadding(dp(13), dp(12), dp(13), dp(12))
+                background = terminalPanel(Color.rgb(13, 13, 24), if (index == 0) violet else Color.rgb(65, 48, 91))
+            }
+            card.addView(label("FRAGMENT_" + (entries.size - index).toString().padStart(3, '0') + "  //  " + time, 8f, muted, true).apply { gravity = Gravity.START; letterSpacing = 0.04f })
+            if (entry.title.isNotBlank()) card.addView(label(entry.title.uppercase(), 12f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(6)) })
+            card.addView(TextView(this).apply {
+                text = entry.body; textSize = 14f; setTextColor(lavender); typeface = Typeface.create(plex, Typeface.NORMAL)
+                gravity = Gravity.START; includeFontPadding = true; setLineSpacing(dp(5).toFloat(), 1.08f)
+            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = if (entry.title.isBlank()) dp(8) else 0 })
+            if (entry.feelings.isNotEmpty()) card.addView(label("FEELING.LOG / " + entry.feelings.keys.joinToString(" · ") + entry.feelings.filterValues { it == "avassalador" }.keys.joinToString("") { "  ◆ " + it.uppercase() }, 8f, violet).apply { gravity = Gravity.START; setPadding(0, dp(10), 0, dp(2)) })
+            if (!entry.location.isNullOrBlank()) card.addView(label("COORDINATES // " + entry.location, 8f, muted).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, 0) })
+            val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10), 0, 0) }
+            actions.addView(actionButton("↗ EDIT") { editJournalEntry(entry) }.apply { setTextColor(lavender) }, LinearLayout.LayoutParams(0, dp(36), 1f).apply { marginEnd = dp(6) })
+            actions.addView(actionButton("× ERASE") {
+                AlertDialog.Builder(this).setMessage("Apagar este fragmento privado?")
+                    .setNegativeButton("VOLTAR", null).setPositiveButton("APAGAR") { _, _ -> journal.delete(entry.id); showJournal() }.show()
+            }.apply { setTextColor(violet) }, LinearLayout.LayoutParams(0, dp(36), 1f))
+            card.addView(actions)
+            content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(11) })
+        }
+        content.addView(label("C:\\WIRED\\CHEMANDU> _", 9f, green).apply { gravity = Gravity.START; setPadding(0, dp(12), 0, 0) })
     }
 
 
@@ -473,13 +498,33 @@ class MainActivity : Activity() {
         return selected
     }
 
+    private fun terminalPanel(fill: Int, edge: Int): android.graphics.drawable.Drawable =
+        android.graphics.drawable.GradientDrawable().apply {
+            setColor(fill)
+            cornerRadius = dp(3).toFloat()
+            setStroke(dp(1), Color.argb(115, Color.red(edge), Color.green(edge), Color.blue(edge)))
+        }
+
+    private fun terminalInput(hintText: String, initial: String = "", multiline: Boolean = false) = EditText(this).apply {
+        hint = hintText
+        setText(initial)
+        setTextColor(lavender)
+        setHintTextColor(muted)
+        textSize = 13f
+        typeface = plex
+        setPadding(dp(11), dp(11), dp(11), dp(11))
+        background = terminalPanel(Color.rgb(10, 11, 20), violet)
+        if (multiline) { minLines = 5; gravity = Gravity.TOP; setLineSpacing(dp(4).toFloat(), 1.05f) }
+        else setSingleLine(true)
+    }
+
     private fun editJournalEntry(entry: JournalEntry) {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
-        val title = EditText(this).apply { setText(entry.title); hint = "TÍTULO"; setTextColor(lavender); setHintTextColor(muted) }
-        val body = EditText(this).apply { setText(entry.body); minLines = 6; gravity = Gravity.TOP; setTextColor(lavender); setHintTextColor(muted) }
+        val title = terminalInput("TÍTULO (OPCIONAL)", entry.title)
+        val body = terminalInput("Escreva o que você quer guardar...", entry.body, true)
         box.addView(title); box.addView(body)
         val feelings = addFeelingPicker(box, entry.feelings)
-        val dialog = AlertDialog.Builder(this).setTitle("chemandu.exe // editar entrada").setView(ScrollView(this).apply { addView(box) })
+        val dialog = AlertDialog.Builder(this).setTitle("CHEMANDU // REWRITE FRAGMENT").setView(ScrollView(this).apply { addView(box) })
             .setNegativeButton("CANCEL", null)
             .setPositiveButton("GUARDAR") { _, _ ->
                 if (!body.text.isNullOrBlank()) {
@@ -508,8 +553,8 @@ class MainActivity : Activity() {
 
     private fun newJournalEntry() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
-        val title = EditText(this).apply { hint = "TÍTULO (OPCIONAL)"; setTextColor(lavender); setHintTextColor(muted) }
-        val body = EditText(this).apply { hint = "Write what you want to remember..."; minLines = 6; gravity = Gravity.TOP; setTextColor(lavender); setHintTextColor(muted) }
+        val title = terminalInput("TÍTULO (OPCIONAL)")
+        val body = terminalInput("Escreva o que você quer guardar...", multiline = true)
         val includeLocation = CheckBox(this).apply { text = "Adjuntar ubicación actual (opcional)"; setTextColor(green) }
         box.addView(title); box.addView(body)
         val feelings = addFeelingPicker(box, emptyMap())
