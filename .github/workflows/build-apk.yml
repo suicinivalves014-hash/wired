@@ -1,4 +1,5 @@
 name: Build WIRED APK
+# WIRED 2.1 validation build
 
 on:
   push:
