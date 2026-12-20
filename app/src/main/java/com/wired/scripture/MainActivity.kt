@@ -66,19 +66,19 @@ class MainActivity : Activity() {
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         header.addView(label("WIRED_ // LAYER 01", 21f, lavender, true), LinearLayout.LayoutParams(0, dp(42), 1f))
         header.addView(label("⚙", 19f, muted, true).apply {
-            contentDescription = "Hidden settings"
+            contentDescription = "Configuración"
             setPadding(dp(12), dp(8), dp(4), dp(8))
             setOnClickListener { showTab("SETTINGS") }
         })
         root.addView(header)
-        root.addView(label("PERSONAL TERMINAL • OFFLINE ARCHIVE", 10f, muted).apply {
+        root.addView(label("TERMINAL PERSONAL • ARCHIVO SIN CONEXIÓN", 10f, muted).apply {
             gravity = Gravity.START
             setPadding(0, dp(2), 0, dp(12))
         })
         val nav = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val primary = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("READ", "FAVORITES").forEach { tab ->
-            primary.addView(label(tab, 11f, if (currentTab == tab) lavender else violet, true).apply {
+            primary.addView(label(if (tab == "READ") "LECTURA" else "GRIFADOS", 11f, if (currentTab == tab) lavender else violet, true).apply {
                 gravity = Gravity.CENTER
                 setPadding(dp(8), dp(10), dp(8), dp(10))
                 setBackgroundColor(if (currentTab == tab) Color.rgb(35, 27, 49) else Color.TRANSPARENT)
@@ -119,17 +119,17 @@ class MainActivity : Activity() {
     }
 
     private fun showRead() {
-        content.addView(label("READ // OFFLINE SCRIPTURE", 16f, violet, true))
+        content.addView(label("LECTURA // BIBLIA SIN CONEXIÓN", 16f, violet, true))
         val books = bible.books()
         if (books.isEmpty()) {
-            content.addView(label("BIBLE DATABASE NOT READY", 14f, lavender))
+            content.addView(label("LA BIBLIA TODAVÍA NO ESTÁ LISTA", 14f, lavender))
             return
         }
         val selectedIndex = books.indexOfFirst { it.id == selectedBook }.let { if (it >= 0) it else 0 }
         val current = books[selectedIndex]
         selectedBook = current.id
         selectedChapter = selectedChapter.coerceIn(1, current.chapterCount)
-        content.addView(label("BOOK: ${current.name.uppercase()}", 20f, lavender, true).apply {
+        content.addView(label("LIBRO: ${current.name.uppercase()}", 20f, lavender, true).apply {
             setPadding(0, dp(18), 0, dp(10))
         })
         val bookPicker = Spinner(this).apply {
@@ -149,9 +149,9 @@ class MainActivity : Activity() {
         }
         content.addView(bookPicker, LinearLayout.LayoutParams(-1, dp(58)))
         val chapterRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; orientation = LinearLayout.HORIZONTAL }
-        chapterRow.addView(label("CHAPTER $selectedChapter / ${current.chapterCount}", 14f, violet, true), LinearLayout.LayoutParams(0, dp(48), 1f))
+        chapterRow.addView(label("CAPÍTULO $selectedChapter / ${current.chapterCount}", 14f, violet, true), LinearLayout.LayoutParams(0, dp(48), 1f))
         val chapterPicker = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, (1..current.chapterCount).map { "CHAPTER $it" })
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, (1..current.chapterCount).map { "CAPÍTULO $it" })
             setSelection(selectedChapter - 1, false)
             onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
                 override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
@@ -164,13 +164,13 @@ class MainActivity : Activity() {
         chapterRow.addView(chapterPicker, LinearLayout.LayoutParams(0, dp(52), 1f))
         content.addView(chapterRow)
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; }
-        controls.addView(actionButton("‹ PREVIOUS") {
+        controls.addView(actionButton("‹ ANTERIOR") {
             if (selectedChapter > 1) selectedChapter-- else if (selectedIndex > 0) {
                 selectedBook = books[selectedIndex - 1].id; selectedChapter = books[selectedIndex - 1].chapterCount
             }
             showTab("READ")
         }, LinearLayout.LayoutParams(0, dp(50), 1f))
-        controls.addView(actionButton("NEXT ›") {
+        controls.addView(actionButton("SIGUIENTE ›") {
             if (selectedChapter < current.chapterCount) selectedChapter++ else if (selectedIndex < books.lastIndex) {
                 selectedBook = books[selectedIndex + 1].id; selectedChapter = 1
             }
@@ -178,20 +178,20 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(0, dp(50), 1f))
         content.addView(controls)
         val search = EditText(this).apply {
-            hint = "SEARCH THE BIBLE..."
+            hint = "BUSCÁ EN LA BIBLIA..."
             setHintTextColor(muted); setTextColor(lavender); textSize = 14f
             typeface = plex; setSingleLine(true); setPadding(dp(8), dp(8), dp(8), dp(8))
         }
         val results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(search, LinearLayout.LayoutParams(-1, dp(58)))
-        content.addView(actionButton("SEARCH") {
+        content.addView(actionButton("BUSCAR") {
             results.removeAllViews()
             bible.search(search.text.toString()).forEach { result ->
                 results.addView(label(result, 14f, lavender).apply { gravity = Gravity.START; setPadding(dp(8), dp(10), dp(8), dp(10)) })
             }
         })
         content.addView(results)
-        content.addView(label("TOQUE EM UM VERSÍCULO PARA GRIFAR / REMOVER O GRIFO", 9f, muted).apply {
+        content.addView(label("TOCÁ UN VERSÍCULO PARA MARCARLO O SACAR LA MARCA", 9f, muted).apply {
             gravity = Gravity.START; setPadding(0, dp(14), 0, dp(8))
         })
         bible.verses(selectedBook, selectedChapter).forEach { verse ->
@@ -229,7 +229,7 @@ class MainActivity : Activity() {
             arrayOf(reference, System.currentTimeMillis())
         )
         db.close()
-        Toast.makeText(this, if (exists) "REMOVED FROM FAVORITES" else "SAVED TO FAVORITES", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, if (exists) "SE SACÓ DE GRIFADOS" else "SE GUARDÓ EN GRIFADOS", Toast.LENGTH_SHORT).show()
     }
 
     private fun addFavorite(reference: String) {
@@ -238,14 +238,14 @@ class MainActivity : Activity() {
             "INSERT OR IGNORE INTO favorites(verse_reference,created_at) VALUES(?,?)",
             arrayOf(reference, System.currentTimeMillis())
         )
-        Toast.makeText(this, "SAVED TO FAVORITES", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "SE GUARDÓ EN GRIFADOS", Toast.LENGTH_SHORT).show()
     }
 
     private fun showFavorites() {
-        content.addView(label("FAVORITES // SAVED REFERENCES", 16f, green, true))
+        content.addView(label("GRIFADOS // PASAJES GUARDADOS", 16f, green, true))
         val db = WiredDatabase(this)
         db.readableDatabase.rawQuery("SELECT verse_reference,created_at FROM favorites ORDER BY created_at DESC", null).use { c ->
-            if (c.count == 0) content.addView(label("NO SAVED VERSES YET.", 14f, muted))
+            if (c.count == 0) content.addView(label("TODAVÍA NO TENÉS PASAJES GUARDADOS.", 14f, muted))
             while (c.moveToNext()) {
                 val ref = c.getString(0)
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -355,9 +355,9 @@ class MainActivity : Activity() {
             pendingJournal = null
             pendingLocation = false
             showJournal()
-            Toast.makeText(this, "ENTRY ENCRYPTED AND SAVED", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "ENTRADA ENCRIPTADA Y GUARDADA", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
-            Toast.makeText(this, "Could not save entry: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "No se pudo guardar la entrada: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -368,45 +368,45 @@ class MainActivity : Activity() {
                 if (pendingJournal != null) captureLocationAndSave()
                 else {
                     WorkManager.getInstance(applicationContext).enqueue(OneTimeWorkRequestBuilder<WidgetRefreshWorker>().build())
-                    Toast.makeText(this, "DEVICE LOCATION ENABLED", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "UBICACIÓN DEL DISPOSITIVO ACTIVADA", Toast.LENGTH_SHORT).show()
                 }
             } else if (pendingJournal != null) saveJournal(null)
         }
     }
 
     private fun showTerminal() {
-        content.addView(label("WIRED SYSTEM TERMINAL", 14f, green, true))
-        content.addView(label("DATABASE: LOCAL", 10f, lavender))
-        content.addView(label("SCRIPTURE: OFFLINE ACF / 66 BOOKS", 10f, lavender))
-        content.addView(label("CHEMANDU: AES-256-GCM ENCRYPTED", 10f, lavender))
-        content.addView(label("LOCATION: ONE-SHOT / USER PERMISSION", 10f, lavender))
-        content.addView(label(getSharedPreferences("wired_weather", MODE_PRIVATE).getString("label", "WEATHER: LOCATION PERMISSION REQUIRED") ?: "WEATHER: UNAVAILABLE", 10f, muted))
+        content.addView(label("TERMINAL DEL SISTEMA WIRED", 14f, green, true))
+        content.addView(label("BASE DE DATOS: LOCAL", 10f, lavender))
+        content.addView(label("BIBLIA: ACF SIN CONEXIÓN / 66 LIBROS", 10f, lavender))
+        content.addView(label("CHEMANDU: AES-256-GCM ENCRIPTADO", 10f, lavender))
+        content.addView(label("UBICACIÓN: PUNTUAL / CON TU PERMISO", 10f, lavender))
+        content.addView(label(getSharedPreferences("wired_weather", MODE_PRIVATE).getString("label", "CLIMA: FALTA PERMISO DE UBICACIÓN") ?: "CLIMA: NO DISPONIBLE", 10f, muted))
         content.addView(label("C:\\WIRED> _", 11f, green).apply { setPadding(0, dp(20), 0, 0) })
     }
 
     private fun showSettings() {
-        content.addView(label("SYSTEM SETTINGS", 16f, violet, true))
-        content.addView(label("WEATHER // DEVICE LOCATION", 12f, lavender, true).apply { setPadding(0, dp(16), 0, dp(8)) })
-        content.addView(actionButton("ENABLE / REFRESH LOCAL TEMPERATURE") {
+        content.addView(label("CONFIGURACIÓN DEL SISTEMA", 16f, violet, true))
+        content.addView(label("CLIMA // UBICACIÓN DEL DISPOSITIVO", 12f, lavender, true).apply { setPadding(0, dp(16), 0, dp(8)) })
+        content.addView(actionButton("ACTIVÁ / ACTUALIZÁ LA TEMPERATURA LOCAL") {
             if (hasLocationPermission()) {
                 WorkManager.getInstance(applicationContext).enqueue(OneTimeWorkRequestBuilder<WidgetRefreshWorker>().build())
-                Toast.makeText(this, "WEATHER UPDATE REQUESTED", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "SE PIDIÓ ACTUALIZAR EL CLIMA", Toast.LENGTH_SHORT).show()
             } else {
                 ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), LOCATION_REQUEST)
             }
         })
-        content.addView(label("Uses device location only when available; weather from Open-Meteo. No continuous tracking.", 10f, muted).apply {
+        content.addView(label("Usamos la ubicación del dispositivo cuando está disponible. El clima viene de Open-Meteo. No hay seguimiento continuo.", 10f, muted).apply {
             gravity = Gravity.START; setPadding(0, dp(5), 0, dp(8))
         })
-        content.addView(label("PASSAGE CYCLE", 12f, lavender, true).apply { setPadding(0, dp(16), 0, dp(8)) })
+        content.addView(label("FRECUENCIA DEL PASAJE", 12f, lavender, true).apply { setPadding(0, dp(16), 0, dp(8)) })
         val selected = prefs.getLong("refresh_minutes", 30L)
-        val options = listOf(15L to "15 MIN", 30L to "30 MIN", 60L to "1 HOUR", 1440L to "DAILY")
+        val options = listOf(15L to "15 MIN", 30L to "30 MIN", 60L to "1 HORA", 1440L to "CADA DÍA")
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         options.forEach { (minutes, title) -> row.addView(actionButton(title) {
             prefs.edit().putLong("refresh_minutes", minutes).apply(); scheduleWidgetRefresh()
         }, LinearLayout.LayoutParams(0, dp(42), 1f)) }
         content.addView(row)
-        content.addView(label("PANEL OPACITY", 12f, violet, true).apply { setPadding(0, dp(24), 0, dp(8)) })
+        content.addView(label("OPACIDAD DEL PANEL", 12f, violet, true).apply { setPadding(0, dp(24), 0, dp(8)) })
         val value = label("${prefs.getInt("panel_opacity", 50)}%", 14f, lavender, true)
         content.addView(value)
         content.addView(SeekBar(this).apply {
@@ -419,7 +419,7 @@ class MainActivity : Activity() {
                 override fun onStopTrackingTouch(seekBar: SeekBar?) { WiredWidgetUpdater.updateAll(applicationContext) }
             })
         })
-        content.addView(label("CRITICAL: Journal entries remain local. Export/backup and app-lock controls are pending.", 9f, muted).apply {
+        content.addView(label("IMPORTANTE: tus entradas quedan en el dispositivo. La exportación, las copias de seguridad y el bloqueo de la app todavía están pendientes.", 9f, muted).apply {
             setPadding(0, dp(20), 0, 0)
         })
     }
