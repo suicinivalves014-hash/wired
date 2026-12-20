@@ -2,7 +2,8 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <application
-        android:icon="@drawable/ic_launcher_legacy"
+        android:icon="@drawable/wired_icon"
+        android:roundIcon="@drawable/wired_icon"
         android:allowBackup="false"
         android:label="WIRED"
         android:supportsRtl="true"
