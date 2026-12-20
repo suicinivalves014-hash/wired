@@ -50,7 +50,7 @@ class MainActivity : Activity() {
         return db.readableDatabase.rawQuery("SELECT 1 FROM favorites WHERE verse_reference=?", arrayOf(reference)).use { it.moveToFirst() }
     }
     private var pendingJournal: Pair<String, String>? = null
-    private var pendingLocation = false
+    private var pendingLocation = false\n    private var pendingFeelings: Map<String, String> = emptyMap()
     private val selectedFavoriteVerses = linkedMapOf<String, String>()
     private val selectedVerses = linkedMapOf<String, String>()
 
@@ -390,7 +390,7 @@ class MainActivity : Activity() {
             content.addView(label("$time  ${entry.title}", 13f, green, true).apply {
                 gravity = Gravity.START; setPadding(0, dp(14), 0, dp(4))
             })
-            content.addView(label(entry.body, 15f, lavender).apply { gravity = Gravity.START })
+            content.addView(label(entry.body, 15f, lavender).apply { gravity = Gravity.START })\n            if (entry.feelings.isNotEmpty()) content.addView(label("¿CÓMO TE SENTÍAS?  " + entry.feelings.keys.joinToString(" · ") + entry.feelings.filterValues { it == "avassalador" }.keys.joinToString("") { "  // " + it.uppercase() + " ×" }, 10f, violet).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, dp(3)) })
             if (!entry.location.isNullOrBlank()) content.addView(label("LOCATION: ${entry.location}", 10f, muted).apply { gravity = Gravity.START })
             val entryActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             entryActions.addView(actionButton("[ EDIT ]") { editJournalEntry(entry) }, LinearLayout.LayoutParams(0, dp(38), 1f))
@@ -405,6 +405,72 @@ class MainActivity : Activity() {
         content.addView(label("C:\\WIRED\\CHEMANDU> _", 10f, green))
     }
 
+
+    private fun addFeelingPicker(container: LinearLayout, initial: Map<String, String>): MutableMap<String, String> {
+        val selected = initial.toMutableMap()
+        val feelings = listOf(
+            "Nostálgico", "Esperanzado", "Feliz", "Tranquilo",
+            "Ansioso", "Confundido", "Cansado", "Frustrado",
+            "Con nostalgia", "Vulnerable", "Solitario", "Inquieto",
+            "Melancólico", "Enamorado", "Inspirado", "Entusiasmado",
+            "Agradecido", "Indiferente"
+        )
+        container.addView(label("¿CÓMO TE SENTÍAS?", 12f, violet, true).apply {
+            gravity = Gravity.START
+            setPadding(0, dp(14), 0, dp(5))
+        })
+        container.addView(label("Elegí los que quieras. Si querés destacar uno, mantenelo presionado.", 9f, muted).apply {
+            gravity = Gravity.START
+            setPadding(0, 0, 0, dp(7))
+        })
+        val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val rows = feelings.chunked(2)
+        fun refresh() {
+            grid.removeAllViews()
+            rows.forEach { pair ->
+                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                pair.forEach { feeling ->
+                    val intensity = selected[feeling]
+                    val chip = label(
+                        (if (intensity == null) "＋ " else if (intensity == "avassalador") "◆ " else "• ") + feeling.uppercase(),
+                        10f,
+                        if (intensity == "avassalador") green else if (intensity != null) lavender else muted,
+                        intensity != null
+                    ).apply {
+                        gravity = Gravity.CENTER
+                        setPadding(dp(5), dp(10), dp(5), dp(10))
+                        background = android.graphics.drawable.GradientDrawable().apply {
+                            setColor(if (intensity == "avassalador") Color.argb(35, 57, 255, 20) else if (intensity != null) Color.argb(35, 181, 138, 232) else Color.argb(15, 130, 116, 159))
+                            cornerRadius = dp(4).toFloat()
+                            setStroke(dp(1), if (intensity == "avassalador") Color.argb(150, 57, 255, 20) else Color.argb(65, 181, 138, 232))
+                        }
+                        isLongClickable = true
+                        setOnClickListener {
+                            if (selected.containsKey(feeling)) selected.remove(feeling)
+                            else selected[feeling] = "normal"
+                            refresh()
+                        }
+                        setOnLongClickListener {
+                            selected[feeling] = "avassalador"
+                            refresh()
+                            Toast.makeText(this@MainActivity, "$feeling · destacado", Toast.LENGTH_SHORT).show()
+                            true
+                        }
+                    }
+                    row.addView(chip, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+                        marginEnd = dp(5)
+                        bottomMargin = dp(5)
+                    })
+                }
+                if (pair.size == 1) row.addView(View(this), LinearLayout.LayoutParams(0, dp(42), 1f))
+                grid.addView(row)
+            }
+        }
+        refresh()
+        container.addView(grid)
+        return selected
+    }
+
     private fun editJournalEntry(entry: JournalEntry) {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
         val title = EditText(this).apply { setText(entry.title); hint = "TITLE"; setTextColor(lavender); setHintTextColor(muted) }
@@ -414,7 +480,7 @@ class MainActivity : Activity() {
             .setNegativeButton("CANCEL", null)
             .setPositiveButton("SAVE") { _, _ ->
                 if (!body.text.isNullOrBlank()) {
-                    journal.save(title.text.toString(), body.text.toString(), entry.location, entry.id)
+                    journal.save(title.text.toString(), body.text.toString(), entry.location, entry.id, feelings)
                     showJournal()
                 }
             }.show()
@@ -432,7 +498,7 @@ class MainActivity : Activity() {
                 dialog.setOnShowListener {
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                         if (body.text.isNullOrBlank()) { body.error = "Write something first"; return@setOnClickListener }
-                        pendingJournal = title.text.toString() to body.text.toString()
+                        pendingJournal = title.text.toString() to body.text.toString()\n                        pendingFeelings = feelings.toMap()
                         pendingLocation = includeLocation.isChecked
                         if (pendingLocation && !hasLocationPermission()) {
                             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), LOCATION_REQUEST)
@@ -471,7 +537,7 @@ class MainActivity : Activity() {
     private fun saveJournal(location: String?) {
         val item = pendingJournal ?: return
         try {
-            journal.save(item.first, item.second, location)
+            journal.save(item.first, item.second, location, feelings = pendingFeelings)
             pendingJournal = null
             pendingLocation = false
             showJournal()
