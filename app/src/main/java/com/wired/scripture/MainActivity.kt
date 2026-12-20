@@ -50,7 +50,8 @@ class MainActivity : Activity() {
         return db.readableDatabase.rawQuery("SELECT 1 FROM favorites WHERE verse_reference=?", arrayOf(reference)).use { it.moveToFirst() }
     }
     private var pendingJournal: Pair<String, String>? = null
-    private var pendingLocation = false\n    private var pendingFeelings: Map<String, String> = emptyMap()
+    private var pendingLocation = false
+    private var pendingFeelings: Map<String, String> = emptyMap()
     private val selectedFavoriteVerses = linkedMapOf<String, String>()
     private val selectedVerses = linkedMapOf<String, String>()
 
@@ -390,7 +391,8 @@ class MainActivity : Activity() {
             content.addView(label("$time  ${entry.title}", 13f, green, true).apply {
                 gravity = Gravity.START; setPadding(0, dp(14), 0, dp(4))
             })
-            content.addView(label(entry.body, 15f, lavender).apply { gravity = Gravity.START })\n            if (entry.feelings.isNotEmpty()) content.addView(label("¿CÓMO TE SENTÍAS?  " + entry.feelings.keys.joinToString(" · ") + entry.feelings.filterValues { it == "avassalador" }.keys.joinToString("") { "  // " + it.uppercase() + " ×" }, 10f, violet).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, dp(3)) })
+            content.addView(label(entry.body, 15f, lavender).apply { gravity = Gravity.START })
+            if (entry.feelings.isNotEmpty()) content.addView(label("¿CÓMO TE SENTÍAS?  " + entry.feelings.keys.joinToString(" · ") + entry.feelings.filterValues { it == "avassalador" }.keys.joinToString("") { "  // " + it.uppercase() + " ×" }, 10f, violet).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, dp(3)) })
             if (!entry.location.isNullOrBlank()) content.addView(label("LOCATION: ${entry.location}", 10f, muted).apply { gravity = Gravity.START })
             val entryActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             entryActions.addView(actionButton("[ EDIT ]") { editJournalEntry(entry) }, LinearLayout.LayoutParams(0, dp(38), 1f))
