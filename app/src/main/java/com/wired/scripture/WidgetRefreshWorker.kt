@@ -40,7 +40,7 @@ class WidgetRefreshWorker(appContext: Context, params: WorkerParameters) : Corou
             prefs.edit().putString("label", "CLIMA // ESPERANDO LA UBICACIÓN DEL DISPOSITIVO").apply()
             return
         }
-        val url = URL("https://api.open-meteo.com/v1/forecast?latitude=${location.latitude}&longitude=${location.longitude}&current=temperature_2m&timezone=auto")
+        val url = URL("https://api.open-meteo.com/v1/forecast?latitude=${location.latitude}&longitude=${location.longitude}&current=temperature_2m,weather_code&timezone=auto")
         val connection = (url.openConnection() as HttpURLConnection).apply {
             connectTimeout = 8000
             readTimeout = 8000
@@ -50,19 +50,20 @@ class WidgetRefreshWorker(appContext: Context, params: WorkerParameters) : Corou
             val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
             val current = json.getJSONObject("current")
             val temp = current.getDouble("temperature_2m")
+            val weatherCode = current.optInt("weather_code", -1)
             val unit = current.optString("temperature_2m", "°C")
             val city = try {
                 if (Geocoder.isPresent()) {
                     @Suppress("DEPRECATION")
-                    Geocoder(applicationContext, Locale("es", "AR"))
+                    Geocoder(applicationContext, Locale("pt", "BR"))
                         .getFromLocation(location.latitude, location.longitude, 1)
                         ?.firstOrNull()
                         ?.let { address -> address.locality ?: address.subAdminArea ?: address.adminArea }
                 } else null
             } catch (_: Exception) { null }
             val place = city?.takeIf { it.isNotBlank() } ?: "LOCALIDAD NO DISPONIBLE"
-            val label = String.format(Locale.getDefault(), "%.1f°C", temp) + "  •  " + place.uppercase(Locale("es", "AR"))
-            prefs.edit().putString("label", label).putLong("updated_at", System.currentTimeMillis()).apply()
+            val label = String.format(Locale("pt", "BR"), "%.1f°C", temp) + "  " + place.uppercase(Locale("pt", "BR"))
+            prefs.edit().putString("label", label).putFloat("temperature", temp.toFloat()).putInt("weather_code", weatherCode).putString("place", place).putLong("updated_at", System.currentTimeMillis()).apply()
         } finally { connection.disconnect() }
     }
 }
