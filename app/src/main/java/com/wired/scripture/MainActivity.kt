@@ -3,6 +3,8 @@ package com.wired.scripture
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.TimePickerDialog
+import android.Manifest.permission.POST_NOTIFICATIONS
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.Intent
@@ -51,6 +53,7 @@ class MainActivity : Activity() {
     }
     private var pendingJournal: Pair<String, String>? = null
     private var pendingLocation = false
+    private var pendingPrompt: String? = null
     private var pendingFeelings: Map<String, String> = emptyMap()
     private val selectedFavoriteVerses = linkedMapOf<String, String>()
     private val selectedVerses = linkedMapOf<String, String>()
@@ -58,9 +61,11 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         scheduleWidgetRefresh()
+        ChemanduNotificationScheduler.ensureScheduled(applicationContext)
         consumeWidgetPassage(intent)
         renderShell()
         showTab("READ")
+        handleChemanduPromptIntent(intent)
         WiredWidgetUpdater.updateAll(applicationContext)
     }
 
@@ -260,6 +265,7 @@ class MainActivity : Activity() {
         setIntent(intent)
         consumeWidgetPassage(intent)
         showTab("READ")
+        handleChemanduPromptIntent(intent)
     }
 
     private fun toggleFavorite(reference: String) {
@@ -551,10 +557,21 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun newJournalEntry() {
+    private fun handleChemanduPromptIntent(source: Intent?) {
+        val prompt = source?.getStringExtra(ChemanduNotificationReceiver.EXTRA_PROMPT) ?: return
+        source.removeExtra(ChemanduNotificationReceiver.EXTRA_PROMPT)
+        showTab("chemandu.exe")
+        content.post { newJournalEntry(prompt) }
+    }
+
+    private fun newJournalEntry(prompt: String? = null) {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
         val title = terminalInput("TÍTULO (OPCIONAL)")
         val body = terminalInput("Escreva o que você quer guardar...", multiline = true)
+        if (!prompt.isNullOrBlank()) {
+            box.addView(label("DAILY FRAGMENT // CHEMANDU", 9f, green, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(8)) })
+            box.addView(label(prompt, 16f, lavender, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(12)) })
+        }
         val includeLocation = CheckBox(this).apply { text = "Adjuntar ubicación actual (opcional)"; setTextColor(green) }
         box.addView(title); box.addView(body)
         val feelings = addFeelingPicker(box, emptyMap())
@@ -566,6 +583,7 @@ class MainActivity : Activity() {
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                         if (body.text.isNullOrBlank()) { body.error = "Write something first"; return@setOnClickListener }
                         pendingJournal = title.text.toString() to body.text.toString()
+                        pendingPrompt = prompt
                         pendingFeelings = feelings.toMap()
                         pendingLocation = includeLocation.isChecked
                         if (pendingLocation && !hasLocationPermission()) {
@@ -606,8 +624,9 @@ class MainActivity : Activity() {
     private fun saveJournal(location: String?) {
         val item = pendingJournal ?: return
         try {
-            journal.save(item.first, item.second, location, feelings = pendingFeelings)
+            journal.save(item.first, item.second, location, feelings = pendingFeelings, prompt = pendingPrompt)
             pendingJournal = null
+            pendingPrompt = null
             pendingLocation = false
             showJournal()
             Toast.makeText(this, "ENTRADA ENCRIPTADA Y GUARDADA", Toast.LENGTH_SHORT).show()
@@ -679,6 +698,35 @@ class MainActivity : Activity() {
             })
         }
         content.addView(row)
+        content.addView(label("CHEMANDU // DAILY FRAGMENT", 12f, green, true).apply { setPadding(0, dp(24), 0, dp(8)) })
+        val enabled = prefs.getBoolean("chemandu_daily_enabled", true)
+        val dailyToggle = CheckBox(this).apply {
+            text = "UMA PERGUNTA POR DIA"
+            setTextColor(lavender)
+            isChecked = enabled
+            buttonTintList = android.content.res.ColorStateList.valueOf(green)
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean("chemandu_daily_enabled", checked).apply()
+                if (checked) {
+                    if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this@MainActivity, POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                        ActivityCompat.requestPermissions(this@MainActivity, arrayOf(POST_NOTIFICATIONS), CHEMANDU_NOTIFICATION_REQUEST)
+                    }
+                    ChemanduNotificationScheduler.schedule(applicationContext)
+                } else ChemanduNotificationScheduler.cancel(applicationContext)
+            }
+        }
+        content.addView(dailyToggle)
+        val dailyTime = prefs.getString("chemandu_daily_time", "23:00") ?: "23:00"
+        content.addView(actionButton("HORÁRIO DA NOTIFICAÇÃO // $dailyTime") {
+            val parts = dailyTime.split(":")
+            TimePickerDialog(this, { _, hour, minute ->
+                val value = String.format(java.util.Locale.ROOT, "%02d:%02d", hour, minute)
+                prefs.edit().putString("chemandu_daily_time", value).apply()
+                ChemanduNotificationScheduler.schedule(applicationContext)
+                showTab("SETTINGS")
+            }, parts[0].toIntOrNull() ?: 23, parts[1].toIntOrNull() ?: 0, true).show()
+        })
+        content.addView(label("Uma pergunta curta por dia. Toque na notificação para responder diretamente no Chemandu. Horário local do aparelho.", 9f, muted).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, dp(8)) })
         content.addView(label("OPACIDAD DEL PANEL", 12f, violet, true).apply { setPadding(0, dp(24), 0, dp(8)) })
         val value = label("${prefs.getInt("panel_opacity", 50)}%", 14f, lavender, true)
         content.addView(value)
@@ -718,5 +766,5 @@ class MainActivity : Activity() {
         )
     }
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
-    companion object { private const val LOCATION_REQUEST = 4102 }
+    companion object { private const val LOCATION_REQUEST = 4102; private const val CHEMANDU_NOTIFICATION_REQUEST = 4103 }
 }
