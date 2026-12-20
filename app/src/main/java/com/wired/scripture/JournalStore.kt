@@ -93,12 +93,15 @@ class JournalStore(context: Context) :
         feelings: Map<String, String> = emptyMap(),
         prompt: String? = null,
         music: String,
-        photos: List<String> = emptyList()
+        photos: List<String>? = null
     ): String {
         require(body.isNotBlank()) { "A reflexão não pode estar vazia." }
         val db = writableDatabase
         val entryId = id ?: UUID.randomUUID().toString()
         val existing = if (id != null) findEntry(id) else null
+        if (id != null && existing == null) {
+            throw IllegalStateException("Não foi possível ler a entrada original. Ela foi preservada e não será sobrescrita.")
+        }
 
         if (id == null) {
             require(music.isNotBlank()) {
@@ -111,7 +114,7 @@ class JournalStore(context: Context) :
         val finalPrompt = prompt ?: existing?.prompt
         val finalLocation = location ?: existing?.location
         val finalFeelings = if (feelings.isEmpty() && existing != null) existing.feelings else feelings
-        val finalPhotos = if (photos.isEmpty() && existing != null) existing.photos else photos
+        val finalPhotos = photos ?: existing?.photos.orEmpty()
 
         require(finalPhotos.all { validPhotoName(it) && photoFile(it)?.isFile == true }) {
             "Uma ou mais fotografias selecionadas não estão disponíveis."
