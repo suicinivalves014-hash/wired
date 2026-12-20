@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="12dp"
+    android:padding="10dp"
     android:background="#80080812">
 
     <LinearLayout
@@ -45,7 +45,7 @@
         android:format12Hour="HH:mm"
         android:format24Hour="HH:mm"
         android:textColor="#A98BD5"
-        android:textSize="27sp"
+        android:textSize="31sp"
         android:fontFamily="@font/ibm_plex_mono" />
 
     <ImageView
