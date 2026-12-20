@@ -552,8 +552,9 @@ class MainActivity : Activity() {
         box.addView(label("MUSIC.LOG // O QUE VOCÊ OUVIU HOJE", 10f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(14), 0, dp(5)) })
         box.addView(music)
         box.addView(actionButton("＋ ADICIONAR FOTOGRAFIAS") { openPhotoPicker() })
-        activePhotoStrip = photoStrip(photos, true)
-        box.addView(activePhotoStrip)
+        val photoPreview = photoStrip(photos, true)
+        activePhotoStrip = photoPreview
+        box.addView(photoPreview)
         val feelings = addFeelingPicker(box, entry.feelings)
         val dialog = AlertDialog.Builder(this).setTitle("CHEMANDU // REWRITE FRAGMENT").setView(ScrollView(this).apply { addView(box) })
             .setNegativeButton("CANCEL", null)
