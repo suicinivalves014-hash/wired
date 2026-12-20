@@ -36,7 +36,8 @@ class JournalStore(context: Context) : SQLiteOpenHelper(context.applicationConte
         while (c.moveToNext()) {
             val json = JSONObject(JournalCrypto.decrypt(c.getBlob(3)))
             add(JournalEntry(c.getString(0), c.getLong(1), c.getString(2),
-                json.optString("title"), json.optString("body"), json.optString("location").takeIf { it.isNotBlank() && it != "null" },\n                json.optJSONObject("feelings")?.let { obj -> buildMap { val keys = obj.keys(); while (keys.hasNext()) { val key = keys.next(); put(key, obj.optString(key)) } } } ?: emptyMap()))
+                json.optString("title"), json.optString("body"), json.optString("location").takeIf { it.isNotBlank() && it != "null" },
+                json.optJSONObject("feelings")?.let { obj -> buildMap { val keys = obj.keys(); while (keys.hasNext()) { val key = keys.next(); put(key, obj.optString(key)) } } } ?: emptyMap()))
         }
     } }
     fun delete(id: String) { writableDatabase.delete("entries", "id=?", arrayOf(id)) }
