@@ -6,7 +6,7 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import android.app.AlertDialog
 import android.app.TimePickerDialog
-import android.Manifest.permission.POST_NOTIFICACIONES
+import android.Manifest.permission.POST_NOTIFICATIONS
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.Intent
@@ -80,8 +80,8 @@ class MainActivity : FragmentActivity() {
         renderShell()
         showTab("READ")
         handleChemanduPromptIntent(intent)
-        if (Build.VERSION.SDK_INT >= 33 && prefs.getBoolean("chemandu_daily_enabled", true) && ContextCompat.checkSelfPermission(this, POST_NOTIFICACIONES) != PackageManager.PERMISSION_GRANTED) {
-            content.post { ActivityCompat.requestPermissions(this, arrayOf(POST_NOTIFICACIONES), CHEMANDU_NOTIFICATION_REQUEST) }
+        if (Build.VERSION.SDK_INT >= 33 && prefs.getBoolean("chemandu_daily_enabled", true) && ContextCompat.checkSelfPermission(this, POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            content.post { ActivityCompat.requestPermissions(this, arrayOf(POST_NOTIFICATIONS), CHEMANDU_NOTIFICATION_REQUEST) }
         }
         WiredWidgetUpdater.updateAll(applicationContext)
     }
@@ -942,8 +942,8 @@ class MainActivity : FragmentActivity() {
             setOnCheckedChangeListener { _, checked ->
                 prefs.edit().putBoolean("chemandu_daily_enabled", checked).apply()
                 if (checked) {
-                    if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this@MainActivity, POST_NOTIFICACIONES) != PackageManager.PERMISSION_GRANTED) {
-                        ActivityCompat.requestPermissions(this@MainActivity, arrayOf(POST_NOTIFICACIONES), CHEMANDU_NOTIFICATION_REQUEST)
+                    if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this@MainActivity, POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                        ActivityCompat.requestPermissions(this@MainActivity, arrayOf(POST_NOTIFICATIONS), CHEMANDU_NOTIFICATION_REQUEST)
                     }
                     ChemanduNotificationScheduler.schedule(applicationContext)
                 } else ChemanduNotificationScheduler.cancel(applicationContext)
