@@ -243,7 +243,7 @@ class MainActivity : Activity() {
         val parts = reference.substring(split + 1).split(':')
         if (parts.size < 2) return
         fun norm(value: String): String = Normalizer.normalize(value, Normalizer.Form.NFD)
-            .replace(Regex("\\p{Mn}+"), "").lowercase().replace(Regex("[^a-z0-9]"), "")
+            .replace(Regex("\\p{M}+"), "").lowercase().replace(Regex("[^a-z0-9]"), "")
         val book = bible.books().firstOrNull { norm(it.name) == norm(bookName) } ?: return
         selectedBook = book.id
         selectedChapter = (parts[0].toIntOrNull() ?: 1).coerceIn(1, book.chapterCount)
@@ -442,9 +442,9 @@ class MainActivity : Activity() {
                         gravity = Gravity.CENTER
                         setPadding(dp(5), dp(10), dp(5), dp(10))
                         background = android.graphics.drawable.GradientDrawable().apply {
-                            setColor(if (intensity == "avassalador") Color.argb(35, 57, 255, 20) else if (intensity != null) Color.argb(35, 181, 138, 232) else Color.argb(15, 130, 116, 159))
-                            cornerRadius = dp(4).toFloat()
-                            setStroke(dp(1), if (intensity == "avassalador") Color.argb(150, 57, 255, 20) else Color.argb(65, 181, 138, 232))
+                            setColor(if (intensity == "avassalador") Color.rgb(17, 39, 31) else if (intensity != null) Color.rgb(34, 25, 49) else Color.rgb(16, 15, 27))
+                            cornerRadius = dp(6).toFloat()
+                            setStroke(dp(1), if (intensity == "avassalador") green else if (intensity != null) violet else Color.rgb(66, 57, 88))
                         }
                         isLongClickable = true
                         setOnClickListener {
@@ -479,14 +479,30 @@ class MainActivity : Activity() {
         val body = EditText(this).apply { setText(entry.body); minLines = 6; gravity = Gravity.TOP; setTextColor(lavender); setHintTextColor(muted) }
         box.addView(title); box.addView(body)
         val feelings = addFeelingPicker(box, entry.feelings)
-        AlertDialog.Builder(this).setTitle("chemandu.exe // editar entrada").setView(ScrollView(this).apply { addView(box) })
+        val dialog = AlertDialog.Builder(this).setTitle("chemandu.exe // editar entrada").setView(ScrollView(this).apply { addView(box) })
             .setNegativeButton("CANCEL", null)
             .setPositiveButton("GUARDAR") { _, _ ->
                 if (!body.text.isNullOrBlank()) {
                     journal.save(title.text.toString(), body.text.toString(), entry.location, entry.id, feelings)
                     showJournal()
                 }
-            }.show()
+            }.create()
+        dialog.show()
+        styleJournalDialog(dialog)
+    }
+
+    private fun styleJournalDialog(dialog: AlertDialog) {
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.window?.setLayout((resources.displayMetrics.widthPixels - dp(32)), (resources.displayMetrics.heightPixels * 0.84f).toInt())
+        dialog.window?.setDimAmount(0.78f)
+        dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        dialog.findViewById<View>(android.R.id.content)?.setBackgroundColor(Color.rgb(12, 11, 22))
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(green)
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(violet)
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(green)
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(violet)
+        }
     }
 
     private fun newJournalEntry() {
@@ -516,6 +532,7 @@ class MainActivity : Activity() {
                     }
                 }
                 dialog.show()
+                styleJournalDialog(dialog)
             }
     }
 
@@ -593,10 +610,28 @@ class MainActivity : Activity() {
         content.addView(label("FRECUENCIA DEL PASAJE", 12f, lavender, true).apply { setPadding(0, dp(16), 0, dp(8)) })
         val selected = prefs.getLong("refresh_minutes", 30L)
         val options = listOf(15L to "15 MIN", 30L to "30 MIN", 60L to "1 HORA", 1440L to "CADA DÍA")
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        options.forEach { (minutes, title) -> row.addView(actionButton(title) {
-            prefs.edit().putLong("refresh_minutes", minutes).apply(); scheduleWidgetRefresh()
-        }, LinearLayout.LayoutParams(0, dp(42), 1f)) }
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        options.forEach { (minutes, title) ->
+            val isSelected = selected == minutes
+            val choice = actionButton((if (isSelected) "◆ " else "") + title) {
+                prefs.edit().putLong("refresh_minutes", minutes).apply()
+                scheduleWidgetRefresh()
+                WiredWidgetUpdater.updateAll(applicationContext)
+                showTab("SETTINGS")
+            }.apply {
+                gravity = Gravity.CENTER
+                setTextColor(if (isSelected) green else lavender)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(if (isSelected) Color.argb(48, 57, 255, 20) else Color.rgb(24, 20, 35))
+                    cornerRadius = dp(5).toFloat()
+                    setStroke(dp(1), if (isSelected) green else Color.rgb(75, 62, 100))
+                }
+                setPadding(dp(3), dp(10), dp(3), dp(10))
+            }
+            row.addView(choice, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                marginEnd = dp(4)
+            })
+        }
         content.addView(row)
         content.addView(label("OPACIDAD DEL PANEL", 12f, violet, true).apply { setPadding(0, dp(24), 0, dp(8)) })
         val value = label("${prefs.getInt("panel_opacity", 50)}%", 14f, lavender, true)
