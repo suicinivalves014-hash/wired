@@ -27,7 +27,7 @@ class WidgetRefreshWorker(appContext: Context, params: WorkerParameters) : Corou
             ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
             ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         if (!hasPermission) {
-            prefs.edit().putString("label", "WEATHER // LOCATION PERMISSION REQUIRED").apply()
+            prefs.edit().putString("label", "CLIMA // FALTA PERMISO DE UBICACIÓN").apply()
             return
         }
         val manager = applicationContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
@@ -36,7 +36,7 @@ class WidgetRefreshWorker(appContext: Context, params: WorkerParameters) : Corou
                 .firstNotNullOfOrNull { provider -> manager.getLastKnownLocation(provider) }
         } catch (_: SecurityException) { null }
         if (location == null) {
-            prefs.edit().putString("label", "WEATHER // WAITING FOR DEVICE LOCATION").apply()
+            prefs.edit().putString("label", "CLIMA // ESPERANDO LA UBICACIÓN DEL DISPOSITIVO").apply()
             return
         }
         val url = URL("https://api.open-meteo.com/v1/forecast?latitude=${location.latitude}&longitude=${location.longitude}&current=temperature_2m&timezone=auto")
@@ -50,7 +50,7 @@ class WidgetRefreshWorker(appContext: Context, params: WorkerParameters) : Corou
             val current = json.getJSONObject("current")
             val temp = current.getDouble("temperature_2m")
             val unit = current.optString("temperature_2m", "°C")
-            val label = String.format(Locale.getDefault(), "%.1f°C", temp) + "  •  DEVICE LOCATION"
+            val label = String.format(Locale.getDefault(), "%.1f°C", temp) + "  •  UBICACIÓN DEL DISPOSITIVO"
             prefs.edit().putString("label", label).putLong("updated_at", System.currentTimeMillis()).apply()
         } finally { connection.disconnect() }
     }
