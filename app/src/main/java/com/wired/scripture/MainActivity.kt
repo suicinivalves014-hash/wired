@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import android.content.pm.PackageManager
+import android.content.Intent
 import android.location.Location
 import android.location.LocationManager
 import android.os.Build
@@ -48,6 +49,7 @@ class MainActivity : Activity() {
     }
     private var pendingJournal: Pair<String, String>? = null
     private var pendingLocation = false
+    private val selectedVerses = linkedMapOf<String, String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -87,7 +89,7 @@ class MainActivity : Activity() {
         }
         nav.addView(primary)
         val secondary = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        listOf("chemandu.exe", "TERMINAL").forEach { tab ->
+        listOf("the_wired.exe", "TERMINAL").forEach { tab ->
             secondary.addView(label(tab, 10f, if (currentTab == tab) lavender else muted, true).apply {
                 gravity = Gravity.CENTER
                 setPadding(dp(14), dp(7), dp(14), dp(7))
@@ -112,7 +114,7 @@ class MainActivity : Activity() {
         when (tab) {
             "READ" -> showRead()
             "FAVORITES" -> showFavorites()
-            "chemandu.exe" -> showJournal()
+            "the_wired.exe" -> showJournal()
             "TERMINAL" -> showTerminal()
             else -> showSettings()
         }
@@ -290,7 +292,7 @@ class MainActivity : Activity() {
         val title = EditText(this).apply { setText(entry.title); hint = "TITLE"; setTextColor(lavender); setHintTextColor(muted) }
         val body = EditText(this).apply { setText(entry.body); minLines = 6; gravity = Gravity.TOP; setTextColor(lavender); setHintTextColor(muted) }
         box.addView(title); box.addView(body)
-        AlertDialog.Builder(this).setTitle("chemandu.exe // edit entry").setView(box)
+        AlertDialog.Builder(this).setTitle("the_wired.exe // edit entry").setView(box)
             .setNegativeButton("CANCEL", null)
             .setPositiveButton("SAVE") { _, _ ->
                 if (!body.text.isNullOrBlank()) {
@@ -306,7 +308,7 @@ class MainActivity : Activity() {
         val body = EditText(this).apply { hint = "Write what you want to remember..."; minLines = 6; gravity = Gravity.TOP; setTextColor(lavender); setHintTextColor(muted) }
         val includeLocation = CheckBox(this).apply { text = "Attach current location (optional)"; setTextColor(green) }
         box.addView(title); box.addView(body); box.addView(includeLocation)
-        AlertDialog.Builder(this).setTitle("chemandu.exe // new entry").setView(box)
+        AlertDialog.Builder(this).setTitle("the_wired.exe // new entry").setView(box)
             .setNegativeButton("CANCEL", null)
             .setPositiveButton("SAVE", null).create().also { dialog ->
                 dialog.setOnShowListener {
