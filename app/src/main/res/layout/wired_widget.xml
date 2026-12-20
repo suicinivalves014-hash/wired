@@ -28,7 +28,7 @@
             android:layout_weight="1"
             android:adjustViewBounds="true"
             android:scaleType="fitEnd"
-            android:contentDescription="ONLINE" />
+            android:contentDescription="EN LÍNEA" />
     </LinearLayout>
 
     <TextView
@@ -63,7 +63,7 @@
         android:layout_marginTop="7dp"
         android:adjustViewBounds="true"
         android:scaleType="fitStart"
-        android:contentDescription="Intervalo de atualização" />
+        android:contentDescription="Frecuencia del pasaje" />
 
     <ImageView
         android:id="@+id/widget_weather"
@@ -72,7 +72,7 @@
         android:layout_marginTop="4dp"
         android:adjustViewBounds="true"
         android:scaleType="fitStart"
-        android:contentDescription="Temperatura local" />
+        android:contentDescription="Temperatura de tu ubicación" />
 
     <ImageView
         android:id="@+id/widget_verse"
@@ -82,7 +82,7 @@
         android:layout_marginTop="4dp"
         android:adjustViewBounds="true"
         android:scaleType="fitStart"
-        android:contentDescription="Texto bíblico" />
+        android:contentDescription="Texto de la Biblia" />
 
     <ImageView
         android:id="@+id/widget_reference"
@@ -91,5 +91,5 @@
         android:layout_marginTop="4dp"
         android:adjustViewBounds="true"
         android:scaleType="fitStart"
-        android:contentDescription="Referência bíblica" />
+        android:contentDescription="Referencia bíblica" />
 </LinearLayout>
