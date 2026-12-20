@@ -98,7 +98,7 @@ class MainActivity : FragmentActivity() {
         header.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(label("WIRED", 23f, lavender, true).apply { gravity = Gravity.START; letterSpacing = 0.18f })
-            addView(label("THE WIRED IS ALMOST REAL.", 8f, green, true).apply { gravity = Gravity.START; letterSpacing = 0.10f })
+            addView(label("LA RED ESTÁ A PUNTO DE VOLVERSE REAL.", 8f, green, true).apply { gravity = Gravity.START; letterSpacing = 0.10f })
         }, LinearLayout.LayoutParams(0, dp(52), 1f))
         header.addView(label("≋", 21f, violet, true).apply {
             contentDescription = "Configuración"
@@ -423,7 +423,7 @@ class MainActivity : FragmentActivity() {
     private fun showJournal() {
         content.addView(label("C:\\WIRED\\CHEMANDU> chemandu.exe", 11f, green, true).apply { gravity = Gravity.START; letterSpacing = 0.08f })
         content.addView(label("THE MEMORY FRAGMENT", 20f, lavender, true).apply { gravity = Gravity.START; setPadding(0, dp(12), 0, dp(3)); letterSpacing = 0.04f })
-        content.addView(label("UM ARQUIVO ÍNTIMO // ENCRIPTADO // OFFLINE", 9f, muted).apply { gravity = Gravity.START; letterSpacing = 0.06f })
+        content.addView(label("UN ARCHIVO ÍNTIMO // CIFRADO // SIN CONEXIÓN", 9f, muted).apply { gravity = Gravity.START; letterSpacing = 0.06f })
         val entries = journal.entries()
         content.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -439,7 +439,7 @@ class MainActivity : FragmentActivity() {
         content.addView(label("────────────────────────────────", 10f, violet).apply { gravity = Gravity.START; setPadding(0, dp(13), 0, dp(5)) })
         if (entries.isEmpty()) {
             content.addView(label("NO MEMORY FOUND.", 12f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(22), 0, dp(4)) })
-            content.addView(label("O espaço está vazio. Talvez seja hora de guardar alguma coisa.", 11f, muted).apply { gravity = Gravity.START })
+            content.addView(label("El espacio está vacío. Quizás sea hora de guardar algo.", 11f, muted).apply { gravity = Gravity.START })
         }
         entries.forEachIndexed { index, entry ->
             val time = Instant.ofEpochMilli(entry.createdAt).atZone(ZoneId.of(entry.zone))
@@ -465,7 +465,7 @@ class MainActivity : FragmentActivity() {
                 AlertDialog.Builder(this)
                     .setTitle("CHEMANDU // MEMORY PROTOCOL")
                     .setMessage("Hay recuerdos que escribimos para no perderlos. ¿De verdad querés dejar ir este?")
-                    .setNegativeButton("CANCELAR", null)
+                    .setNegativeButton("CANCELARAR", null)
                     .setPositiveButton("BORRAR") { _, _ -> journal.delete(entry.id); showJournal() }
                     .show()
             }.apply { setTextColor(violet) }, LinearLayout.LayoutParams(0, dp(36), 1f))
@@ -564,9 +564,9 @@ class MainActivity : FragmentActivity() {
 
     private fun editJournalEntry(entry: JournalEntry) {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
-        val title = terminalInput("Título do fragmento", entry.title)
-        val body = terminalInput("Descrição", entry.body, true)
-        val music = terminalInput("O que você esteve ouvindo?", entry.music)
+        val title = terminalInput("Título del fragmento", entry.title)
+        val body = terminalInput("Descripción", entry.body, true)
+        val music = terminalInput("¿Qué estuviste escuchando?", entry.music)
         val photos = entry.photos.toMutableList()
         activePhotoSelection = photos
         activePhotoOriginals = entry.photos.toSet()
@@ -575,19 +575,19 @@ class MainActivity : FragmentActivity() {
             box.addView(label(entry.prompt, 16f, lavender, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(12)) })
         }
         box.addView(title); box.addView(body)
-        box.addView(label("MUSIC.LOG // O QUE VOCÊ OUVIU HOJE", 10f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(14), 0, dp(5)) })
+        box.addView(label("MUSIC.LOG // QUÉ ESTUVISTE ESCUCHANDO HOY", 10f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(14), 0, dp(5)) })
         box.addView(music)
-        box.addView(actionButton("＋ ADICIONAR FOTOGRAFIAS") { openPhotoPicker() })
+        box.addView(actionButton("＋ AGREGAR FOTOS") { openPhotoPicker() })
         val photoPreview = photoStrip(photos, true)
         activePhotoStrip = photoPreview
         box.addView(photoPreview)
         val feelings = addFeelingPicker(box, entry.feelings)
         var editSaved = false
-        val dialog = AlertDialog.Builder(this).setTitle("CHEMANDU // REWRITE FRAGMENT").setView(ScrollView(this).apply { addView(box) })
-            .setNegativeButton("CANCEL", null)
+        val dialog = AlertDialog.Builder(this).setTitle("CHEMANDU // REESCRIBIR FRAGMENTO").setView(ScrollView(this).apply { addView(box) })
+            .setNegativeButton("CANCELAR", null)
             .setPositiveButton("GUARDAR") { _, _ ->
                 if (body.text.isNullOrBlank()) {
-                    body.error = "Escreva alguma coisa."
+                    body.error = "Escribí algo."
                 } else {
                     try {
                         journal.save(
@@ -600,7 +600,7 @@ class MainActivity : FragmentActivity() {
                         activePhotoOriginals = emptySet()
                         showJournal()
                     } catch (e: Exception) {
-                        Toast.makeText(this, "Não foi possível guardar: ${e.message}", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, "No se pudo guardar: ${e.message}", Toast.LENGTH_LONG).show()
                     }
                 }
             }.create()
@@ -646,9 +646,9 @@ class MainActivity : FragmentActivity() {
 
     private fun newJournalEntry(prompt: String? = null) {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
-        val title = terminalInput("Título do fragmento")
-        val body = terminalInput("Descrição", multiline = true)
-        val music = terminalInput("O que você esteve ouvindo?");
+        val title = terminalInput("Título del fragmento")
+        val body = terminalInput("Descripción", multiline = true)
+        val music = terminalInput("¿Qué estuviste escuchando?");
         val photos = mutableListOf<String>()
         activePhotoSelection = photos
         activePhotoOriginals = emptySet()
@@ -656,11 +656,11 @@ class MainActivity : FragmentActivity() {
             box.addView(label("DAILY FRAGMENT // CHEMANDU", 9f, green, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(8)) })
             box.addView(label(prompt, 16f, lavender, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(12)) })
         }
-        val includeLocation = CheckBox(this).apply { text = "Adjuntar ubicación actual (opcional)"; setTextColor(green) }
+        val includeLocation = CheckBox(this).apply { text = "Adjuntar la ubicación actual (opcional)"; setTextColor(green) }
         box.addView(title); box.addView(body)
-        box.addView(label("MUSIC.LOG // O QUE VOCÊ OUVIU HOJE", 10f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(14), 0, dp(5)) })
+        box.addView(label("MUSIC.LOG // QUÉ ESTUVISTE ESCUCHANDO HOY", 10f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(14), 0, dp(5)) })
         box.addView(music)
-        box.addView(actionButton("＋ ADICIONAR FOTOGRAFIAS") { openPhotoPicker() })
+        box.addView(actionButton("＋ AGREGAR FOTOS") { openPhotoPicker() })
         val photoPreview = photoStrip(photos, true)
         activePhotoStrip = photoPreview
         box.addView(photoPreview)
@@ -668,14 +668,14 @@ class MainActivity : FragmentActivity() {
         box.addView(includeLocation)
         var handingOffForSave = false
         AlertDialog.Builder(this).setTitle("chemandu.exe // nueva entrada").setView(ScrollView(this).apply { addView(box) })
-            .setNegativeButton("CANCEL", null)
+            .setNegativeButton("CANCELAR", null)
             .setPositiveButton("GUARDAR", null).create().also { dialog ->
                 dialog.setOnShowListener {
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                        if (title.text.isNullOrBlank()) { title.error = "Dê um título para este fragmento."; return@setOnClickListener }
-                        if (body.text.isNullOrBlank()) { body.error = "Escreva uma descrição."; return@setOnClickListener }
-                        if (music.text.isNullOrBlank()) { music.error = "Informe o que você estava ouvindo (ou escreva: Nada hoy)."; return@setOnClickListener }
-                        if (feelings.isEmpty()) { Toast.makeText(this, "Escolha ao menos um mood.", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
+                        if (title.text.isNullOrBlank()) { title.error = "Poné un título para este fragmento."; return@setOnClickListener }
+                        if (body.text.isNullOrBlank()) { body.error = "Escribí una descripción."; return@setOnClickListener }
+                        if (music.text.isNullOrBlank()) { music.error = "Contá qué estuviste escuchando (o escribí: Nada hoy)."; return@setOnClickListener }
+                        if (feelings.isEmpty()) { Toast.makeText(this, "Elegí al menos un estado de ánimo.", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
                         pendingJournal = title.text.toString() to body.text.toString()
                         pendingPrompt = prompt
                         pendingMusic = music.text.toString().trim()
@@ -726,10 +726,10 @@ class MainActivity : FragmentActivity() {
             val target = activePhotoSelection
             if (target != null) { target.addAll(stored); activePhotoStrip?.let { strip -> strip.removeAllViews(); strip.addView(photoStrip(target, true)) } }
             else pendingPhotos = (pendingPhotos + stored).distinct()
-            Toast.makeText(this, "${stored.size} FOTO(S) ADICIONADA(S)", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "${stored.size} FOTO(S) AGREGADA(S)", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             journal.discardPhotos(stored)
-            Toast.makeText(this, "Não foi possível adicionar a foto: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "No se pudo agregar la foto: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -802,7 +802,7 @@ class MainActivity : FragmentActivity() {
             activeJournalDialog = null
             pendingLocation = false
             showJournal()
-            Toast.makeText(this, "ENTRADA ENCRIPTADA Y GUARDADA", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "ENTRADA CIFRADA Y GUARDADA", Toast.LENGTH_SHORT).show()
             return true
         } catch (e: Exception) {
             Toast.makeText(this, "No se pudo guardar la entrada: ${e.message}", Toast.LENGTH_LONG).show()
@@ -822,7 +822,7 @@ class MainActivity : FragmentActivity() {
             } else if (pendingJournal != null) saveJournal(null)
         } else if (requestCode == CHEMANDU_NOTIFICATION_REQUEST) {
             if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) ChemanduNotificationScheduler.schedule(applicationContext)
-            else Toast.makeText(this, "NOTIFICAÇÕES DO CHEMANDU DESATIVADAS PELO SISTEMA", Toast.LENGTH_SHORT).show()
+            else Toast.makeText(this, "NOTIFICACIONES DE CHEMANDU DESACTIVADAS POR EL SISTEMA", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -894,10 +894,10 @@ class MainActivity : FragmentActivity() {
                 ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), LOCATION_REQUEST)
             }
         })
-        content.addView(label("Usamos la ubicación del dispositivo cuando está disponible. El clima viene de Open-Meteo. No hay seguimiento continuo.", 10f, muted).apply {
+        content.addView(label("Usamos la ubicación del dispositivo cuando está disponible. El clima viene de Open-Meteo. No hacemos seguimiento continuo.", 10f, muted).apply {
             gravity = Gravity.START; setPadding(0, dp(5), 0, dp(8))
         })
-        content.addView(label("FRECUENCIA DEL PASAJE", 12f, lavender, true).apply { setPadding(0, dp(16), 0, dp(8)) })
+        content.addView(label("FRECUENCIA DEL VERSÍCULO", 12f, lavender, true).apply { setPadding(0, dp(16), 0, dp(8)) })
         val selected = prefs.getLong("refresh_minutes", 30L)
         val options = listOf(15L to "15 MIN", 30L to "30 MIN", 60L to "1 HORA", 1440L to "CADA DÍA")
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
@@ -926,7 +926,7 @@ class MainActivity : FragmentActivity() {
         content.addView(label("CHEMANDU // DAILY FRAGMENT", 12f, green, true).apply { setPadding(0, dp(24), 0, dp(8)) })
         val enabled = prefs.getBoolean("chemandu_daily_enabled", true)
         val dailyToggle = CheckBox(this).apply {
-            text = "UMA PERGUNTA POR DIA"
+            text = "UNA PREGUNTA POR DÍA"
             setTextColor(lavender)
             isChecked = enabled
             buttonTintList = android.content.res.ColorStateList.valueOf(green)
@@ -942,7 +942,7 @@ class MainActivity : FragmentActivity() {
         }
         content.addView(dailyToggle)
         val dailyTime = prefs.getString("chemandu_daily_time", "23:00") ?: "23:00"
-        content.addView(actionButton("HORÁRIO DA NOTIFICAÇÃO // $dailyTime") {
+        content.addView(actionButton("HORARIO DE LA NOTIFICACIÓN // $dailyTime") {
             val parts = dailyTime.split(":")
             TimePickerDialog(this, { _, hour, minute ->
                 val value = String.format(java.util.Locale.ROOT, "%02d:%02d", hour, minute)
@@ -951,7 +951,7 @@ class MainActivity : FragmentActivity() {
                 showTab("SETTINGS")
             }, parts[0].toIntOrNull() ?: 23, parts[1].toIntOrNull() ?: 0, true).show()
         })
-        content.addView(label("Uma pergunta curta por dia. Toque na notificação para responder diretamente no Chemandu. Horário local do aparelho.", 9f, muted).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, dp(8)) })
+        content.addView(label("Una pregunta breve por día. Tocá la notificación para responder directamente en Chemandu. Se usa el horario local del dispositivo.", 9f, muted).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, dp(8)) })
         content.addView(label("OPACIDAD DEL PANEL", 12f, violet, true).apply { setPadding(0, dp(24), 0, dp(8)) })
         val value = label("${prefs.getInt("panel_opacity", 50)}%", 14f, lavender, true)
         content.addView(value)
@@ -965,7 +965,7 @@ class MainActivity : FragmentActivity() {
                 override fun onStopTrackingTouch(seekBar: SeekBar?) { WiredWidgetUpdater.updateAll(applicationContext) }
             })
         })
-        content.addView(label("IMPORTANTE: tus entradas quedan en el dispositivo. La exportación, las copias de seguridad y el bloqueo de la app todavía están pendientes.", 9f, muted).apply {
+        content.addView(label("IMPORTANTE: tus entradas quedan en este dispositivo. La exportación y las copias de seguridad todavía están pendientes. Chemandu ya cuenta con el bloqueo de Android.", 9f, muted).apply {
             setPadding(0, dp(20), 0, 0)
         })
     }
