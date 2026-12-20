@@ -66,6 +66,9 @@ class MainActivity : Activity() {
         renderShell()
         showTab("READ")
         handleChemanduPromptIntent(intent)
+        if (Build.VERSION.SDK_INT >= 33 && prefs.getBoolean("chemandu_daily_enabled", true) && ContextCompat.checkSelfPermission(this, POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            content.post { ActivityCompat.requestPermissions(this, arrayOf(POST_NOTIFICATIONS), CHEMANDU_NOTIFICATION_REQUEST) }
+        }
         WiredWidgetUpdater.updateAll(applicationContext)
     }
 
@@ -419,6 +422,7 @@ class MainActivity : Activity() {
                 background = terminalPanel(Color.rgb(13, 13, 24), if (index == 0) violet else Color.rgb(65, 48, 91))
             }
             card.addView(label("FRAGMENT_" + (entries.size - index).toString().padStart(3, '0') + "  //  " + time, 8f, muted, true).apply { gravity = Gravity.START; letterSpacing = 0.04f })
+            if (!entry.prompt.isNullOrBlank()) card.addView(label("DAILY QUESTION // " + entry.prompt, 10f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(6)) })
             if (entry.title.isNotBlank()) card.addView(label(entry.title.uppercase(), 12f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(6)) })
             card.addView(TextView(this).apply {
                 text = entry.body; textSize = 14f; setTextColor(lavender); typeface = Typeface.create(plex, Typeface.NORMAL)
@@ -528,13 +532,17 @@ class MainActivity : Activity() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
         val title = terminalInput("TÍTULO (OPCIONAL)", entry.title)
         val body = terminalInput("Escreva o que você quer guardar...", entry.body, true)
+        if (!entry.prompt.isNullOrBlank()) {
+            box.addView(label("DAILY FRAGMENT // CHEMANDU", 9f, green, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(8)) })
+            box.addView(label(entry.prompt, 16f, lavender, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(12)) })
+        }
         box.addView(title); box.addView(body)
         val feelings = addFeelingPicker(box, entry.feelings)
         val dialog = AlertDialog.Builder(this).setTitle("CHEMANDU // REWRITE FRAGMENT").setView(ScrollView(this).apply { addView(box) })
             .setNegativeButton("CANCEL", null)
             .setPositiveButton("GUARDAR") { _, _ ->
                 if (!body.text.isNullOrBlank()) {
-                    journal.save(title.text.toString(), body.text.toString(), entry.location, entry.id, feelings)
+                    journal.save(title.text.toString(), body.text.toString(), entry.location, entry.id, feelings, entry.prompt)
                     showJournal()
                 }
             }.create()
@@ -645,6 +653,9 @@ class MainActivity : Activity() {
                     Toast.makeText(this, "UBICACIÓN DEL DISPOSITIVO ACTIVADA", Toast.LENGTH_SHORT).show()
                 }
             } else if (pendingJournal != null) saveJournal(null)
+        } else if (requestCode == CHEMANDU_NOTIFICATION_REQUEST) {
+            if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) ChemanduNotificationScheduler.schedule(applicationContext)
+            else Toast.makeText(this, "NOTIFICAÇÕES DO CHEMANDU DESATIVADAS PELO SISTEMA", Toast.LENGTH_SHORT).show()
         }
     }
 
