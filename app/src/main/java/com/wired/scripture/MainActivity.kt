@@ -60,6 +60,7 @@ class MainActivity : Activity() {
     private var pendingPhotos: List<String> = emptyList()
     private var activePhotoSelection: MutableList<String>? = null
     private var activePhotoStrip: LinearLayout? = null
+    private var activePhotoOriginals: Set<String> = emptySet()
     private val photoPickerRequest = 4201
     private var pendingFeelings: Map<String, String> = emptyMap()
     private val selectedFavoriteVerses = linkedMapOf<String, String>()
@@ -544,6 +545,7 @@ class MainActivity : Activity() {
         val music = terminalInput("¿Qué estuviste escuchando?", entry.music)
         val photos = entry.photos.toMutableList()
         activePhotoSelection = photos
+        activePhotoOriginals = entry.photos.toSet()
         if (!entry.prompt.isNullOrBlank()) {
             box.addView(label("DAILY FRAGMENT // CHEMANDU", 9f, green, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(8)) })
             box.addView(label(entry.prompt, 16f, lavender, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(12)) })
@@ -556,6 +558,7 @@ class MainActivity : Activity() {
         activePhotoStrip = photoPreview
         box.addView(photoPreview)
         val feelings = addFeelingPicker(box, entry.feelings)
+        var editSaved = false
         val dialog = AlertDialog.Builder(this).setTitle("CHEMANDU // REWRITE FRAGMENT").setView(ScrollView(this).apply { addView(box) })
             .setNegativeButton("CANCEL", null)
             .setPositiveButton("GUARDAR") { _, _ ->
@@ -567,14 +570,22 @@ class MainActivity : Activity() {
                             title.text.toString(), body.text.toString(), entry.location, entry.id,
                             feelings, entry.prompt, music.text.toString(), photos.toList()
                         )
+                        editSaved = true
                         activePhotoSelection = null
                         activePhotoStrip = null
+                        activePhotoOriginals = emptySet()
                         showJournal()
                     } catch (e: Exception) {
                         Toast.makeText(this, "Não foi possível guardar: ${e.message}", Toast.LENGTH_LONG).show()
                     }
                 }
             }.create()
+        dialog.setOnDismissListener {
+            if (!editSaved) journal.discardPhotos(photos.filterNot { it in activePhotoOriginals })
+            activePhotoSelection = null
+            activePhotoStrip = null
+            activePhotoOriginals = emptySet()
+        }
         dialog.show()
         styleJournalDialog(dialog)
     }
@@ -608,6 +619,7 @@ class MainActivity : Activity() {
         val music = terminalInput("¿Qué estuviste escuchando? (obrigatório)", "");
         val photos = mutableListOf<String>()
         activePhotoSelection = photos
+        activePhotoOriginals = emptySet()
         if (!prompt.isNullOrBlank()) {
             box.addView(label("DAILY FRAGMENT // CHEMANDU", 9f, green, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(8)) })
             box.addView(label(prompt, 16f, lavender, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(12)) })
@@ -622,6 +634,7 @@ class MainActivity : Activity() {
         box.addView(photoPreview)
         val feelings = addFeelingPicker(box, emptyMap())
         box.addView(includeLocation)
+        var handingOffForSave = false
         AlertDialog.Builder(this).setTitle("chemandu.exe // nueva entrada").setView(ScrollView(this).apply { addView(box) })
             .setNegativeButton("CANCEL", null)
             .setPositiveButton("GUARDAR", null).create().also { dialog ->
@@ -635,6 +648,7 @@ class MainActivity : Activity() {
                         pendingPhotos = photos.toList()
                         pendingFeelings = feelings.toMap()
                         pendingLocation = includeLocation.isChecked
+                        handingOffForSave = true
                         if (pendingLocation && !hasLocationPermission()) {
                             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), LOCATION_REQUEST)
                         } else if (pendingLocation) {
@@ -643,6 +657,12 @@ class MainActivity : Activity() {
                             saveJournal(null); dialog.dismiss()
                         }
                     }
+                }
+                dialog.setOnDismissListener {
+                    if (!handingOffForSave) journal.discardPhotos(photos)
+                    activePhotoSelection = null
+                    activePhotoStrip = null
+                    activePhotoOriginals = emptySet()
                 }
                 dialog.show()
                 styleJournalDialog(dialog)
@@ -664,13 +684,15 @@ class MainActivity : Activity() {
         val selected = mutableListOf<Uri>()
         data.clipData?.let { clip -> for (i in 0 until clip.itemCount) selected.add(clip.getItemAt(i).uri) }
         data.data?.let { if (selected.isEmpty()) selected.add(it) }
+        val stored = mutableListOf<String>()
         try {
-            val stored = selected.mapNotNull { uri -> contentResolver.openInputStream(uri)?.use { journal.storePhoto(it) } }
+            selected.forEach { uri -> contentResolver.openInputStream(uri)?.use { stored.add(journal.storePhoto(it)) } }
             val target = activePhotoSelection
             if (target != null) { target.addAll(stored); activePhotoStrip?.let { strip -> strip.removeAllViews(); strip.addView(photoStrip(target, true)) } }
             else pendingPhotos = (pendingPhotos + stored).distinct()
             Toast.makeText(this, "${stored.size} FOTO(S) ADICIONADA(S)", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
+            journal.discardPhotos(stored)
             Toast.makeText(this, "Não foi possível adicionar a foto: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
@@ -739,6 +761,7 @@ class MainActivity : Activity() {
             pendingPhotos = emptyList()
             activePhotoSelection = null
             activePhotoStrip = null
+            activePhotoOriginals = emptySet()
             pendingLocation = false
             showJournal()
             Toast.makeText(this, "ENTRADA ENCRIPTADA Y GUARDADA", Toast.LENGTH_SHORT).show()
