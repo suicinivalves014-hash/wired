@@ -273,11 +273,10 @@ class MainActivity : Activity() {
         val reference = source?.getStringExtra("wired_widget_reference") ?: return
         val split = reference.lastIndexOf(' ')
         if (split <= 0) return
-        val bookName = reference.substring(0, split)
+        val bookName = source.getStringExtra("wired_widget_book")?.takeIf { it.isNotBlank() }
+            ?: reference.substring(0, split)
         val parts = reference.substring(split + 1).split(':')
         if (parts.size < 2) return
-        fun norm(value: String): String = Normalizer.normalize(value, Normalizer.Form.NFD)
-            .replace(Regex("\\p{M}+"), "").lowercase().replace(Regex("[^a-z0-9]"), "")
         val bookId = bible.resolveBookId(bookName) ?: return
         val book = bible.books().firstOrNull { it.id == bookId } ?: return
         selectedBook = book.id
