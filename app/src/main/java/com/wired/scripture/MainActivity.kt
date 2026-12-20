@@ -41,6 +41,20 @@ class MainActivity : Activity() {
     private val journal by lazy { JournalStore(this) }
     private var selectedBook = 1
     private var selectedChapter = 1
+    private val highlightPrefs by lazy { getSharedPreferences("wired_highlights", MODE_PRIVATE) }
+    private fun highlightKey(bookId: Int, chapter: Int, verse: Int) = "$bookId:$chapter:$verse"
+    private fun isHighlighted(bookId: Int, chapter: Int, verse: Int) = highlightPrefs.getStringSet("items", emptySet())?.contains(highlightKey(bookId, chapter, verse)) == true
+    private fun toggleHighlight(bookId: Int, chapter: Int, verse: Int) {
+        val items = highlightPrefs.getStringSet("items", emptySet())?.toMutableSet() ?: mutableSetOf()
+        val key = highlightKey(bookId, chapter, verse)
+        if (!items.add(key)) items.remove(key)
+        highlightPrefs.edit().putStringSet("items", items).apply()
+        showTab("READ")
+    }
+    private fun isFavorite(reference: String): Boolean {
+        val db = WiredDatabase(this)
+        return db.readableDatabase.rawQuery("SELECT 1 FROM favorites WHERE verse_reference=?", arrayOf(reference)).use { it.moveToFirst() }
+    }
     private var pendingJournal: Pair<String, String>? = null
     private var pendingLocation = false
 
@@ -55,20 +69,20 @@ class MainActivity : Activity() {
     private fun renderShell() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(22), dp(16), dp(16))
+            setPadding(dp(18), dp(18), dp(18), dp(12))
             setBackgroundColor(terminalBackground)
         }
-        root.addView(label("WIRED_ // LAYER 01", 19f, lavender, true))
-        root.addView(label("PERSONAL TERMINAL • OFFLINE ARCHIVE", 9f, muted).apply {
+        root.addView(label("WIRED_ // LAYER 01", 22f, lavender, true))
+        root.addView(label("PERSONAL TERMINAL • OFFLINE ARCHIVE", 11f, muted).apply {
             setPadding(0, dp(5), 0, dp(16))
         })
         val tabs = listOf("READ", "FAVORITES", "chemandu.exe", "TERMINAL", "SETTINGS")
         val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         tabs.forEach { tab ->
-            nav.addView(label(tab, 8f, violet, true).apply {
+            nav.addView(label(tab, 10f, violet, true).apply {
                 setPadding(dp(4), dp(10), dp(4), dp(10))
                 setOnClickListener { showTab(tab) }
-            }, LinearLayout.LayoutParams(0, dp(42), 1f))
+            }, LinearLayout.LayoutParams(0, dp(58), 1f))
         }
         root.addView(nav)
         val line = View(this).apply { setBackgroundColor(Color.rgb(65, 48, 91)) }
@@ -95,71 +109,113 @@ class MainActivity : Activity() {
     }
 
     private fun showRead() {
-        content.addView(label("READ // OFFLINE SCRIPTURE", 13f, violet, true))
+        content.addView(label("READ // OFFLINE SCRIPTURE", 16f, violet, true))
         val books = bible.books()
         if (books.isEmpty()) {
-            content.addView(label("BIBLE DATABASE NOT READY", 12f, lavender))
+            content.addView(label("BIBLE DATABASE NOT READY", 14f, lavender))
             return
         }
-        val current = books.firstOrNull { it.id == selectedBook } ?: books.first()
-        content.addView(label("BOOK: ${current.name.uppercase()}", 15f, lavender, true).apply {
-            setPadding(0, dp(18), 0, dp(8))
+        val selectedIndex = books.indexOfFirst { it.id == selectedBook }.let { if (it >= 0) it else 0 }
+        val current = books[selectedIndex]
+        selectedBook = current.id
+        selectedChapter = selectedChapter.coerceIn(1, current.chapterCount)
+        content.addView(label("BOOK: ${current.name.uppercase()}", 20f, lavender, true).apply {
+            setPadding(0, dp(18), 0, dp(10))
         })
         val bookPicker = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, books.map { it.name })
-            setSelection((selectedBook - 1).coerceIn(0, books.lastIndex))
+            setSelection(selectedIndex, false)
             onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
                 override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
                 override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
-                    selectedBook = books[position].id
-                    selectedChapter = 1
-                    if (selectedBook != books[position].id && currentTab == "READ") showRead()
+                    val newBookId = books[position].id
+                    if (newBookId != selectedBook) {
+                        selectedBook = newBookId
+                        selectedChapter = 1
+                        showTab("READ")
+                    }
                 }
             }
         }
-        content.addView(bookPicker)
-        content.addView(label("CHAPTER ${selectedChapter} / ${current.chapterCount}", 11f, violet, true).apply {
-            setPadding(0, dp(12), 0, dp(6))
-        })
-        val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        content.addView(bookPicker, LinearLayout.LayoutParams(-1, dp(58)))
+        val chapterRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; orientation = LinearLayout.HORIZONTAL }
+        chapterRow.addView(label("CHAPTER $selectedChapter / ${current.chapterCount}", 14f, violet, true), LinearLayout.LayoutParams(0, dp(48), 1f))
+        val chapterPicker = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, (1..current.chapterCount).map { "CHAPTER $it" })
+            setSelection(selectedChapter - 1, false)
+            onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+                override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                    val nextChapter = position + 1
+                    if (nextChapter != selectedChapter) { selectedChapter = nextChapter; showTab("READ") }
+                }
+            }
+        }
+        chapterRow.addView(chapterPicker, LinearLayout.LayoutParams(0, dp(52), 1f))
+        content.addView(chapterRow)
+        val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; }
         controls.addView(actionButton("‹ PREVIOUS") {
-            if (selectedChapter > 1) selectedChapter-- else {
-                val idx = books.indexOfFirst { it.id == selectedBook }
-                if (idx > 0) { selectedBook = books[idx - 1].id; selectedChapter = books[idx - 1].chapterCount }
+            if (selectedChapter > 1) selectedChapter-- else if (selectedIndex > 0) {
+                selectedBook = books[selectedIndex - 1].id; selectedChapter = books[selectedIndex - 1].chapterCount
             }
-            showRead()
-        }, LinearLayout.LayoutParams(0, dp(42), 1f))
+            showTab("READ")
+        }, LinearLayout.LayoutParams(0, dp(50), 1f))
         controls.addView(actionButton("NEXT ›") {
-            if (selectedChapter < current.chapterCount) selectedChapter++ else {
-                val idx = books.indexOfFirst { it.id == selectedBook }
-                if (idx < books.lastIndex) { selectedBook = books[idx + 1].id; selectedChapter = 1 }
+            if (selectedChapter < current.chapterCount) selectedChapter++ else if (selectedIndex < books.lastIndex) {
+                selectedBook = books[selectedIndex + 1].id; selectedChapter = 1
             }
-            showRead()
-        }, LinearLayout.LayoutParams(0, dp(42), 1f))
+            showTab("READ")
+        }, LinearLayout.LayoutParams(0, dp(50), 1f))
         content.addView(controls)
         val search = EditText(this).apply {
             hint = "SEARCH THE BIBLE..."
-            setHintTextColor(muted); setTextColor(lavender); textSize = 12f
-            typeface = plex; setSingleLine(true)
+            setHintTextColor(muted); setTextColor(lavender); textSize = 14f
+            typeface = plex; setSingleLine(true); setPadding(dp(8), dp(8), dp(8), dp(8))
         }
         val results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        content.addView(search, LinearLayout.LayoutParams(-1, dp(48)))
+        content.addView(search, LinearLayout.LayoutParams(-1, dp(58)))
         content.addView(actionButton("SEARCH") {
             results.removeAllViews()
-            bible.search(search.text.toString()).forEach { results.addView(label(it, 10f, lavender).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, dp(5)) }) }
+            bible.search(search.text.toString()).forEach { result ->
+                results.addView(label(result, 14f, lavender).apply { gravity = Gravity.START; setPadding(dp(8), dp(10), dp(8), dp(10)) })
+            }
         })
         content.addView(results)
+        content.addView(label("TAP A VERSE TO HIGHLIGHT • TAP ★ TO SAVE", 10f, muted).apply {
+            gravity = Gravity.START; setPadding(0, dp(14), 0, dp(6))
+        })
         bible.verses(selectedBook, selectedChapter).forEach { verse ->
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
-            row.addView(label("${verse.number}.", 10f, violet, true), LinearLayout.LayoutParams(dp(34), -2))
-            row.addView(label(verse.text, 12f, lavender).apply { gravity = Gravity.START }, LinearLayout.LayoutParams(0, -2, 1f))
-            row.addView(label("☆", 17f, green).apply {
-                setPadding(dp(8), 0, 0, 0)
-                setOnClickListener { addFavorite("${current.name} $selectedChapter:${verse.number}") }
+            val reference = "${current.name} $selectedChapter:${verse.number}"
+            val highlighted = isHighlighted(selectedBook, selectedChapter, verse.number)
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP
+                setPadding(dp(6), dp(12), dp(6), dp(12))
+                if (highlighted) setBackgroundColor(green)
+                setOnClickListener { toggleHighlight(selectedBook, selectedChapter, verse.number) }
+            }
+            row.addView(label("${verse.number}.", 14f, if (highlighted) terminalBackground else violet, true), LinearLayout.LayoutParams(dp(38), -2))
+            row.addView(label(verse.text, 16f, if (highlighted) Color.rgb(38, 20, 54) else lavender).apply {
+                gravity = Gravity.START; setLineSpacing(dp(3).toFloat(), 1.05f); includeFontPadding = true
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            val saved = isFavorite(reference)
+            row.addView(label(if (saved) "★" else "☆", 22f, green, true).apply {
+                setPadding(dp(8), 0, dp(4), 0)
+                setOnClickListener { toggleFavorite(reference); showTab("READ") }
             })
-            row.setPadding(0, dp(8), 0, dp(8))
-            content.addView(row)
+            content.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) })
         }
+    }
+
+    private fun toggleFavorite(reference: String) {
+        val db = WiredDatabase(this)
+        val exists = db.readableDatabase.rawQuery("SELECT 1 FROM favorites WHERE verse_reference=?", arrayOf(reference)).use { it.moveToFirst() }
+        if (exists) db.writableDatabase.delete("favorites", "verse_reference=?", arrayOf(reference))
+        else db.writableDatabase.execSQL(
+            "INSERT OR IGNORE INTO favorites(verse_reference,created_at) VALUES(?,?)",
+            arrayOf(reference, System.currentTimeMillis())
+        )
+        db.close()
+        Toast.makeText(this, if (exists) "REMOVED FROM FAVORITES" else "SAVED TO FAVORITES", Toast.LENGTH_SHORT).show()
     }
 
     private fun addFavorite(reference: String) {
@@ -172,14 +228,14 @@ class MainActivity : Activity() {
     }
 
     private fun showFavorites() {
-        content.addView(label("FAVORITES // SAVED REFERENCES", 13f, green, true))
+        content.addView(label("FAVORITES // SAVED REFERENCES", 16f, green, true))
         val db = WiredDatabase(this)
         db.readableDatabase.rawQuery("SELECT verse_reference,created_at FROM favorites ORDER BY created_at DESC", null).use { c ->
-            if (c.count == 0) content.addView(label("NO SAVED VERSES YET.", 11f, muted))
+            if (c.count == 0) content.addView(label("NO SAVED VERSES YET.", 14f, muted))
             while (c.moveToNext()) {
                 val ref = c.getString(0)
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-                row.addView(label("> $ref", 11f, green).apply { gravity = Gravity.START }, LinearLayout.LayoutParams(0, dp(48), 1f))
+                row.addView(label("★  $ref", 14f, green).apply { gravity = Gravity.START }, LinearLayout.LayoutParams(0, dp(48), 1f))
                 row.addView(label("[X]", 10f, muted).apply { setOnClickListener {
                     db.writableDatabase.delete("favorites", "verse_reference=?", arrayOf(ref)); showFavorites()
                 } })
@@ -189,19 +245,19 @@ class MainActivity : Activity() {
     }
 
     private fun showJournal() {
-        content.addView(label("C:\\WIRED\\CHEMANDU> chemandu.exe", 10f, green, true))
-        content.addView(label("PRIVATE MEMORY ARCHIVE", 12f, lavender, true).apply { setPadding(0, dp(12), 0, dp(4)) })
-        content.addView(label("LOCAL ENCRYPTED STORAGE // NO CLOUD SYNC", 8f, muted))
+        content.addView(label("C:\\WIRED\\CHEMANDU> chemandu.exe", 13f, green, true))
+        content.addView(label("PRIVATE MEMORY ARCHIVE", 16f, lavender, true).apply { setPadding(0, dp(12), 0, dp(4)) })
+        content.addView(label("LOCAL ENCRYPTED STORAGE // NO CLOUD SYNC", 10f, muted))
         content.addView(actionButton("+ NEW ENTRY") { newJournalEntry() })
         content.addView(View(this).apply { setBackgroundColor(Color.rgb(65, 48, 91)) }, LinearLayout.LayoutParams(-1, dp(1)))
         journal.entries().forEach { entry ->
             val time = Instant.ofEpochMilli(entry.createdAt).atZone(ZoneId.of(entry.zone))
                 .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss"))
-            content.addView(label("$time  ${entry.title}", 10f, green, true).apply {
+            content.addView(label("$time  ${entry.title}", 13f, green, true).apply {
                 gravity = Gravity.START; setPadding(0, dp(14), 0, dp(4))
             })
-            content.addView(label(entry.body, 11f, lavender).apply { gravity = Gravity.START })
-            if (!entry.location.isNullOrBlank()) content.addView(label("LOCATION: ${entry.location}", 8f, muted).apply { gravity = Gravity.START })
+            content.addView(label(entry.body, 15f, lavender).apply { gravity = Gravity.START })
+            if (!entry.location.isNullOrBlank()) content.addView(label("LOCATION: ${entry.location}", 10f, muted).apply { gravity = Gravity.START })
             val entryActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             entryActions.addView(actionButton("[ EDIT ]") { editJournalEntry(entry) }, LinearLayout.LayoutParams(0, dp(38), 1f))
             entryActions.addView(actionButton("[ DELETE ]") {
@@ -339,13 +395,13 @@ class MainActivity : Activity() {
 
     private fun label(value: String, size: Float, color: Int, bold: Boolean = false): TextView =
         TextView(this).apply {
-            text = value; textSize = size; setTextColor(color)
+            text = value; textSize = size; setTextColor(color); includeFontPadding = true; setLineSpacing(dp(2).toFloat(), 1.0f)
             typeface = Typeface.create(plex, if (bold) Typeface.BOLD else Typeface.NORMAL)
             gravity = Gravity.CENTER
         }
 
-    private fun actionButton(value: String, action: () -> Unit) = label(value, 9f, lavender, true).apply {
-        setPadding(dp(6), dp(10), dp(6), dp(10))
+    private fun actionButton(value: String, action: () -> Unit) = label(value, 12f, lavender, true).apply {
+        setPadding(dp(8), dp(12), dp(8), dp(12))
         setBackgroundColor(Color.rgb(35, 29, 49))
         setOnClickListener { action() }
     }
