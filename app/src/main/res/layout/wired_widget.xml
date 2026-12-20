@@ -67,7 +67,7 @@
             android:layout_width="150dp"
             android:layout_height="42dp"
             android:scaleType="fitEnd"
-            android:contentDescription="Temperatura, condição climática e cidade" />
+            android:contentDescription="Temperatura, estado del tiempo y localidad" />
     </LinearLayout>
 
     <ImageView
@@ -85,7 +85,7 @@
         android:layout_marginTop="3dp"
         android:adjustViewBounds="true"
         android:scaleType="fitStart"
-        android:contentDescription="Frecuencia del pasaje" />
+        android:contentDescription="Frecuencia del versículo" />
 
 
 
