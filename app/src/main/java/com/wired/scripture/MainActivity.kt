@@ -496,6 +496,7 @@ class MainActivity : Activity() {
         dialog.window?.setLayout((resources.displayMetrics.widthPixels - dp(32)), (resources.displayMetrics.heightPixels * 0.84f).toInt())
         dialog.window?.setDimAmount(0.78f)
         dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        dialog.window?.decorView?.setBackgroundColor(Color.rgb(12, 11, 22))
         dialog.findViewById<View>(android.R.id.content)?.setBackgroundColor(Color.rgb(12, 11, 22))
         dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(green)
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(violet)
