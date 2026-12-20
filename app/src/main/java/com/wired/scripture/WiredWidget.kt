@@ -112,11 +112,10 @@ object WiredWidgetUpdater {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val phosphor = Color.parseColor("#39FF14")
-        val violet = Color.parseColor("#B58AE8")
-        val dim = Color.parseColor("#554A69")
-        val cell = dp(context, 2f).toFloat()
-        val ox = dp(context, 5f).toFloat()
-        val oy = dp(context, 7f).toFloat()
+        val dim = Color.parseColor("#245A20")
+        val cell = dp(context, 2.6f).toFloat()
+        val ox = dp(context, 4f).toFloat()
+        val oy = dp(context, 4f).toFloat()
         val pixel = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = phosphor; style = Paint.Style.FILL }
         val faint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = dim; style = Paint.Style.FILL }
         fun px(x: Int, y: Int, paint: Paint = pixel, sx: Int = 1, sy: Int = 1) {
@@ -164,13 +163,13 @@ object WiredWidgetUpdater {
 
         val typeface = context.resources.getFont(R.font.ibm_plex_mono)
         val tempPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = violet
-            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12f, context.resources.displayMetrics)
+            color = phosphor
+            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 10f, context.resources.displayMetrics)
             this.typeface = Typeface.create(typeface, Typeface.BOLD)
         }
         val metaPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor(COLOR_MUTED)
-            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 6.5f, context.resources.displayMetrics)
+            color = phosphor
+            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 5.5f, context.resources.displayMetrics)
             this.typeface = typeface
         }
         val state = when (code) {
@@ -183,10 +182,10 @@ object WiredWidgetUpdater {
             in 95..99 -> "STORM // 06"
             else -> "WX // NO SIGNAL"
         }
-        canvas.drawText(String.format(java.util.Locale("pt", "BR"), "%.1f°C", temp), dp(context, 36f).toFloat(), dp(context, 18f).toFloat(), tempPaint)
-        canvas.drawText(state, dp(context, 36f).toFloat(), dp(context, 29f).toFloat(), metaPaint)
+        canvas.drawText(String.format(java.util.Locale("pt", "BR"), "%.1f°C", temp), dp(context, 36f).toFloat(), dp(context, 15f).toFloat(), tempPaint)
+        canvas.drawText(state, dp(context, 36f).toFloat(), dp(context, 25f).toFloat(), metaPaint)
         val shortPlace = place.uppercase(java.util.Locale("pt", "BR")).take(12)
-        canvas.drawText(shortPlace, dp(context, 36f).toFloat(), dp(context, 38f).toFloat(), metaPaint)
+        canvas.drawText(shortPlace, dp(context, 36f).toFloat(), dp(context, 35f).toFloat(), metaPaint)
         return bitmap
     }
 
@@ -224,22 +223,22 @@ object WiredWidgetUpdater {
                 setInt(R.id.widget_root, "setBackgroundColor", panelColor)
                 setImageViewBitmap(
                     R.id.widget_header,
-                    textBitmap(context, "THE WIRED ▪", dp(context, 140f), 11f, COLOR_TEXT, true)
+                    textBitmap(context, "THE WIRED ▪", dp(context, 140f), 10f, COLOR_TEXT, true)
                 )
                 setImageViewBitmap(
                     R.id.widget_online,
                     textBitmap(
-                        context, "● EN LÍNEA", dp(context, 116f), 9f, COLOR_MUTED,
+                        context, "● EN LÍNEA", dp(context, 116f), 8f, COLOR_MUTED,
                         align = Layout.Alignment.ALIGN_OPPOSITE
                     )
                 )
                 setImageViewBitmap(
                     R.id.widget_date,
-                    textBitmap(context, date, dp(context, 180f), 11.5f, COLOR_MUTED)
+                    textBitmap(context, date, dp(context, 180f), 10.5f, COLOR_MUTED)
                 )
                 setImageViewBitmap(
                     R.id.widget_day,
-                    textBitmap(context, slotLabel, dp(context, 240f), 9f, COLOR_ACCENT, true)
+                    textBitmap(context, slotLabel, dp(context, 240f), 8f, COLOR_ACCENT, true)
                 )
                 val weatherPrefs = context.getSharedPreferences("wired_weather", Context.MODE_PRIVATE)
                 val weatherTemp = weatherPrefs.getFloat("temperature", 0f)
@@ -252,14 +251,14 @@ object WiredWidgetUpdater {
                 setImageViewBitmap(
                     R.id.widget_verse,
                     textBitmap(
-                        context, verse.text, contentWidthPx, 12f, COLOR_TEXT,
+                        context, verse.text, contentWidthPx, 10.8f, COLOR_TEXT,
                         maxLines = 18
                     )
                 )
                 setImageViewBitmap(
                     R.id.widget_reference,
                     textBitmap(
-                        context, verse.reference, contentWidthPx, 10.5f, COLOR_ACCENT, true
+                        context, verse.reference, contentWidthPx, 9.5f, COLOR_ACCENT, true
                     )
                 )
                 // Every visible widget region opens the exact passage currently displayed.
