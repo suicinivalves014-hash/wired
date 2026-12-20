@@ -832,6 +832,39 @@ class MainActivity : FragmentActivity() {
         content.addView(label("C:\\WIRED> _", 11f, green).apply { setPadding(0, dp(20), 0, 0) })
     }
 
+    private fun authenticateChemandu() {
+        if (biometricPromptInFlight) return
+        val authenticators = BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        when (BiometricManager.from(this).canAuthenticate(authenticators)) {
+            BiometricManager.BIOMETRIC_SUCCESS -> Unit
+            BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> {
+                AlertDialog.Builder(this).setTitle("CHEMANDU // ACCESS")
+                    .setMessage("Configurá una huella, reconocimiento facial o bloqueo de pantalla en Android para proteger tus recuerdos.")
+                    .setPositiveButton("ENTENDIDO", null).show()
+                return
+            }
+            else -> { Toast.makeText(this, "No hay un método de seguridad compatible disponible.", Toast.LENGTH_LONG).show(); return }
+        }
+        val prompt = BiometricPrompt(this, mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                biometricPromptInFlight = false
+                chemanduAuthenticated = true
+                showTab("chemandu.exe")
+            }
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                biometricPromptInFlight = false
+                chemanduAuthenticated = false
+                Toast.makeText(this@MainActivity, "CHEMANDU BLOQUEADO // $errString", Toast.LENGTH_SHORT).show()
+            }
+            override fun onAuthenticationFailed() { Toast.makeText(this@MainActivity, "No se pudo verificar tu identidad.", Toast.LENGTH_SHORT).show() }
+        })
+        val info = BiometricPrompt.PromptInfo.Builder()
+            .setTitle("CHEMANDU // ACCESS RESTRICTED")
+            .setSubtitle("Solo vos conocés el camino de regreso.")
+            .setAllowedAuthenticators(authenticators).build()
+        biometricPromptInFlight = true
+        prompt.authenticate(info)
+    }
     private fun showSettings() {
         content.addView(label("CONFIGURACIÓN DEL SISTEMA", 16f, violet, true))
         content.addView(label("CLIMA // UBICACIÓN DEL DISPOSITIVO", 12f, lavender, true).apply { setPadding(0, dp(16), 0, dp(8)) })
