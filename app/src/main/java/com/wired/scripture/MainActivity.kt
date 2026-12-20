@@ -41,16 +41,6 @@ class MainActivity : Activity() {
     private val journal by lazy { JournalStore(this) }
     private var selectedBook = 1
     private var selectedChapter = 1
-    private val highlightPrefs by lazy { getSharedPreferences("wired_highlights", MODE_PRIVATE) }
-    private fun highlightKey(bookId: Int, chapter: Int, verse: Int) = "$bookId:$chapter:$verse"
-    private fun isHighlighted(bookId: Int, chapter: Int, verse: Int) = highlightPrefs.getStringSet("items", emptySet())?.contains(highlightKey(bookId, chapter, verse)) == true
-    private fun toggleHighlight(bookId: Int, chapter: Int, verse: Int) {
-        val items = highlightPrefs.getStringSet("items", emptySet())?.toMutableSet() ?: mutableSetOf()
-        val key = highlightKey(bookId, chapter, verse)
-        if (!items.add(key)) items.remove(key)
-        highlightPrefs.edit().putStringSet("items", items).apply()
-        showTab("READ")
-    }
     private fun isFavorite(reference: String): Boolean {
         val db = WiredDatabase(this)
         return db.readableDatabase.rawQuery("SELECT 1 FROM favorites WHERE verse_reference=?", arrayOf(reference)).use { it.moveToFirst() }
@@ -72,21 +62,40 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(18), dp(18), dp(12))
             setBackgroundColor(terminalBackground)
         }
-        root.addView(label("WIRED_ // LAYER 01", 22f, lavender, true))
-        root.addView(label("PERSONAL TERMINAL • OFFLINE ARCHIVE", 11f, muted).apply {
-            setPadding(0, dp(5), 0, dp(16))
+        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        header.addView(label("WIRED_ // LAYER 01", 21f, lavender, true), LinearLayout.LayoutParams(0, dp(42), 1f))
+        header.addView(label("⚙", 19f, muted, true).apply {
+            contentDescription = "Hidden settings"
+            setPadding(dp(12), dp(8), dp(4), dp(8))
+            setOnClickListener { showTab("SETTINGS") }
         })
-        val tabs = listOf("READ", "FAVORITES", "chemandu.exe", "TERMINAL", "SETTINGS")
-        val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        tabs.forEach { tab ->
-            nav.addView(label(tab, 10f, violet, true).apply {
-                setPadding(dp(4), dp(10), dp(4), dp(10))
+        root.addView(header)
+        root.addView(label("PERSONAL TERMINAL • OFFLINE ARCHIVE", 10f, muted).apply {
+            gravity = Gravity.START
+            setPadding(0, dp(2), 0, dp(12))
+        })
+        val nav = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val primary = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("READ", "FAVORITES").forEach { tab ->
+            primary.addView(label(tab, 11f, if (currentTab == tab) lavender else violet, true).apply {
+                gravity = Gravity.CENTER
+                setPadding(dp(8), dp(10), dp(8), dp(10))
+                setBackgroundColor(if (currentTab == tab) Color.rgb(35, 27, 49) else Color.TRANSPARENT)
                 setOnClickListener { showTab(tab) }
-            }, LinearLayout.LayoutParams(0, dp(58), 1f))
+            }, LinearLayout.LayoutParams(0, dp(42), 1f))
         }
+        nav.addView(primary)
+        val secondary = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        listOf("chemandu.exe", "TERMINAL").forEach { tab ->
+            secondary.addView(label(tab, 10f, if (currentTab == tab) lavender else muted, true).apply {
+                gravity = Gravity.CENTER
+                setPadding(dp(14), dp(7), dp(14), dp(7))
+                setOnClickListener { showTab(tab) }
+            })
+        }
+        nav.addView(secondary)
         root.addView(nav)
-        val line = View(this).apply { setBackgroundColor(Color.rgb(65, 48, 91)) }
-        root.addView(line, LinearLayout.LayoutParams(-1, dp(1)))
+        root.addView(View(this).apply { setBackgroundColor(Color.rgb(65, 48, 91)) }, LinearLayout.LayoutParams(-1, dp(1)))
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(16), 0, dp(20))
@@ -181,28 +190,32 @@ class MainActivity : Activity() {
             }
         })
         content.addView(results)
-        content.addView(label("TAP A VERSE TO HIGHLIGHT • TAP ★ TO SAVE", 10f, muted).apply {
-            gravity = Gravity.START; setPadding(0, dp(14), 0, dp(6))
+        content.addView(label("TOQUE EM UM VERSÍCULO PARA GRIFAR / REMOVER O GRIFO", 9f, muted).apply {
+            gravity = Gravity.START; setPadding(0, dp(14), 0, dp(8))
         })
         bible.verses(selectedBook, selectedChapter).forEach { verse ->
             val reference = "${current.name} $selectedChapter:${verse.number}"
-            val highlighted = isHighlighted(selectedBook, selectedChapter, verse.number)
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP
-                setPadding(dp(6), dp(12), dp(6), dp(12))
-                if (highlighted) setBackgroundColor(green)
-                setOnClickListener { toggleHighlight(selectedBook, selectedChapter, verse.number) }
-            }
-            row.addView(label("${verse.number}.", 14f, if (highlighted) terminalBackground else violet, true), LinearLayout.LayoutParams(dp(38), -2))
-            row.addView(label(verse.text, 16f, if (highlighted) Color.rgb(38, 20, 54) else lavender).apply {
-                gravity = Gravity.START; setLineSpacing(dp(3).toFloat(), 1.05f); includeFontPadding = true
-            }, LinearLayout.LayoutParams(0, -2, 1f))
-            val saved = isFavorite(reference)
-            row.addView(label(if (saved) "★" else "☆", 22f, green, true).apply {
-                setPadding(dp(8), 0, dp(4), 0)
+            val highlighted = isFavorite(reference)
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), dp(12), dp(12), dp(12))
+                if (highlighted) background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.argb(42, 57, 255, 20))
+                    cornerRadius = dp(5).toFloat()
+                    setStroke(dp(1), Color.argb(75, 57, 255, 20))
+                }
                 setOnClickListener { toggleFavorite(reference); showTab("READ") }
+            }
+            card.addView(label(String.format("%02d", verse.number), 10f, green, true).apply {
+                gravity = Gravity.START; setPadding(0, 0, 0, dp(5))
             })
-            content.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) })
+            card.addView(TextView(this).apply {
+                text = verse.text; textSize = 18f; setTextColor(lavender)
+                typeface = Typeface.create("serif", Typeface.NORMAL)
+                gravity = Gravity.START; includeFontPadding = true
+                setLineSpacing(dp(7).toFloat(), 1.12f)
+            }, LinearLayout.LayoutParams(-1, -2))
+            content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         }
     }
 
@@ -361,7 +374,7 @@ class MainActivity : Activity() {
         content.addView(label("SCRIPTURE: OFFLINE ACF / 66 BOOKS", 10f, lavender))
         content.addView(label("CHEMANDU: AES-256-GCM ENCRYPTED", 10f, lavender))
         content.addView(label("LOCATION: ONE-SHOT / USER PERMISSION", 10f, lavender))
-        content.addView(label("WEATHER: NOT CONNECTED", 10f, muted))
+        content.addView(label(getSharedPreferences("wired_weather", MODE_PRIVATE).getString("label", "WEATHER: LOCATION PERMISSION REQUIRED") ?: "WEATHER: UNAVAILABLE", 10f, muted))
         content.addView(label("C:\\WIRED> _", 11f, green).apply { setPadding(0, dp(20), 0, 0) })
     }
 
@@ -395,7 +408,7 @@ class MainActivity : Activity() {
 
     private fun label(value: String, size: Float, color: Int, bold: Boolean = false): TextView =
         TextView(this).apply {
-            text = value; textSize = size; setTextColor(color); includeFontPadding = true; setLineSpacing(dp(2).toFloat(), 1.0f)
+            text = value; textSize = size; setTextColor(color); includeFontPadding = true
             typeface = Typeface.create(plex, if (bold) Typeface.BOLD else Typeface.NORMAL)
             gravity = Gravity.CENTER
         }
