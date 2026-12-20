@@ -84,8 +84,11 @@ class MainActivity : Activity() {
     private fun renderShell() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(18), dp(18), dp(12))
-            setBackgroundColor(terminalBackground)
+            setPadding(dp(20), dp(22), dp(20), dp(14))
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.rgb(7, 7, 15), Color.rgb(11, 9, 21), Color.rgb(7, 10, 14))
+            )
         }
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         header.addView(LinearLayout(this).apply {
@@ -128,7 +131,8 @@ class MainActivity : Activity() {
         root.addView(View(this).apply { setBackgroundColor(green); alpha = 0.42f }, LinearLayout.LayoutParams(-1, dp(1)))
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(16), 0, dp(20))
+            setPadding(0, dp(18), 0, dp(24))
+            clipToPadding = false
         }
         val scroll = ScrollView(this).apply { isFillViewport = true; addView(content) }
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -144,6 +148,14 @@ class MainActivity : Activity() {
             "chemandu.exe" -> showJournal()
             "TERMINAL" -> showTerminal()
             else -> showSettings()
+        }
+        if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            content.alpha = 0.94f
+            content.translationY = dp(5).toFloat()
+            content.animate().alpha(1f).translationY(0f).setDuration(170L).start()
+        } else {
+            content.alpha = 1f
+            content.translationY = 0f
         }
     }
 
@@ -898,10 +910,23 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }
 
-    private fun actionButton(value: String, action: () -> Unit) = label(value, 12f, lavender, true).apply {
-        setPadding(dp(8), dp(12), dp(8), dp(12))
-        setBackgroundColor(Color.rgb(35, 29, 49))
-        setOnClickListener { action() }
+    private fun actionButton(value: String, action: () -> Unit) = label(value, 11f, lavender, true).apply {
+        setPadding(dp(10), dp(13), dp(10), dp(13))
+        background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(Color.rgb(19, 18, 31))
+            cornerRadius = dp(5).toFloat()
+            setStroke(dp(1), Color.argb(150, 111, 88, 145))
+        }
+        isClickable = true
+        isFocusable = true
+        setOnClickListener {
+            action()
+            if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                animate().scaleX(0.985f).scaleY(0.985f).setDuration(65L).withEndAction {
+                    animate().scaleX(1f).scaleY(1f).setDuration(110L).start()
+                }.start()
+            }
+        }
     }
 
     private fun scheduleWidgetRefresh() {
