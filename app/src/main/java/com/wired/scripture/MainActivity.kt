@@ -51,6 +51,10 @@ class MainActivity : FragmentActivity() {
     private var pendingNotificationPrompt: String? = null
     private val bible by lazy { BibleDatabase(this) }
     private val journal by lazy { JournalStore(this) }
+    private val babel by lazy { BabelStore(this) }
+    private var pendingBabelCover: ByteArray? = null
+    private var babelCoverPreview: ImageView? = null
+    private val babelCoverRequest = 4202
     private var selectedBook = 1
     private var selectedChapter = 1
     private var pendingWidgetReference: String? = null
@@ -750,6 +754,18 @@ class MainActivity : FragmentActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == babelCoverRequest && resultCode == RESULT_OK && data?.data != null) {
+            try {
+                val bytes = contentResolver.openInputStream(data.data!!)?.use { it.readBytes() } ?: throw IllegalStateException("Não foi possível ler a capa.")
+                require(bytes.size <= 12 * 1024 * 1024) { "A imagem deve ter até 12 MB." }
+                val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: throw IllegalStateException("Imagem inválida.")
+                val scale = minOf(1f, 900f / maxOf(decoded.width, decoded.height).toFloat())
+                val resized = BitmapFactory.createScaledBitmap(decoded, (decoded.width * scale).toInt().coerceAtLeast(1), (decoded.height * scale).toInt().coerceAtLeast(1), true)
+                val output = java.io.ByteArrayOutputStream(); resized.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, output)
+                pendingBabelCover = output.toByteArray(); babelCoverPreview?.setImageBitmap(resized)
+            } catch (e: Exception) { Toast.makeText(this, "Não foi possível carregar a capa.", Toast.LENGTH_LONG).show() }
+            return
+        }
         if (requestCode != photoPickerRequest || resultCode != RESULT_OK || data == null) return
         val selected = mutableListOf<Uri>()
         data.clipData?.let { clip -> for (i in 0 until clip.itemCount) selected.add(clip.getItemAt(i).uri) }
@@ -859,6 +875,62 @@ class MainActivity : FragmentActivity() {
             if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) ChemanduNotificationScheduler.schedule(applicationContext)
             else Toast.makeText(this, "NOTIFICACIONES DE CHEMANDU DESACTIVADAS POR EL SISTEMA", Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private fun showBabel() {
+        val year = java.time.LocalDate.now().year
+        val books = babel.books()
+        val completed = babel.completedInYear(year)
+        content.addView(label("WIRED // BIBLIOTECA DE BABEL", 17f, green, true))
+        content.addView(label("ARQUIVO PESSOAL DE LEITURAS", 9f, muted))
+        val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(12), dp(12), dp(12)); background = terminalPanel(Color.rgb(12, 20, 17), green) }
+        panel.addView(label("META ANUAL // " + year, 10f, green, true).apply { gravity = Gravity.START })
+        panel.addView(label(completed.toString() + " / 12 LIVROS", 25f, lavender, true).apply { gravity = Gravity.START })
+        panel.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 12; progress = completed.coerceAtMost(12); progressTintList = android.content.res.ColorStateList.valueOf(green) }, LinearLayout.LayoutParams(-1, dp(8)))
+        panel.addView(label(if (completed < 12) "FALTAM " + (12 - completed) + " PARA A META" else if (completed == 12) "META ALCANÇADA" else "META SUPERADA // +" + (completed - 12), 9f, green, true))
+        content.addView(panel)
+        content.addView(actionButton("＋ ADICIONAR LIVRO") { editBabelBook(null) })
+        books.forEach { book ->
+            val card = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(8), dp(8), dp(8), dp(8)); background = terminalPanel(Color.rgb(13, 13, 24), violet) }
+            val image = ImageView(this).apply { if (book.cover != null) setImageBitmap(BitmapFactory.decodeByteArray(book.cover, 0, book.cover.size)) else setImageResource(android.R.drawable.ic_menu_gallery); scaleType = ImageView.ScaleType.CENTER_CROP }
+            card.addView(image, LinearLayout.LayoutParams(dp(72), dp(108)).apply { marginEnd = dp(10) })
+            val details = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            details.addView(label(book.title, 12f, lavender, true).apply { gravity = Gravity.START })
+            details.addView(label(book.author, 9f, muted).apply { gravity = Gravity.START })
+            details.addView(label(when (book.status) { "COMPLETED" -> "CONCLUÍDO"; "READING" -> "EM LEITURA"; else -> "NA FILA" }, 9f, green).apply { gravity = Gravity.START })
+            if (book.rating > 0) details.addView(label("★".repeat(book.rating) + "☆".repeat(5 - book.rating), 10f, green).apply { gravity = Gravity.START })
+            if (book.review.isNotBlank()) details.addView(label(book.review, 9f, lavender).apply { gravity = Gravity.START })
+            details.addView(actionButton("EDITAR") { editBabelBook(book) })
+            card.addView(details, LinearLayout.LayoutParams(0, -2, 1f)); content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        }
+        if (books.isEmpty()) content.addView(label("A BIBLIOTECA AINDA ESTÁ VAZIA.", 10f, muted))
+    }
+
+    private fun editBabelBook(existing: BabelBook?) {
+        pendingBabelCover = existing?.cover
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(8), dp(16), 0) }
+        val title = terminalInput("Título do livro", existing?.title.orEmpty())
+        val author = terminalInput("Autor", existing?.author.orEmpty())
+        val review = terminalInput("Mini-resenha", existing?.review.orEmpty(), true)
+        val cover = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; val b = existing?.cover; if (b != null) setImageBitmap(BitmapFactory.decodeByteArray(b, 0, b.size)) else setImageResource(android.R.drawable.ic_menu_gallery) }
+        babelCoverPreview = cover
+        box.addView(cover, LinearLayout.LayoutParams(dp(110), dp(155)).apply { gravity = Gravity.CENTER_HORIZONTAL })
+        box.addView(actionButton("ESCOLHER CAPA") { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "image/*" }, babelCoverRequest) })
+        box.addView(title); box.addView(author)
+        val rating = SeekBar(this).apply { max = 5; progress = existing?.rating ?: 0 }
+        box.addView(label("NOTA LIKERT // 1 A 5", 10f, green, true)); box.addView(rating)
+        val status = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("NA FILA", "EM LEITURA", "CONCLUÍDO")); setSelection(when (existing?.status) { "READING" -> 1; "COMPLETED" -> 2; else -> 0 }) }
+        box.addView(status); box.addView(review)
+        val dialog = AlertDialog.Builder(this).setTitle("BIBLIOTECA DE BABEL").setView(ScrollView(this).apply { addView(box) }).setNegativeButton("CANCELAR", null).setPositiveButton("SALVAR", null).create()
+        dialog.setOnShowListener { dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            if (title.text.isNullOrBlank()) { title.error = "Informe o título."; return@setOnClickListener }
+            val state = when (status.selectedItemPosition) { 1 -> "READING"; 2 -> "COMPLETED"; else -> "PLANNED" }
+            val now = System.currentTimeMillis(); val finish = if (state == "COMPLETED") existing?.finishedAt ?: now else null
+            val start = if (state == "READING" || state == "COMPLETED") existing?.startedAt ?: now else existing?.startedAt
+            try { babel.save(BabelBook(existing?.id ?: java.util.UUID.randomUUID().toString(), title.text.toString(), author.text.toString(), rating.progress, review.text.toString(), state, start, finish, pendingBabelCover)); dialog.dismiss(); showBabel() }
+            catch (e: Exception) { Toast.makeText(this, "Falha ao salvar livro.", Toast.LENGTH_LONG).show() }
+        } }
+        dialog.setOnDismissListener { pendingBabelCover = null; babelCoverPreview = null }; dialog.show(); styleJournalDialog(dialog)
     }
 
     private fun showTerminal() {
