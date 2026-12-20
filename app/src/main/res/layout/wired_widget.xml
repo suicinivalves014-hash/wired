@@ -52,8 +52,10 @@
             android:format12Hour="HH:mm"
             android:format24Hour="HH:mm"
             android:textColor="#B58AE8"
-            android:textSize="38sp"
-            android:fontFamily="@font/ibm_plex_mono" />
+            android:textSize="32sp"
+            android:fontFamily="@font/ibm_plex_mono"
+            android:singleLine="true"
+            android:includeFontPadding="false" />
 
         <TextView
             android:layout_width="1dp"
@@ -65,7 +67,7 @@
 
         <ImageView
             android:id="@+id/widget_weather"
-            android:layout_width="170dp"
+            android:layout_width="124dp"
             android:layout_height="52dp"
             android:scaleType="fitEnd"
             android:contentDescription="Temperatura, estado del tiempo y localidad" />
