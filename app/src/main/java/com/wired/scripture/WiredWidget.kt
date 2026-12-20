@@ -143,6 +143,12 @@ object WiredWidgetUpdater {
                     R.id.widget_day,
                     textBitmap(context, slotLabel, dp(context, 220f), 8f, COLOR_ACCENT, true)
                 )
+                val weatherLabel = context.getSharedPreferences("wired_weather", Context.MODE_PRIVATE)
+                    .getString("label", "WEATHER // ENABLE LOCATION") ?: "WEATHER // UNAVAILABLE"
+                setImageViewBitmap(
+                    R.id.widget_weather,
+                    textBitmap(context, weatherLabel, dp(context, 220f), 9f, "#39FF14", true)
+                )
                 setImageViewBitmap(
                     R.id.widget_verse,
                     textBitmap(
