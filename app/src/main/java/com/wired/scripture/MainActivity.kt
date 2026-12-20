@@ -491,7 +491,7 @@ class MainActivity : Activity() {
         val title = EditText(this).apply { hint = "TITLE (OPTIONAL)"; setTextColor(lavender); setHintTextColor(muted) }
         val body = EditText(this).apply { hint = "Write what you want to remember..."; minLines = 6; gravity = Gravity.TOP; setTextColor(lavender); setHintTextColor(muted) }
         val includeLocation = CheckBox(this).apply { text = "Attach current location (optional)"; setTextColor(green) }
-        box.addView(title); box.addView(body); box.addView(includeLocation)
+        box.addView(includeLocation)
         AlertDialog.Builder(this).setTitle("chemandu.exe // new entry").setView(box)
             .setNegativeButton("CANCEL", null)
             .setPositiveButton("SAVE", null).create().also { dialog ->
