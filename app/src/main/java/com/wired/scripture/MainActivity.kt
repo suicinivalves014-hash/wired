@@ -897,7 +897,7 @@ class MainActivity : FragmentActivity() {
             val details = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             details.addView(label(book.title, 12f, lavender, true).apply { gravity = Gravity.START })
             details.addView(label(book.author, 9f, muted).apply { gravity = Gravity.START })
-            details.addView(label(when (book.status) { "COMPLETED" -> "CONCLUÍDO"; "READING" -> "EM LEITURA"; else -> "NA FILA" }, 9f, green).apply { gravity = Gravity.START })
+            details.addView(label(when (book.status) { "COMPLETED" -> "LIDO"; "READING" -> "EM LEITURA"; else -> "NA FILA" }, 9f, green).apply { gravity = Gravity.START })
             if (book.rating > 0) details.addView(label("★".repeat(book.rating) + "☆".repeat(5 - book.rating), 10f, green).apply { gravity = Gravity.START })
             if (book.review.isNotBlank()) details.addView(label(book.review, 9f, lavender).apply { gravity = Gravity.START })
             details.addView(actionButton("EDITAR") { editBabelBook(book) })
@@ -917,17 +917,30 @@ class MainActivity : FragmentActivity() {
         box.addView(cover, LinearLayout.LayoutParams(dp(110), dp(155)).apply { gravity = Gravity.CENTER_HORIZONTAL })
         box.addView(actionButton("ESCOLHER CAPA") { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "image/*" }, babelCoverRequest) })
         box.addView(title); box.addView(author)
+        val ratingTitle = label("AVALIAÇÃO // DISPONÍVEL APÓS A LEITURA", 9f, green, true).apply { gravity = Gravity.START }
         val rating = SeekBar(this).apply { max = 5; progress = existing?.rating ?: 0 }
-        box.addView(label("NOTA LIKERT // 1 A 5", 10f, green, true)); box.addView(rating)
-        val status = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("NA FILA", "EM LEITURA", "CONCLUÍDO")); setSelection(when (existing?.status) { "READING" -> 1; "COMPLETED" -> 2; else -> 0 }) }
-        box.addView(status); box.addView(review)
+        val status = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("NA FILA", "EM LEITURA", "LIDO")); setSelection(when (existing?.status) { "READING" -> 1; "COMPLETED" -> 2; else -> 0 }) }
+        fun updateEvaluationAvailability() {
+            val canEvaluate = status.selectedItemPosition == 2
+            ratingTitle.text = if (canEvaluate) "AVALIAÇÃO // 0 A 5 ESTRELAS" else "AVALIAÇÃO BLOQUEADA // MARQUE COMO LIDO"
+            rating.isEnabled = canEvaluate
+            review.isEnabled = canEvaluate
+            rating.alpha = if (canEvaluate) 1f else 0.35f
+            review.alpha = if (canEvaluate) 1f else 0.35f
+        }
+        box.addView(status); box.addView(ratingTitle); box.addView(rating); box.addView(review)
+        status.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) = updateEvaluationAvailability()
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+        }
+        updateEvaluationAvailability()
         val dialog = AlertDialog.Builder(this).setTitle("BIBLIOTECA DE BABEL").setView(ScrollView(this).apply { addView(box) }).setNegativeButton("CANCELAR", null).setPositiveButton("SALVAR", null).create()
         dialog.setOnShowListener { dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             if (title.text.isNullOrBlank()) { title.error = "Informe o título."; return@setOnClickListener }
             val state = when (status.selectedItemPosition) { 1 -> "READING"; 2 -> "COMPLETED"; else -> "PLANNED" }
             val now = System.currentTimeMillis(); val finish = if (state == "COMPLETED") existing?.finishedAt ?: now else null
             val start = if (state == "READING" || state == "COMPLETED") existing?.startedAt ?: now else existing?.startedAt
-            try { babel.save(BabelBook(existing?.id ?: java.util.UUID.randomUUID().toString(), title.text.toString(), author.text.toString(), rating.progress, review.text.toString(), state, start, finish, pendingBabelCover)); dialog.dismiss(); showBabel() }
+            try { babel.save(BabelBook(existing?.id ?: java.util.UUID.randomUUID().toString(), title.text.toString(), author.text.toString(), if (state == "COMPLETED") rating.progress else 0, if (state == "COMPLETED") review.text.toString() else "", state, start, finish, pendingBabelCover)); dialog.dismiss(); showBabel() }
             catch (e: Exception) { Toast.makeText(this, "Falha ao salvar livro.", Toast.LENGTH_LONG).show() }
         } }
         dialog.setOnDismissListener { pendingBabelCover = null; babelCoverPreview = null }; dialog.show(); styleJournalDialog(dialog)
