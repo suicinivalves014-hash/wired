@@ -170,7 +170,14 @@ object WiredWidgetUpdater {
                         context, verse.reference, contentWidthPx, 9f, COLOR_ACCENT, true
                     )
                 )
+                // Every visible widget region opens the exact passage currently displayed.
                 setOnClickPendingIntent(R.id.widget_root, passageIntent)
+                setOnClickPendingIntent(R.id.widget_header, passageIntent)
+                setOnClickPendingIntent(R.id.widget_online, passageIntent)
+                setOnClickPendingIntent(R.id.widget_clock, passageIntent)
+                setOnClickPendingIntent(R.id.widget_date, passageIntent)
+                setOnClickPendingIntent(R.id.widget_day, passageIntent)
+                setOnClickPendingIntent(R.id.widget_weather, passageIntent)
                 setOnClickPendingIntent(R.id.widget_verse, passageIntent)
                 setOnClickPendingIntent(R.id.widget_reference, passageIntent)
             }
