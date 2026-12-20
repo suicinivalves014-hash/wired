@@ -69,6 +69,8 @@ class MainActivity : FragmentActivity() {
     private var activeJournalDialog: AlertDialog? = null
     private val photoPickerRequest = 4201
     private var pendingFeelings: Map<String, String> = emptyMap()
+    private var pendingTags: List<String> = emptyList()
+    private var activeJournalTagFilter: String? = null
     private val selectedFavoriteVerses = linkedMapOf<String, String>()
     private val selectedVerses = linkedMapOf<String, String>()
 
@@ -124,7 +126,7 @@ class MainActivity : FragmentActivity() {
         }
         nav.addView(primary)
         val secondary = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        listOf("chemandu.exe", "TERMINAL").forEach { tab ->
+        listOf("chemandu.exe", "BABEL", "TERMINAL").forEach { tab ->
             secondary.addView(label(tab, 10f, if (currentTab == tab) lavender else muted, true).apply {
                 gravity = Gravity.CENTER
                 setPadding(dp(14), dp(7), dp(14), dp(7))
@@ -153,6 +155,7 @@ class MainActivity : FragmentActivity() {
             "READ" -> showRead()
             "FAVORITES" -> showFavorites()
             "chemandu.exe" -> showJournal()
+            "BABEL" -> showBabel()
             "TERMINAL" -> showTerminal()
             else -> showSettings()
         }
@@ -425,7 +428,12 @@ class MainActivity : FragmentActivity() {
         content.addView(label("C:\\WIRED\\CHEMANDU> chemandu.exe", 11f, green, true).apply { gravity = Gravity.START; letterSpacing = 0.08f })
         content.addView(label("THE MEMORY FRAGMENT", 20f, lavender, true).apply { gravity = Gravity.START; setPadding(0, dp(12), 0, dp(3)); letterSpacing = 0.04f })
         content.addView(label("UN ARCHIVO ÍNTIMO // CIFRADO // SIN CONEXIÓN", 9f, muted).apply { gravity = Gravity.START; letterSpacing = 0.06f })
-        val entries = journal.entries()
+        val allEntries = journal.entries()
+        val filter = activeJournalTagFilter
+        val entries = if (filter == null) allEntries else allEntries.filter { entry -> entry.tags.any { it.equals(filter, true) } }
+        content.addView(actionButton(if (filter == null) "⌕  ÍNDICE DE TAGS" else "×  FILTRO: $filter  (LIMPAR)") {
+            if (activeJournalTagFilter != null) { activeJournalTagFilter = null; showJournal() } else showTagIndex()
+        })
         content.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(10), dp(10), dp(10), dp(10))
@@ -459,6 +467,7 @@ class MainActivity : FragmentActivity() {
                 gravity = Gravity.START; includeFontPadding = true; setLineSpacing(dp(5).toFloat(), 1.08f)
             }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = if (entry.title.isBlank()) dp(8) else 0 })
             if (entry.feelings.isNotEmpty()) card.addView(label("MOOD.LOG / " + entry.feelings.keys.joinToString(" · ") + entry.feelings.filterValues { it == "avassalador" }.keys.joinToString("") { "  ◆ " + it.uppercase() }, 8f, violet).apply { gravity = Gravity.START; setPadding(0, dp(10), 0, dp(2)) })
+            if (entry.tags.isNotEmpty()) card.addView(label("TAGS.LOG / " + entry.tags.joinToString("  ·  ") { "#$it" }, 9f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(2)) })
             if (!entry.location.isNullOrBlank()) card.addView(label("COORDINATES // " + entry.location, 8f, muted).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, 0) })
             val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10), 0, 0) }
             actions.addView(actionButton("↗ EDIT") { editJournalEntry(entry) }.apply { setTextColor(lavender) }, LinearLayout.LayoutParams(0, dp(36), 1f).apply { marginEnd = dp(6) })
@@ -477,6 +486,23 @@ class MainActivity : FragmentActivity() {
         content.addView(label("C:\\WIRED\\CHEMANDU> _", 9f, green).apply { gravity = Gravity.START; setPadding(0, dp(12), 0, 0) })
     }
 
+
+    private fun showTagIndex() {
+        content.removeAllViews()
+        content.addView(label("CHEMANDU // TAG INDEX", 16f, green, true))
+        val entries = journal.entries()
+        val counts = entries.flatMap { entry -> entry.tags.map { it } }
+            .groupingBy { it }.eachCount().toList().sortedByDescending { it.second }
+        content.addView(label("TAGS MANUAIS // ${counts.size} CATEGORIAS", 9f, muted).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(12)) })
+        if (counts.isEmpty()) content.addView(label("AINDA NÃO HÁ TAGS. ADICIONE-AS AO ESCREVER UM FRAGMENTO.", 10f, muted).apply { gravity = Gravity.START })
+        counts.forEach { (tag, count) ->
+            content.addView(actionButton("#$tag  //  $count REGISTRO(S)") {
+                activeJournalTagFilter = tag
+                showJournal()
+            })
+        }
+        content.addView(actionButton("← VOLTAR AO ARQUIVO") { showJournal() })
+    }
 
     private fun addFeelingPicker(container: LinearLayout, initial: Map<String, String>): MutableMap<String, String> {
         val selected = initial.toMutableMap()
@@ -568,6 +594,7 @@ class MainActivity : FragmentActivity() {
         val title = terminalInput("Título del fragmento", entry.title)
         val body = terminalInput("Descripción", entry.body, true)
         val music = terminalInput("¿Qué estuviste escuchando?", entry.music)
+        val tags = terminalInput("Tags (separadas por comas)", entry.tags.joinToString(", "))
         val photos = entry.photos.toMutableList()
         activePhotoSelection = photos
         activePhotoOriginals = entry.photos.toSet()
@@ -576,6 +603,8 @@ class MainActivity : FragmentActivity() {
             box.addView(label(entry.prompt, 16f, lavender, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(12)) })
         }
         box.addView(title); box.addView(body)
+        box.addView(label("TAGS.LOG // CLASIFICÁ ESTE PENSAMIENTO", 10f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(14), 0, dp(5)) })
+        box.addView(tags)
         box.addView(label("MUSIC.LOG // QUÉ ESTUVISTE ESCUCHANDO HOY", 10f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(14), 0, dp(5)) })
         box.addView(music)
         box.addView(actionButton("＋ AGREGAR FOTOS") { openPhotoPicker() })
@@ -593,7 +622,7 @@ class MainActivity : FragmentActivity() {
                     try {
                         journal.save(
                             title.text.toString(), body.text.toString(), entry.location, entry.id,
-                            feelings, entry.prompt, music.text.toString(), photos.toList()
+                            feelings, entry.prompt, music.text.toString(), photos.toList(), tags.text.toString().split(",").map { it.trim() }.filter { it.isNotBlank() }
                         )
                         editSaved = true
                         activePhotoSelection = null
@@ -650,6 +679,7 @@ class MainActivity : FragmentActivity() {
         val title = terminalInput("Título del fragmento")
         val body = terminalInput("Descripción", multiline = true)
         val music = terminalInput("¿Qué estuviste escuchando?");
+        val tags = terminalInput("Tags (separadas por comas) — opcional")
         val photos = mutableListOf<String>()
         activePhotoSelection = photos
         activePhotoOriginals = emptySet()
@@ -659,6 +689,8 @@ class MainActivity : FragmentActivity() {
         }
         val includeLocation = CheckBox(this).apply { text = "Adjuntar la ubicación actual (opcional)"; setTextColor(green) }
         box.addView(title); box.addView(body)
+        box.addView(label("TAGS.LOG // CLASIFICÁ ESTE PENSAMIENTO", 10f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(14), 0, dp(5)) })
+        box.addView(tags)
         box.addView(label("MUSIC.LOG // QUÉ ESTUVISTE ESCUCHANDO HOY", 10f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(14), 0, dp(5)) })
         box.addView(music)
         box.addView(actionButton("＋ AGREGAR FOTOS") { openPhotoPicker() })
@@ -682,6 +714,7 @@ class MainActivity : FragmentActivity() {
                         pendingMusic = music.text.toString().trim()
                         pendingPhotos = photos.toList()
                         pendingFeelings = feelings.toMap()
+                        pendingTags = tags.text.toString().split(",").map { it.trim() }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }
                         pendingLocation = includeLocation.isChecked
                         handingOffForSave = true
                         if (pendingLocation && !hasLocationPermission()) {
@@ -791,7 +824,7 @@ class MainActivity : FragmentActivity() {
     private fun saveJournal(location: String?): Boolean {
         val item = pendingJournal ?: return false
         try {
-            journal.save(item.first, item.second, location, feelings = pendingFeelings, prompt = pendingPrompt, music = pendingMusic, photos = pendingPhotos)
+            journal.save(item.first, item.second, location, feelings = pendingFeelings, tags = pendingTags, prompt = pendingPrompt, music = pendingMusic, photos = pendingPhotos)
             pendingJournal = null
             pendingPrompt = null
             pendingMusic = ""
