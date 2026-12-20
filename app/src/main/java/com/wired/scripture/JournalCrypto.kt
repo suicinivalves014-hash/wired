@@ -32,6 +32,23 @@ object JournalCrypto {
         val encrypted = cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
         return byteArrayOf(iv.size.toByte()) + iv + encrypted
     }
+    fun encryptBytes(plain: ByteArray): ByteArray {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, key())
+        val iv = cipher.iv
+        val encrypted = cipher.doFinal(plain)
+        return byteArrayOf(iv.size.toByte()) + iv + encrypted
+    }
+    fun decryptBytes(payload: ByteArray): ByteArray {
+        require(payload.isNotEmpty()) { "Empty encrypted media payload" }
+        val ivSize = payload[0].toInt() and 0xff
+        require(ivSize in 12..16 && payload.size > 1 + ivSize) { "Invalid encrypted media payload" }
+        val iv = payload.copyOfRange(1, 1 + ivSize)
+        val encrypted = payload.copyOfRange(1 + ivSize, payload.size)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv))
+        return cipher.doFinal(encrypted)
+    }
     fun decrypt(payload: ByteArray): String {
         require(payload.isNotEmpty()) { "Empty encrypted journal payload" }
         val ivSize = payload[0].toInt() and 0xff
