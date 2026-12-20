@@ -101,6 +101,67 @@ object WiredWidgetUpdater {
         return bitmap
     }
 
+    private fun weatherBitmap(context: Context, code: Int, temp: Float, place: String): Bitmap {
+        val width = dp(context, 150f)
+        val height = dp(context, 42f)
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val green = Color.parseColor("#39FF14")
+        val violet = Color.parseColor("#B58AE8")
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = green
+            style = Paint.Style.STROKE
+            strokeWidth = dp(context, 1.5f).toFloat()
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        val cx = dp(context, 15f).toFloat()
+        val cy = dp(context, 18f).toFloat()
+        when {
+            code == 0 || code == 1 -> {
+                canvas.drawCircle(cx, cy, dp(context, 6f).toFloat(), p)
+                for (i in 0..7) {
+                    val a = Math.PI * i / 4.0
+                    val x1 = cx + kotlin.math.cos(a).toFloat() * dp(context, 9f)
+                    val y1 = cy + kotlin.math.sin(a).toFloat() * dp(context, 9f)
+                    val x2 = cx + kotlin.math.cos(a).toFloat() * dp(context, 12f)
+                    val y2 = cy + kotlin.math.sin(a).toFloat() * dp(context, 12f)
+                    canvas.drawLine(x1, y1, x2, y2, p)
+                }
+            }
+            code in 51..67 || code in 80..82 || code >= 95 -> {
+                canvas.drawArc(cx - dp(context, 9f), cy - dp(context, 5f), cx + dp(context, 8f), cy + dp(context, 8f), 180f, 180f, false, p)
+                canvas.drawRoundRect(cx - dp(context, 12f), cy, cx + dp(context, 12f), cy + dp(context, 7f), dp(context, 4f).toFloat(), dp(context, 4f).toFloat(), p)
+                if (code >= 95) {
+                    canvas.drawLine(cx + dp(context, 2f), cy + dp(context, 8f), cx - dp(context, 2f), cy + dp(context, 14f), p)
+                    canvas.drawLine(cx - dp(context, 2f), cy + dp(context, 14f), cx + dp(context, 2f), cy + dp(context, 14f), p)
+                } else {
+                    canvas.drawLine(cx - dp(context, 6f), cy + dp(context, 9f), cx - dp(context, 8f), cy + dp(context, 13f), p)
+                    canvas.drawLine(cx + dp(context, 4f), cy + dp(context, 9f), cx + dp(context, 2f), cy + dp(context, 13f), p)
+                }
+            }
+            else -> {
+                canvas.drawArc(cx - dp(context, 9f), cy - dp(context, 5f), cx + dp(context, 8f), cy + dp(context, 8f), 180f, 180f, false, p)
+                canvas.drawRoundRect(cx - dp(context, 12f), cy, cx + dp(context, 12f), cy + dp(context, 7f), dp(context, 4f).toFloat(), dp(context, 4f).toFloat(), p)
+            }
+        }
+        val typeface = context.resources.getFont(R.font.ibm_plex_mono)
+        val tempPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = violet
+            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12f, context.resources.displayMetrics)
+            this.typeface = Typeface.create(typeface, Typeface.BOLD)
+        }
+        val placePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor(COLOR_MUTED)
+            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 7f, context.resources.displayMetrics)
+            this.typeface = typeface
+        }
+        canvas.drawText(String.format(java.util.Locale("pt", "BR"), "%.1f°C", temp), dp(context, 34f).toFloat(), dp(context, 18f).toFloat(), tempPaint)
+        val shortPlace = place.uppercase(java.util.Locale("pt", "BR")).take(17)
+        canvas.drawText(shortPlace, dp(context, 34f).toFloat(), dp(context, 31f).toFloat(), placePaint)
+        return bitmap
+    }
+
     fun update(context: Context, widgetIds: IntArray) {
         if (widgetIds.isEmpty()) return
         val now = java.time.LocalDateTime.now()
@@ -146,17 +207,19 @@ object WiredWidgetUpdater {
                 )
                 setImageViewBitmap(
                     R.id.widget_date,
-                    textBitmap(context, date, dp(context, 140f), 10f, COLOR_MUTED)
+                    textBitmap(context, date, dp(context, 180f), 11.5f, COLOR_MUTED)
                 )
                 setImageViewBitmap(
                     R.id.widget_day,
                     textBitmap(context, slotLabel, dp(context, 240f), 9f, COLOR_ACCENT, true)
                 )
-                val weatherLabel = context.getSharedPreferences("wired_weather", Context.MODE_PRIVATE)
-                    .getString("label", "CLIMA // ACTIVÁ LA UBICACIÓN") ?: "CLIMA // NO DISPONIBLE"
+                val weatherPrefs = context.getSharedPreferences("wired_weather", Context.MODE_PRIVATE)
+                val weatherTemp = weatherPrefs.getFloat("temperature", 0f)
+                val weatherCode = weatherPrefs.getInt("weather_code", -1)
+                val weatherPlace = weatherPrefs.getString("place", "LOCAL") ?: "LOCAL"
                 setImageViewBitmap(
                     R.id.widget_weather,
-                    textBitmap(context, weatherLabel, dp(context, 240f), 10f, "#39FF14", true)
+                    weatherBitmap(context, weatherCode, weatherTemp, weatherPlace)
                 )
                 setImageViewBitmap(
                     R.id.widget_verse,
