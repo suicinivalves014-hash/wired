@@ -102,7 +102,7 @@ class MainActivity : Activity() {
             setOnClickListener { showTab("SETTINGS") }
         })
         root.addView(header)
-        root.addView(label("NO HAY DISTANCIA ENTRE LA RED Y VOS  //  NODE 01", 9f, muted).apply {
+        root.addView(label("NO HAY DISTANCIA ENTRE LA RED Y VOS  //  LAYER 01", 9f, muted).apply {
             gravity = Gravity.START
             letterSpacing = 0.06f
             setPadding(0, dp(1), 0, dp(14))
@@ -416,7 +416,7 @@ class MainActivity : Activity() {
     }
     private fun showJournal() {
         content.addView(label("C:\\WIRED\\CHEMANDU> chemandu.exe", 11f, green, true).apply { gravity = Gravity.START; letterSpacing = 0.08f })
-        content.addView(label("THE MEMORY FRAGMENT", 19f, lavender, true).apply { gravity = Gravity.START; setPadding(0, dp(12), 0, dp(3)); letterSpacing = 0.04f })
+        content.addView(label("THE MEMORY FRAGMENT", 20f, lavender, true).apply { gravity = Gravity.START; setPadding(0, dp(12), 0, dp(3)); letterSpacing = 0.04f })
         content.addView(label("UM ARQUIVO ÍNTIMO // ENCRIPTADO // OFFLINE", 9f, muted).apply { gravity = Gravity.START; letterSpacing = 0.06f })
         val entries = journal.entries()
         content.addView(LinearLayout(this).apply {
@@ -442,13 +442,13 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL; setPadding(dp(13), dp(12), dp(13), dp(12))
                 background = terminalPanel(Color.rgb(13, 13, 24), if (index == 0) violet else Color.rgb(65, 48, 91))
             }
-            card.addView(label("FRAGMENT_" + (entries.size - index).toString().padStart(3, '0') + "  //  " + time, 8f, muted, true).apply { gravity = Gravity.START; letterSpacing = 0.04f })
+            card.addView(label("FRAGMENT_" + (entries.size - index).toString().padStart(3, '0') + "  //  " + time, 9f, muted, true).apply { gravity = Gravity.START; letterSpacing = 0.04f })
             if (!entry.prompt.isNullOrBlank()) card.addView(label("DAILY QUESTION // " + entry.prompt, 10f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(6)) })
             if (entry.music.isNotBlank()) card.addView(label("¿QUÉ ESTUVISTE ESCUCHANDO? // " + entry.music, 9f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(4)) })
             if (entry.photos.isNotEmpty()) card.addView(photoStrip(entry.photos.toMutableList(), false))
             if (entry.title.isNotBlank()) card.addView(label(entry.title.uppercase(), 12f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(6)) })
             card.addView(TextView(this).apply {
-                text = entry.body; textSize = 15f; setTextColor(lavender); typeface = Typeface.create(plex, Typeface.NORMAL)
+                text = entry.body; textSize = 16f; setTextColor(lavender); typeface = Typeface.create(plex, Typeface.NORMAL)
                 gravity = Gravity.START; includeFontPadding = true; setLineSpacing(dp(5).toFloat(), 1.08f)
             }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = if (entry.title.isBlank()) dp(8) else 0 })
             if (entry.feelings.isNotEmpty()) card.addView(label("MOOD.LOG / " + entry.feelings.keys.joinToString(" · ") + entry.feelings.filterValues { it == "avassalador" }.keys.joinToString("") { "  ◆ " + it.uppercase() }, 8f, violet).apply { gravity = Gravity.START; setPadding(0, dp(10), 0, dp(2)) })
@@ -556,7 +556,7 @@ class MainActivity : Activity() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
         val title = terminalInput("Título do fragmento", entry.title)
         val body = terminalInput("Descrição", entry.body, true)
-        val music = terminalInput("¿Qué estuviste escuchando?", entry.music)
+        val music = terminalInput("O que você esteve ouvindo?", entry.music)
         val photos = entry.photos.toMutableList()
         activePhotoSelection = photos
         activePhotoOriginals = entry.photos.toSet()
@@ -638,7 +638,7 @@ class MainActivity : Activity() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
         val title = terminalInput("Título do fragmento")
         val body = terminalInput("Descrição", multiline = true)
-        val music = terminalInput("¿Qué estuviste escuchando?");
+        val music = terminalInput("O que você esteve ouvindo?");
         val photos = mutableListOf<String>()
         activePhotoSelection = photos
         activePhotoOriginals = emptySet()
