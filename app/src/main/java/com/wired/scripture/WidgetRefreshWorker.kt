@@ -55,14 +55,14 @@ class WidgetRefreshWorker(appContext: Context, params: WorkerParameters) : Corou
             val city = try {
                 if (Geocoder.isPresent()) {
                     @Suppress("DEPRECATION")
-                    Geocoder(applicationContext, Locale("pt", "BR"))
+                    Geocoder(applicationContext, Locale("es", "AR"))
                         .getFromLocation(location.latitude, location.longitude, 1)
                         ?.firstOrNull()
                         ?.let { address -> address.locality ?: address.subAdminArea ?: address.adminArea }
                 } else null
             } catch (_: Exception) { null }
             val place = city?.takeIf { it.isNotBlank() } ?: "LOCALIDAD NO DISPONIBLE"
-            val label = String.format(Locale("pt", "BR"), "%.1f°C", temp) + "  " + place.uppercase(Locale("pt", "BR"))
+            val label = String.format(Locale("es", "AR"), "%.1f°C", temp) + "  " + place.uppercase(Locale("es", "AR"))
             prefs.edit().putString("label", label).putFloat("temperature", temp.toFloat()).putInt("weather_code", weatherCode).putString("place", place).putLong("updated_at", System.currentTimeMillis()).apply()
         } finally { connection.disconnect() }
     }
