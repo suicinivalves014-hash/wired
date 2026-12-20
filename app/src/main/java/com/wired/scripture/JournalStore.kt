@@ -25,6 +25,7 @@ class JournalStore(context: Context) : SQLiteOpenHelper(context.applicationConte
         require(music.isNotBlank()) { "Responda o que você estava ouvindo (ou escreva: Nada hoje)." }
         val now = System.currentTimeMillis()
         val entryId = id ?: UUID.randomUUID().toString()
+        val previousPhotos = if (id != null) entries().firstOrNull { it.id == id }?.photos.orEmpty() else emptyList()
         val zone = ZoneId.systemDefault().id
         val payload = JSONObject().put("title", title).put("body", body)
             .put("location", location).put("feelings", JSONObject(feelings)).put("prompt", prompt).put("music", music).put("photos", org.json.JSONArray(photos)).toString()
@@ -33,6 +34,7 @@ class JournalStore(context: Context) : SQLiteOpenHelper(context.applicationConte
             "INSERT OR REPLACE INTO entries(id,created_at,updated_at,timezone_id,encrypted_payload) VALUES(?,?,?,?,?)",
             arrayOf(entryId, now, now, zone, encrypted)
         )
+        (previousPhotos - photos.toSet()).forEach { name -> File(mediaDir, name).delete() }
         return entryId
     }
     fun entries(): List<JournalEntry> = readableDatabase.rawQuery(
