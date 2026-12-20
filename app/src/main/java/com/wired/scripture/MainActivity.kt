@@ -476,6 +476,7 @@ class MainActivity : Activity() {
         val title = EditText(this).apply { setText(entry.title); hint = "TITLE"; setTextColor(lavender); setHintTextColor(muted) }
         val body = EditText(this).apply { setText(entry.body); minLines = 6; gravity = Gravity.TOP; setTextColor(lavender); setHintTextColor(muted) }
         box.addView(title); box.addView(body)
+        val feelings = addFeelingPicker(box, entry.feelings)
         AlertDialog.Builder(this).setTitle("chemandu.exe // edit entry").setView(box)
             .setNegativeButton("CANCEL", null)
             .setPositiveButton("SAVE") { _, _ ->
@@ -491,6 +492,8 @@ class MainActivity : Activity() {
         val title = EditText(this).apply { hint = "TITLE (OPTIONAL)"; setTextColor(lavender); setHintTextColor(muted) }
         val body = EditText(this).apply { hint = "Write what you want to remember..."; minLines = 6; gravity = Gravity.TOP; setTextColor(lavender); setHintTextColor(muted) }
         val includeLocation = CheckBox(this).apply { text = "Attach current location (optional)"; setTextColor(green) }
+        box.addView(title); box.addView(body)
+        val feelings = addFeelingPicker(box, emptyMap())
         box.addView(includeLocation)
         AlertDialog.Builder(this).setTitle("chemandu.exe // new entry").setView(box)
             .setNegativeButton("CANCEL", null)
