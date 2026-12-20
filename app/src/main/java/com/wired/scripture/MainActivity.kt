@@ -113,7 +113,7 @@ class MainActivity : Activity() {
                 override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
                     selectedBook = books[position].id
                     selectedChapter = 1
-                    if (currentTab == "READ") showRead()
+                    if (selectedBook != books[position].id && currentTab == "READ") showRead()
                 }
             }
         }
@@ -202,14 +202,32 @@ class MainActivity : Activity() {
             })
             content.addView(label(entry.body, 11f, lavender).apply { gravity = Gravity.START })
             if (!entry.location.isNullOrBlank()) content.addView(label("LOCATION: ${entry.location}", 8f, muted).apply { gravity = Gravity.START })
-            content.addView(actionButton("[ DELETE ENTRY ]") {
+            val entryActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            entryActions.addView(actionButton("[ EDIT ]") { editJournalEntry(entry) }, LinearLayout.LayoutParams(0, dp(38), 1f))
+            entryActions.addView(actionButton("[ DELETE ]") {
                 AlertDialog.Builder(this).setMessage("Delete this private entry?")
                     .setNegativeButton("CANCEL", null).setPositiveButton("DELETE") { _, _ ->
                         journal.delete(entry.id); showJournal()
                     }.show()
-            })
+            }, LinearLayout.LayoutParams(0, dp(38), 1f))
+            content.addView(entryActions)
         }
         content.addView(label("C:\\WIRED\\CHEMANDU> _", 10f, green))
+    }
+
+    private fun editJournalEntry(entry: JournalEntry) {
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
+        val title = EditText(this).apply { setText(entry.title); hint = "TITLE"; setTextColor(lavender); setHintTextColor(muted) }
+        val body = EditText(this).apply { setText(entry.body); minLines = 6; gravity = Gravity.TOP; setTextColor(lavender); setHintTextColor(muted) }
+        box.addView(title); box.addView(body)
+        AlertDialog.Builder(this).setTitle("chemandu.exe // edit entry").setView(box)
+            .setNegativeButton("CANCEL", null)
+            .setPositiveButton("SAVE") { _, _ ->
+                if (!body.text.isNullOrBlank()) {
+                    journal.save(title.text.toString(), body.text.toString(), entry.location, entry.id)
+                    showJournal()
+                }
+            }.show()
     }
 
     private fun newJournalEntry() {
