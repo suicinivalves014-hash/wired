@@ -8,7 +8,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.util.UUID
 
-data class JournalEntry(val id: String, val createdAt: Long, val zone: String, val title: String, val body: String, val location: String?)
+data class JournalEntry(val id: String, val createdAt: Long, val zone: String, val title: String, val body: String, val location: String?, val feelings: Map<String, String> = emptyMap())
 
 class JournalStore(context: Context) : SQLiteOpenHelper(context.applicationContext, "chemandu.db", null, 1) {
     override fun onCreate(db: SQLiteDatabase) {
@@ -16,13 +16,13 @@ class JournalStore(context: Context) : SQLiteOpenHelper(context.applicationConte
         db.execSQL("CREATE INDEX idx_entries_date ON entries(created_at DESC)")
     }
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) { }
-    fun save(title: String, body: String, location: String? = null, id: String? = null): String {
+    fun save(title: String, body: String, location: String? = null, id: String? = null, feelings: Map<String, String> = emptyMap()): String {
         require(body.isNotBlank()) { "A reflexão não pode estar vazia." }
         val now = System.currentTimeMillis()
         val entryId = id ?: UUID.randomUUID().toString()
         val zone = ZoneId.systemDefault().id
         val payload = JSONObject().put("title", title).put("body", body)
-            .put("location", location).toString()
+            .put("location", location).put("feelings", JSONObject(feelings)).toString()
         val encrypted = JournalCrypto.encrypt(payload)
         writableDatabase.execSQL(
             "INSERT OR REPLACE INTO entries(id,created_at,updated_at,timezone_id,encrypted_payload) VALUES(?,?,?,?,?)",
@@ -36,7 +36,7 @@ class JournalStore(context: Context) : SQLiteOpenHelper(context.applicationConte
         while (c.moveToNext()) {
             val json = JSONObject(JournalCrypto.decrypt(c.getBlob(3)))
             add(JournalEntry(c.getString(0), c.getLong(1), c.getString(2),
-                json.optString("title"), json.optString("body"), json.optString("location").takeIf { it.isNotBlank() && it != "null" }))
+                json.optString("title"), json.optString("body"), json.optString("location").takeIf { it.isNotBlank() && it != "null" },\n                json.optJSONObject("feelings")?.let { obj -> buildMap { val keys = obj.keys(); while (keys.hasNext()) { val key = keys.next(); put(key, obj.optString(key)) } } } ?: emptyMap()))
         }
     } }
     fun delete(id: String) { writableDatabase.delete("entries", "id=?", arrayOf(id)) }
