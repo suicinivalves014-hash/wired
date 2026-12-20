@@ -107,7 +107,7 @@ object WiredWidgetUpdater {
      * phosphor palette instead of platform emoji or generic Material symbols.
      */
     private fun weatherBitmap(context: Context, code: Int, temp: Float, place: String): Bitmap {
-        val width = dp(context, 170f)
+        val width = dp(context, 124f)
         val height = dp(context, 52f)
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -182,10 +182,10 @@ object WiredWidgetUpdater {
             in 95..99 -> "STORM // 06"
             else -> "WX // NO SIGNAL"
         }
-        canvas.drawText(String.format(java.util.Locale("pt", "BR"), "%.1f°C", temp), dp(context, 42f).toFloat(), dp(context, 19f).toFloat(), tempPaint)
-        canvas.drawText(state, dp(context, 42f).toFloat(), dp(context, 32f).toFloat(), metaPaint)
+        canvas.drawText(String.format(java.util.Locale("pt", "BR"), "%.1f°C", temp), dp(context, 38f).toFloat(), dp(context, 18f).toFloat(), tempPaint)
+        canvas.drawText(state, dp(context, 42f).toFloat(), dp(context, 30f).toFloat(), metaPaint)
         val shortPlace = place.uppercase(java.util.Locale("pt", "BR")).take(12)
-        canvas.drawText(shortPlace, dp(context, 42f).toFloat(), dp(context, 43f).toFloat(), metaPaint)
+        canvas.drawText(shortPlace, dp(context, 42f).toFloat(), dp(context, 41f).toFloat(), metaPaint)
         return bitmap
     }
 
