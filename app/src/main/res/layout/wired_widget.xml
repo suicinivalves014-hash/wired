@@ -55,12 +55,13 @@
             android:textSize="38sp"
             android:fontFamily="@font/ibm_plex_mono" />
 
-        <View
+        <TextView
             android:layout_width="1dp"
             android:layout_height="34dp"
             android:layout_marginStart="5dp"
             android:layout_marginEnd="9dp"
-            android:background="#55483F66" />
+            android:background="#55483F66"
+            android:text="" />
 
         <ImageView
             android:id="@+id/widget_weather"
