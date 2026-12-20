@@ -248,7 +248,7 @@ class MainActivity : Activity() {
             while (c.moveToNext()) {
                 val ref = c.getString(0)
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-                row.addView(label("★  $ref", 14f, green).apply { gravity = Gravity.START }, LinearLayout.LayoutParams(0, dp(48), 1f))
+                row.addView(label(ref, 12f, green).apply { gravity = Gravity.START }, LinearLayout.LayoutParams(0, dp(48), 1f))
                 row.addView(label("[X]", 10f, muted).apply { setOnClickListener {
                     db.writableDatabase.delete("favorites", "verse_reference=?", arrayOf(ref)); showFavorites()
                 } })
