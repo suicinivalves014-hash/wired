@@ -61,6 +61,7 @@ class MainActivity : Activity() {
     private var activePhotoSelection: MutableList<String>? = null
     private var activePhotoStrip: LinearLayout? = null
     private var activePhotoOriginals: Set<String> = emptySet()
+    private var activeJournalDialog: AlertDialog? = null
     private val photoPickerRequest = 4201
     private var pendingFeelings: Map<String, String> = emptyMap()
     private val selectedFavoriteVerses = linkedMapOf<String, String>()
@@ -658,7 +659,9 @@ class MainActivity : Activity() {
                         }
                     }
                 }
+                activeJournalDialog = dialog
                 dialog.setOnDismissListener {
+                    if (activeJournalDialog === dialog) activeJournalDialog = null
                     if (!handingOffForSave) journal.discardPhotos(photos)
                     activePhotoSelection = null
                     activePhotoStrip = null
@@ -762,6 +765,8 @@ class MainActivity : Activity() {
             activePhotoSelection = null
             activePhotoStrip = null
             activePhotoOriginals = emptySet()
+            activeJournalDialog?.dismiss()
+            activeJournalDialog = null
             pendingLocation = false
             showJournal()
             Toast.makeText(this, "ENTRADA ENCRIPTADA Y GUARDADA", Toast.LENGTH_SHORT).show()
