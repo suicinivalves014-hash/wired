@@ -135,40 +135,40 @@ object WiredWidgetUpdater {
                 setInt(R.id.widget_root, "setBackgroundColor", panelColor)
                 setImageViewBitmap(
                     R.id.widget_header,
-                    textBitmap(context, "THE WIRED ▪", dp(context, 130f), 10f, COLOR_TEXT, true)
+                    textBitmap(context, "THE WIRED ▪", dp(context, 140f), 11f, COLOR_TEXT, true)
                 )
                 setImageViewBitmap(
                     R.id.widget_online,
                     textBitmap(
-                        context, "● EN LÍNEA", dp(context, 110f), 8f, COLOR_MUTED,
+                        context, "● EN LÍNEA", dp(context, 116f), 9f, COLOR_MUTED,
                         align = Layout.Alignment.ALIGN_OPPOSITE
                     )
                 )
                 setImageViewBitmap(
                     R.id.widget_date,
-                    textBitmap(context, date, dp(context, 130f), 9f, COLOR_MUTED)
+                    textBitmap(context, date, dp(context, 140f), 10f, COLOR_MUTED)
                 )
                 setImageViewBitmap(
                     R.id.widget_day,
-                    textBitmap(context, slotLabel, dp(context, 220f), 8f, COLOR_ACCENT, true)
+                    textBitmap(context, slotLabel, dp(context, 240f), 9f, COLOR_ACCENT, true)
                 )
                 val weatherLabel = context.getSharedPreferences("wired_weather", Context.MODE_PRIVATE)
                     .getString("label", "CLIMA // ACTIVÁ LA UBICACIÓN") ?: "CLIMA // NO DISPONIBLE"
                 setImageViewBitmap(
                     R.id.widget_weather,
-                    textBitmap(context, weatherLabel, dp(context, 220f), 9f, "#39FF14", true)
+                    textBitmap(context, weatherLabel, dp(context, 240f), 10f, "#39FF14", true)
                 )
                 setImageViewBitmap(
                     R.id.widget_verse,
                     textBitmap(
-                        context, verse.text, contentWidthPx, 10.5f, COLOR_TEXT,
-                        maxLines = 14
+                        context, verse.text, contentWidthPx, 12f, COLOR_TEXT,
+                        maxLines = 18
                     )
                 )
                 setImageViewBitmap(
                     R.id.widget_reference,
                     textBitmap(
-                        context, verse.reference, contentWidthPx, 9f, COLOR_ACCENT, true
+                        context, verse.reference, contentWidthPx, 10.5f, COLOR_ACCENT, true
                     )
                 )
                 // Every visible widget region opens the exact passage currently displayed.
