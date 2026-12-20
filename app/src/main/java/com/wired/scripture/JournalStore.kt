@@ -17,6 +17,7 @@ data class JournalEntry(
     val body: String,
     val location: String?,
     val feelings: Map<String, String> = emptyMap(),
+    val tags: List<String> = emptyList(),
     val prompt: String? = null,
     val music: String = "",
     val photos: List<String> = emptyList()
@@ -74,6 +75,7 @@ class JournalStore(context: Context) :
             body = json.optString("body"),
             location = json.optString("location").takeIf { it.isNotBlank() && it != "null" },
             feelings = feelings,
+            tags = json.optJSONArray("tags")?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() } } ?: emptyList(),
             prompt = json.optString("prompt").takeIf { it.isNotBlank() && it != "null" },
             music = json.optString("music", ""),
             photos = photos
@@ -91,6 +93,7 @@ class JournalStore(context: Context) :
         location: String? = null,
         id: String? = null,
         feelings: Map<String, String> = emptyMap(),
+        tags: List<String> = emptyList(),
         prompt: String? = null,
         music: String,
         photos: List<String>? = null
@@ -126,6 +129,7 @@ class JournalStore(context: Context) :
             .put("body", body)
             .put("location", finalLocation)
             .put("feelings", JSONObject(finalFeelings))
+            .put("tags", org.json.JSONArray(tags.map { it.trim() }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }))
             .put("prompt", finalPrompt)
             .put("music", finalMusic)
             .put("photos", org.json.JSONArray(finalPhotos))
