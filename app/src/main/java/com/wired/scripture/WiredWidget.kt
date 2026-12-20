@@ -3,6 +3,8 @@ package com.wired.scripture
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
+import android.content.Intent
+import android.app.PendingIntent
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -118,6 +120,12 @@ object WiredWidgetUpdater {
         val contentWidthPx = dp(context, 256f)
 
         widgetIds.forEach { id ->
+            val openPassage = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra("wired_widget_reference", verse.reference)
+            }
+            val passageIntent = PendingIntent.getActivity(context, id, openPassage,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val views = RemoteViews(context.packageName, R.layout.wired_widget).apply {
                 val panelColor = Color.argb(
                     (panelOpacity * 255 / 100),
@@ -152,8 +160,8 @@ object WiredWidgetUpdater {
                 setImageViewBitmap(
                     R.id.widget_verse,
                     textBitmap(
-                        context, verse.text, contentWidthPx, 10f, COLOR_TEXT,
-                        maxLines = 4
+                        context, verse.text, contentWidthPx, 9f, COLOR_TEXT,
+                        maxLines = 12
                     )
                 )
                 setImageViewBitmap(
@@ -162,6 +170,9 @@ object WiredWidgetUpdater {
                         context, verse.reference, contentWidthPx, 9f, COLOR_ACCENT, true
                     )
                 )
+                setOnClickPendingIntent(R.id.widget_root, passageIntent)
+                setOnClickPendingIntent(R.id.widget_verse, passageIntent)
+                setOnClickPendingIntent(R.id.widget_reference, passageIntent)
             }
             manager.updateAppWidget(id, views)
         }
