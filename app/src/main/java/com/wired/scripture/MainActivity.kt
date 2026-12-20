@@ -44,6 +44,7 @@ class MainActivity : Activity() {
     private val journal by lazy { JournalStore(this) }
     private var selectedBook = 1
     private var selectedChapter = 1
+    private var pendingWidgetReference: String? = null
     private fun isFavorite(reference: String): Boolean {
         val db = WiredDatabase(this)
         return db.readableDatabase.rawQuery("SELECT 1 FROM favorites WHERE verse_reference=?", arrayOf(reference)).use { it.moveToFirst() }
@@ -56,6 +57,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         scheduleWidgetRefresh()
+        consumeWidgetPassage(intent)
         renderShell()
         showTab("READ")
         WiredWidgetUpdater.updateAll(applicationContext)
@@ -220,8 +222,38 @@ class MainActivity : Activity() {
                 gravity = Gravity.START; includeFontPadding = true
                 setLineSpacing(dp(7).toFloat(), 1.12f)
             }, LinearLayout.LayoutParams(-1, -2))
+            card.tag = reference
             content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         }
+        pendingWidgetReference?.let { reference ->
+            content.post {
+                val target = (0 until content.childCount).map { content.getChildAt(it) }.firstOrNull { it.tag == reference }
+                if (target != null) (content.parent as? ScrollView)?.smoothScrollTo(0, target.top)
+                pendingWidgetReference = null
+            }
+        }
+    }
+
+    private fun consumeWidgetPassage(source: Intent?) {
+        val reference = source?.getStringExtra("wired_widget_reference") ?: return
+        val split = reference.lastIndexOf(' ')
+        if (split <= 0) return
+        val bookName = reference.substring(0, split)
+        val parts = reference.substring(split + 1).split(':')
+        if (parts.size < 2) return
+        fun norm(value: String): String = Normalizer.normalize(value, Normalizer.Form.NFD)
+            .replace(Regex("\\\\p{Mn}+"), "").lowercase().replace(Regex("[^a-z0-9]"), "")
+        val book = bible.books().firstOrNull { norm(it.name) == norm(bookName) } ?: return
+        selectedBook = book.id
+        selectedChapter = (parts[0].toIntOrNull() ?: 1).coerceIn(1, book.chapterCount)
+        pendingWidgetReference = book.name + " " + selectedChapter + ":" + (parts[1].takeWhile { it.isDigit() }.toIntOrNull() ?: 1)
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        consumeWidgetPassage(intent)
+        showTab("READ")
     }
 
     private fun toggleFavorite(reference: String) {
@@ -293,7 +325,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        shareButton.text = if (selectedFavoriteVerses.isEmpty()) "COMPARTIR" else "COMPARTIR " + selectedFavoriteVerses.size
+        shareButton.text = if (selectedFavoriteVerses.isEmpty()) "ARMAR MENSAJE" else "ARMAR MENSAJE · " + selectedFavoriteVerses.size
         shareButton.visibility = if (selectedFavoriteVerses.isEmpty()) View.GONE else View.VISIBLE
         content.addView(shareButton)
         val db = WiredDatabase(this)
