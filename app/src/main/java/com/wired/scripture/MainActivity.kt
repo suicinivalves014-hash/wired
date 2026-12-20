@@ -8,6 +8,8 @@ import android.Manifest.permission.POST_NOTIFICATIONS
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.Intent
+import android.net.Uri
+import android.graphics.BitmapFactory
 import android.location.Location
 import android.location.LocationManager
 import android.os.Build
@@ -54,6 +56,9 @@ class MainActivity : Activity() {
     private var pendingJournal: Pair<String, String>? = null
     private var pendingLocation = false
     private var pendingPrompt: String? = null
+    private var pendingMusic: String = ""
+    private var pendingPhotos: List<String> = emptyList()
+    private val photoPickerRequest = 4201
     private var pendingFeelings: Map<String, String> = emptyMap()
     private val selectedFavoriteVerses = linkedMapOf<String, String>()
     private val selectedVerses = linkedMapOf<String, String>()
@@ -423,6 +428,8 @@ class MainActivity : Activity() {
             }
             card.addView(label("FRAGMENT_" + (entries.size - index).toString().padStart(3, '0') + "  //  " + time, 8f, muted, true).apply { gravity = Gravity.START; letterSpacing = 0.04f })
             if (!entry.prompt.isNullOrBlank()) card.addView(label("DAILY QUESTION // " + entry.prompt, 10f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(6)) })
+            if (entry.music.isNotBlank()) card.addView(label("¿QUÉ ESTUVISTE ESCUCHANDO? // " + entry.music, 9f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(4)) })
+            if (entry.photos.isNotEmpty()) card.addView(photoStrip(entry.photos, false))
             if (entry.title.isNotBlank()) card.addView(label(entry.title.uppercase(), 12f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(6)) })
             card.addView(TextView(this).apply {
                 text = entry.body; textSize = 14f; setTextColor(lavender); typeface = Typeface.create(plex, Typeface.NORMAL)
@@ -532,17 +539,23 @@ class MainActivity : Activity() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
         val title = terminalInput("TÍTULO (OPCIONAL)", entry.title)
         val body = terminalInput("Escreva o que você quer guardar...", entry.body, true)
+        val music = terminalInput("¿Qué estuviste escuchando? (obrigatório)", entry.music)
+        val photos = entry.photos.toMutableList()
         if (!entry.prompt.isNullOrBlank()) {
             box.addView(label("DAILY FRAGMENT // CHEMANDU", 9f, green, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(8)) })
             box.addView(label(entry.prompt, 16f, lavender, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(12)) })
         }
         box.addView(title); box.addView(body)
+        box.addView(label("MUSIC.LOG // O QUE VOCÊ OUVIU HOJE", 10f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(14), 0, dp(5)) })
+        box.addView(music)
+        box.addView(actionButton("＋ ADICIONAR FOTOGRAFIAS") { openPhotoPicker() })
+        box.addView(photoStrip(photos, true))
         val feelings = addFeelingPicker(box, entry.feelings)
         val dialog = AlertDialog.Builder(this).setTitle("CHEMANDU // REWRITE FRAGMENT").setView(ScrollView(this).apply { addView(box) })
             .setNegativeButton("CANCEL", null)
             .setPositiveButton("GUARDAR") { _, _ ->
-                if (!body.text.isNullOrBlank()) {
-                    journal.save(title.text.toString(), body.text.toString(), entry.location, entry.id, feelings, entry.prompt)
+                if (!body.text.isNullOrBlank() && !music.text.isNullOrBlank()) {
+                    journal.save(title.text.toString(), body.text.toString(), entry.location, entry.id, feelings, entry.prompt, music.text.toString(), photos)
                     showJournal()
                 }
             }.create()
@@ -576,12 +589,18 @@ class MainActivity : Activity() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
         val title = terminalInput("TÍTULO (OPCIONAL)")
         val body = terminalInput("Escreva o que você quer guardar...", multiline = true)
+        val music = terminalInput("¿Qué estuviste escuchando? (obrigatório)", "");
+        val photos = mutableListOf<String>()
         if (!prompt.isNullOrBlank()) {
             box.addView(label("DAILY FRAGMENT // CHEMANDU", 9f, green, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(8)) })
             box.addView(label(prompt, 16f, lavender, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(12)) })
         }
         val includeLocation = CheckBox(this).apply { text = "Adjuntar ubicación actual (opcional)"; setTextColor(green) }
         box.addView(title); box.addView(body)
+        box.addView(label("MUSIC.LOG // O QUE VOCÊ OUVIU HOJE", 10f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(14), 0, dp(5)) })
+        box.addView(music)
+        box.addView(actionButton("＋ ADICIONAR FOTOGRAFIAS") { openPhotoPicker() })
+        box.addView(photoStrip(photos, true))
         val feelings = addFeelingPicker(box, emptyMap())
         box.addView(includeLocation)
         AlertDialog.Builder(this).setTitle("chemandu.exe // nueva entrada").setView(ScrollView(this).apply { addView(box) })
@@ -589,9 +608,12 @@ class MainActivity : Activity() {
             .setPositiveButton("GUARDAR", null).create().also { dialog ->
                 dialog.setOnShowListener {
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                        if (body.text.isNullOrBlank()) { body.error = "Write something first"; return@setOnClickListener }
+                        if (body.text.isNullOrBlank()) { body.error = "Escreva alguma coisa."; return@setOnClickListener }
+                        if (music.text.isNullOrBlank()) { music.error = "Responda ou escreva: Nada hoje."; return@setOnClickListener }
                         pendingJournal = title.text.toString() to body.text.toString()
                         pendingPrompt = prompt
+                        pendingMusic = music.text.toString().trim()
+                        pendingPhotos = photos.toList()
                         pendingFeelings = feelings.toMap()
                         pendingLocation = includeLocation.isChecked
                         if (pendingLocation && !hasLocationPermission()) {
@@ -606,6 +628,48 @@ class MainActivity : Activity() {
                 dialog.show()
                 styleJournalDialog(dialog)
             }
+    }
+
+    private fun openPhotoPicker() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "image/*"
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        }
+        startActivityForResult(intent, photoPickerRequest)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != photoPickerRequest || resultCode != RESULT_OK || data == null) return
+        val selected = mutableListOf<Uri>()
+        data.clipData?.let { clip -> for (i in 0 until clip.itemCount) selected.add(clip.getItemAt(i).uri) }
+        data.data?.let { if (selected.isEmpty()) selected.add(it) }
+        try {
+            val stored = selected.mapNotNull { uri -> contentResolver.openInputStream(uri)?.use { journal.storePhoto(it) } }
+            pendingPhotos = (pendingPhotos + stored).distinct()
+            Toast.makeText(this, "${stored.size} FOTO(S) ADICIONADA(S)", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Não foi possível adicionar a foto: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun photoStrip(names: MutableList<String>, editable: Boolean): LinearLayout {
+        val strip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8), 0, dp(8)) }
+        names.toList().forEach { name ->
+            val item = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(4), dp(4), dp(4), dp(4)) }
+            val bitmap = journal.photoBytes(name)?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+            if (bitmap != null) item.addView(ImageView(this).apply {
+                setImageBitmap(bitmap); scaleType = ImageView.ScaleType.CENTER_CROP
+            }, LinearLayout.LayoutParams(dp(104), dp(104)))
+            if (editable) item.addView(actionButton("× REMOVER") {
+                names.remove(name)
+                strip.removeAllViews()
+                strip.addView(photoStrip(names, true))
+            })
+            strip.addView(item)
+        }
+        return strip
     }
 
     private fun hasLocationPermission() =
@@ -632,9 +696,11 @@ class MainActivity : Activity() {
     private fun saveJournal(location: String?) {
         val item = pendingJournal ?: return
         try {
-            journal.save(item.first, item.second, location, feelings = pendingFeelings, prompt = pendingPrompt)
+            journal.save(item.first, item.second, location, feelings = pendingFeelings, prompt = pendingPrompt, music = pendingMusic, photos = pendingPhotos)
             pendingJournal = null
             pendingPrompt = null
+            pendingMusic = ""
+            pendingPhotos = emptyList()
             pendingLocation = false
             showJournal()
             Toast.makeText(this, "ENTRADA ENCRIPTADA Y GUARDADA", Toast.LENGTH_SHORT).show()
