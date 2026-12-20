@@ -684,8 +684,7 @@ class MainActivity : Activity() {
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
                 val targetPixels = dp(208)
                 var sampleSize = 1
-                while (bounds.outWidth / (sampleSize * 2) >= targetPixels &&
-                    bounds.outHeight / (sampleSize * 2) >= targetPixels) {
+                while (maxOf(bounds.outWidth, bounds.outHeight) / (sampleSize * 2) >= targetPixels) {
                     sampleSize *= 2
                 }
                 BitmapFactory.decodeByteArray(
