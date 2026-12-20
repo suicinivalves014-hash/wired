@@ -38,19 +38,34 @@
         android:background="#55483F66"
         android:text="" />
 
-    <TextClock
-        android:id="@+id/widget_clock"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:format12Hour="HH:mm"
-        android:format24Hour="HH:mm"
-        android:textColor="#A98BD5"
-        android:textSize="31sp"
-        android:fontFamily="@font/ibm_plex_mono" />
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextClock
+            android:id="@+id/widget_clock"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:format12Hour="HH:mm"
+            android:format24Hour="HH:mm"
+            android:textColor="#B58AE8"
+            android:textSize="38sp"
+            android:fontFamily="@font/ibm_plex_mono" />
+
+        <ImageView
+            android:id="@+id/widget_weather"
+            android:layout_width="150dp"
+            android:layout_height="42dp"
+            android:scaleType="fitEnd"
+            android:contentDescription="Clima atual" />
+    </LinearLayout>
 
     <ImageView
         android:id="@+id/widget_date"
-        android:layout_width="130dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:adjustViewBounds="true"
         android:scaleType="fitStart"
@@ -65,14 +80,7 @@
         android:scaleType="fitStart"
         android:contentDescription="Frecuencia del pasaje" />
 
-    <ImageView
-        android:id="@+id/widget_weather"
-        android:layout_width="220dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:adjustViewBounds="true"
-        android:scaleType="fitStart"
-        android:contentDescription="Temperatura de tu ubicación" />
+
 
     <ImageView
         android:id="@+id/widget_verse"
