@@ -246,20 +246,22 @@ class MainActivity : Activity() {
     private fun showFavorites() {
         content.addView(label("RESALTADOS // PASAJES GUARDADOS", 16f, green, true))
         val db = WiredDatabase(this)
-        db.readableDatabase.rawQuery("SELECT verse_reference,created_at FROM favorites ORDER BY created_at DESC", null).use { c ->
-            if (c.count == 0) content.addView(label("TODAVÍA NO TENÉS PASAJES GUARDADOS.", 14f, muted))
+        db.readableDatabase.rawQuery("SELECT verse_reference FROM favorites ORDER BY created_at DESC", null).use { c ->
             while (c.moveToNext()) {
                 val ref = c.getString(0)
-                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-                row.addView(label(ref, 12f, green).apply { gravity = Gravity.START }, LinearLayout.LayoutParams(0, dp(48), 1f))
-                row.addView(label("[X]", 10f, muted).apply { setOnClickListener {
-                    db.writableDatabase.delete("favorites", "verse_reference=?", arrayOf(ref)); showFavorites()
-                } })
-                content.addView(row)
+                val match = Regex("^(.+) (\\\\d+):(\\\\d+)$").find(ref)
+                val book = match?.groupValues?.get(1)?.let { n -> bible.books().firstOrNull { it.name.equals(n, true) } }
+                val chapter = match?.groupValues?.get(2)?.toIntOrNull()
+                val number = match?.groupValues?.get(3)?.toIntOrNull()
+                val verseText = if (book != null && chapter != null && number != null) bible.verses(book.id, chapter).firstOrNull { it.number == number }?.text else null
+                val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(12), dp(12), dp(12)) }
+                card.addView(label(ref, 12f, green, true).apply { gravity = Gravity.START })
+                card.addView(TextView(this).apply { text = verseText ?: "No se encontró el texto."; textSize = 17f; setTextColor(lavender); typeface = Typeface.create("serif", Typeface.NORMAL); gravity = Gravity.START; setLineSpacing(dp(6).toFloat(), 1.1f) })
+                content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
             }
         }
+        db.close()
     }
-
     private fun showJournal() {
         content.addView(label("C:\\WIRED\\CHEMANDU> chemandu.exe", 13f, green, true))
         content.addView(label("PRIVATE MEMORY ARCHIVE", 16f, lavender, true).apply { setPadding(0, dp(12), 0, dp(4)) })
