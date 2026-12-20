@@ -266,7 +266,8 @@ class MainActivity : Activity() {
         if (parts.size < 2) return
         fun norm(value: String): String = Normalizer.normalize(value, Normalizer.Form.NFD)
             .replace(Regex("\\p{M}+"), "").lowercase().replace(Regex("[^a-z0-9]"), "")
-        val book = bible.books().firstOrNull { norm(it.name) == norm(bookName) } ?: return
+        val bookId = bible.resolveBookId(bookName) ?: return
+        val book = bible.books().firstOrNull { it.id == bookId } ?: return
         selectedBook = book.id
         selectedChapter = (parts[0].toIntOrNull() ?: 1).coerceIn(1, book.chapterCount)
         pendingWidgetReference = book.name + " " + selectedChapter + ":" + (parts[1].takeWhile { it.isDigit() }.toIntOrNull() ?: 1)
@@ -309,8 +310,8 @@ class MainActivity : Activity() {
         fun normalize(value: String): String = Normalizer.normalize(value, Normalizer.Form.NFD)
             .replace(Regex("\\p{Mn}+"), "").lowercase().replace(Regex("[^a-z0-9]"), "")
         val wanted = normalize(rawBookName)
-        val book = bible.books().firstOrNull { normalize(it.name) == wanted } ?: return null
-        return bible.verses(book.id, chapter).firstOrNull { it.number == verseNumber }?.text
+        val bookId = bible.resolveBookId(rawBookName) ?: return null
+        return bible.verses(bookId, chapter).firstOrNull { it.number == verseNumber }?.text
     }
 
     private fun favoriteOrder(reference: String): Triple<Int, Int, Int> {
@@ -318,9 +319,7 @@ class MainActivity : Activity() {
             ?: return Triple(Int.MAX_VALUE, Int.MAX_VALUE, Int.MAX_VALUE)
         val name = Normalizer.normalize(match.groupValues[1], Normalizer.Form.NFD)
             .replace(Regex("\\p{Mn}+"), "").lowercase()
-        val bookId = bible.books().firstOrNull {
-            Normalizer.normalize(it.name, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase() == name
-        }?.id ?: Int.MAX_VALUE
+        val bookId = bible.resolveBookId(match.groupValues[1]) ?: Int.MAX_VALUE
         return Triple(bookId, match.groupValues[2].toIntOrNull() ?: Int.MAX_VALUE,
             match.groupValues[3].toIntOrNull() ?: Int.MAX_VALUE)
     }
@@ -439,7 +438,7 @@ class MainActivity : Activity() {
                 text = entry.body; textSize = 14f; setTextColor(lavender); typeface = Typeface.create(plex, Typeface.NORMAL)
                 gravity = Gravity.START; includeFontPadding = true; setLineSpacing(dp(5).toFloat(), 1.08f)
             }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = if (entry.title.isBlank()) dp(8) else 0 })
-            if (entry.feelings.isNotEmpty()) card.addView(label("FEELING.LOG / " + entry.feelings.keys.joinToString(" · ") + entry.feelings.filterValues { it == "avassalador" }.keys.joinToString("") { "  ◆ " + it.uppercase() }, 8f, violet).apply { gravity = Gravity.START; setPadding(0, dp(10), 0, dp(2)) })
+            if (entry.feelings.isNotEmpty()) card.addView(label("MOOD.LOG / " + entry.feelings.keys.joinToString(" · ") + entry.feelings.filterValues { it == "avassalador" }.keys.joinToString("") { "  ◆ " + it.uppercase() }, 8f, violet).apply { gravity = Gravity.START; setPadding(0, dp(10), 0, dp(2)) })
             if (!entry.location.isNullOrBlank()) card.addView(label("COORDINATES // " + entry.location, 8f, muted).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, 0) })
             val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10), 0, 0) }
             actions.addView(actionButton("↗ EDIT") { editJournalEntry(entry) }.apply { setTextColor(lavender) }, LinearLayout.LayoutParams(0, dp(36), 1f).apply { marginEnd = dp(6) })
@@ -463,11 +462,11 @@ class MainActivity : Activity() {
             "Melancólico", "Enamorado", "Inspirado", "Entusiasmado",
             "Agradecido", "Indiferente"
         )
-        container.addView(label("¿CÓMO TE SENTÍAS?", 12f, violet, true).apply {
+        container.addView(label("MOOD // ¿CÓMO TE SENTÍAS?", 12f, violet, true).apply {
             gravity = Gravity.START
             setPadding(0, dp(14), 0, dp(5))
         })
-        container.addView(label("Elegí los que quieras. Si querés destacar uno, mantenelo presionado.", 9f, muted).apply {
+        container.addView(label("Elegí al menos uno. Mantené presionado para destacar su intensidad.", 9f, muted).apply {
             gravity = Gravity.START
             setPadding(0, 0, 0, dp(7))
         })
@@ -541,8 +540,8 @@ class MainActivity : Activity() {
 
     private fun editJournalEntry(entry: JournalEntry) {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
-        val title = terminalInput("TÍTULO (OPCIONAL)", entry.title)
-        val body = terminalInput("Escreva o que você quer guardar...", entry.body, true)
+        val title = terminalInput("Título do fragmento", entry.title)
+        val body = terminalInput("Descrição", entry.body, true)
         val music = terminalInput("¿Qué estuviste escuchando?", entry.music)
         val photos = entry.photos.toMutableList()
         activePhotoSelection = photos
@@ -615,9 +614,9 @@ class MainActivity : Activity() {
 
     private fun newJournalEntry(prompt: String? = null) {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
-        val title = terminalInput("TÍTULO (OPCIONAL)")
-        val body = terminalInput("Escreva o que você quer guardar...", multiline = true)
-        val music = terminalInput("¿Qué estuviste escuchando? (obrigatório)", "");
+        val title = terminalInput("Título do fragmento")
+        val body = terminalInput("Descrição", multiline = true)
+        val music = terminalInput("¿Qué estuviste escuchando?");
         val photos = mutableListOf<String>()
         activePhotoSelection = photos
         activePhotoOriginals = emptySet()
@@ -641,8 +640,10 @@ class MainActivity : Activity() {
             .setPositiveButton("GUARDAR", null).create().also { dialog ->
                 dialog.setOnShowListener {
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                        if (body.text.isNullOrBlank()) { body.error = "Escreva alguma coisa."; return@setOnClickListener }
-                        if (music.text.isNullOrBlank()) { music.error = "Responda ou escreva: Nada hoje."; return@setOnClickListener }
+                        if (title.text.isNullOrBlank()) { title.error = "Dê um título para este fragmento."; return@setOnClickListener }
+                        if (body.text.isNullOrBlank()) { body.error = "Escreva uma descrição."; return@setOnClickListener }
+                        if (music.text.isNullOrBlank()) { music.error = "Informe o que você estava ouvindo (ou escreva: Nada hoy)."; return@setOnClickListener }
+                        if (feelings.isEmpty()) { Toast.makeText(this, "Escolha ao menos um mood.", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
                         pendingJournal = title.text.toString() to body.text.toString()
                         pendingPrompt = prompt
                         pendingMusic = music.text.toString().trim()
