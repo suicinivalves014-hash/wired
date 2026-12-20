@@ -654,7 +654,7 @@ class MainActivity : Activity() {
                         } else if (pendingLocation) {
                             dialog.dismiss(); captureLocationAndSave()
                         } else {
-                            saveJournal(null); dialog.dismiss()
+                            if (saveJournal(null)) dialog.dismiss() else handingOffForSave = false
                         }
                     }
                 }
@@ -751,8 +751,8 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun saveJournal(location: String?) {
-        val item = pendingJournal ?: return
+    private fun saveJournal(location: String?): Boolean {
+        val item = pendingJournal ?: return false
         try {
             journal.save(item.first, item.second, location, feelings = pendingFeelings, prompt = pendingPrompt, music = pendingMusic, photos = pendingPhotos)
             pendingJournal = null
@@ -765,8 +765,10 @@ class MainActivity : Activity() {
             pendingLocation = false
             showJournal()
             Toast.makeText(this, "ENTRADA ENCRIPTADA Y GUARDADA", Toast.LENGTH_SHORT).show()
+            return true
         } catch (e: Exception) {
             Toast.makeText(this, "No se pudo guardar la entrada: ${e.message}", Toast.LENGTH_LONG).show()
+            return false
         }
     }
 
