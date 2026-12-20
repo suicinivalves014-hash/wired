@@ -49,6 +49,7 @@ class MainActivity : Activity() {
     }
     private var pendingJournal: Pair<String, String>? = null
     private var pendingLocation = false
+    private val selectedFavoriteVerses = linkedMapOf<String, String>()
     private val selectedVerses = linkedMapOf<String, String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -89,7 +90,7 @@ class MainActivity : Activity() {
         }
         nav.addView(primary)
         val secondary = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        listOf("the_wired.exe", "TERMINAL").forEach { tab ->
+        listOf("chemandu.exe", "TERMINAL").forEach { tab ->
             secondary.addView(label(tab, 10f, if (currentTab == tab) lavender else muted, true).apply {
                 gravity = Gravity.CENTER
                 setPadding(dp(14), dp(7), dp(14), dp(7))
@@ -114,7 +115,7 @@ class MainActivity : Activity() {
         when (tab) {
             "READ" -> showRead()
             "FAVORITES" -> showFavorites()
-            "the_wired.exe" -> showJournal()
+            "chemandu.exe" -> showJournal()
             "TERMINAL" -> showTerminal()
             else -> showSettings()
         }
@@ -245,18 +246,63 @@ class MainActivity : Activity() {
 
     private fun showFavorites() {
         content.addView(label("RESALTADOS // PASAJES GUARDADOS", 16f, green, true))
+        content.addView(label("SELECCIONÁ LOS VERSÍCULOS QUE QUERÉS COMPARTIR.", 10f, muted))
+        val shareButton = actionButton("COMPARTIR SELECCIONADOS") {
+            if (selectedFavoriteVerses.isEmpty()) {
+                Toast.makeText(this, "SELECCIONÁ AL MENOS UN VERSÍCULO", Toast.LENGTH_SHORT).show()
+            } else {
+                val body = selectedFavoriteVerses.entries.joinToString("\n\n") { (reference, verse) ->
+                    "$verse\n$reference"
+                }
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, "$body\n\n— WIRED")
+                }
+                startActivity(Intent.createChooser(send, "COMPARTIR POR"))
+            }
+        }
+        content.addView(shareButton)
         val db = WiredDatabase(this)
         db.readableDatabase.rawQuery("SELECT verse_reference FROM favorites ORDER BY created_at DESC", null).use { c ->
             while (c.moveToNext()) {
                 val ref = c.getString(0)
-                val match = Regex("^(.+) (\\\\d+):(\\\\d+)$").find(ref)
+                val match = Regex("^(.+) (\\d+):(\\d+)$").find(ref)
                 val book = match?.groupValues?.get(1)?.let { n -> bible.books().firstOrNull { it.name.equals(n, true) } }
                 val chapter = match?.groupValues?.get(2)?.toIntOrNull()
                 val number = match?.groupValues?.get(3)?.toIntOrNull()
-                val verseText = if (book != null && chapter != null && number != null) bible.verses(book.id, chapter).firstOrNull { it.number == number }?.text else null
-                val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(12), dp(12), dp(12)) }
+                val verseText = if (book != null && chapter != null && number != null)
+                    bible.verses(book.id, chapter).firstOrNull { it.number == number }?.text else null
+                val fullText = verseText ?: "No se encontró el texto."
+                val card = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(12), dp(12), dp(12), dp(12))
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(Color.argb(24, 57, 255, 20))
+                        cornerRadius = dp(5).toFloat()
+                    }
+                }
                 card.addView(label(ref, 12f, green, true).apply { gravity = Gravity.START })
-                card.addView(TextView(this).apply { text = verseText ?: "No se encontró el texto."; textSize = 17f; setTextColor(lavender); typeface = Typeface.create("serif", Typeface.NORMAL); gravity = Gravity.START; setLineSpacing(dp(6).toFloat(), 1.1f) })
+                card.addView(TextView(this).apply {
+                    text = fullText
+                    textSize = 17f
+                    setTextColor(lavender)
+                    typeface = Typeface.create("serif", Typeface.NORMAL)
+                    gravity = Gravity.START
+                    includeFontPadding = true
+                    setLineSpacing(dp(6).toFloat(), 1.1f)
+                })
+                card.addView(CheckBox(this).apply {
+                    text = "SELECCIONAR"
+                    setTextColor(green)
+                    buttonTintList = android.content.res.ColorStateList.valueOf(green)
+                    isChecked = selectedFavoriteVerses.containsKey(ref)
+                    setOnCheckedChangeListener { _, checked ->
+                        if (checked) selectedFavoriteVerses[ref] = fullText
+                        else selectedFavoriteVerses.remove(ref)
+                        shareButton.text = if (selectedFavoriteVerses.isEmpty()) "COMPARTIR SELECCIONADOS"
+                            else "COMPARTIR " + selectedFavoriteVerses.size + " VERSÍCULO(S)"
+                    }
+                })
                 content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
             }
         }
@@ -294,7 +340,7 @@ class MainActivity : Activity() {
         val title = EditText(this).apply { setText(entry.title); hint = "TITLE"; setTextColor(lavender); setHintTextColor(muted) }
         val body = EditText(this).apply { setText(entry.body); minLines = 6; gravity = Gravity.TOP; setTextColor(lavender); setHintTextColor(muted) }
         box.addView(title); box.addView(body)
-        AlertDialog.Builder(this).setTitle("the_wired.exe // edit entry").setView(box)
+        AlertDialog.Builder(this).setTitle("chemandu.exe // edit entry").setView(box)
             .setNegativeButton("CANCEL", null)
             .setPositiveButton("SAVE") { _, _ ->
                 if (!body.text.isNullOrBlank()) {
@@ -310,7 +356,7 @@ class MainActivity : Activity() {
         val body = EditText(this).apply { hint = "Write what you want to remember..."; minLines = 6; gravity = Gravity.TOP; setTextColor(lavender); setHintTextColor(muted) }
         val includeLocation = CheckBox(this).apply { text = "Attach current location (optional)"; setTextColor(green) }
         box.addView(title); box.addView(body); box.addView(includeLocation)
-        AlertDialog.Builder(this).setTitle("the_wired.exe // new entry").setView(box)
+        AlertDialog.Builder(this).setTitle("chemandu.exe // new entry").setView(box)
             .setNegativeButton("CANCEL", null)
             .setPositiveButton("SAVE", null).create().also { dialog ->
                 dialog.setOnShowListener {
