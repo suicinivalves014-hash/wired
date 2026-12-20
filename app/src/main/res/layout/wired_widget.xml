@@ -66,6 +66,15 @@
         android:contentDescription="Intervalo de atualização" />
 
     <ImageView
+        android:id="@+id/widget_weather"
+        android:layout_width="220dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:adjustViewBounds="true"
+        android:scaleType="fitStart"
+        android:contentDescription="Temperatura local" />
+
+    <ImageView
         android:id="@+id/widget_verse"
         android:layout_width="match_parent"
         android:layout_height="0dp"
