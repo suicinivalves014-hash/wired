@@ -12,7 +12,6 @@ import android.content.pm.PackageManager
 import android.content.Intent
 import android.net.Uri
 import android.graphics.BitmapFactory
-import android.graphics.Bitmap.createScaledBitmap
 import android.location.Location
 import android.location.LocationManager
 import android.os.Build
@@ -761,7 +760,7 @@ class MainActivity : FragmentActivity() {
                 require(bytes.size <= 12 * 1024 * 1024) { "A imagem deve ter até 12 MB." }
                 val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: throw IllegalStateException("Imagem inválida.")
                 val scale = minOf(1f, 900f / maxOf(decoded.width, decoded.height).toFloat())
-                val resized = BitmapFactory.createScaledBitmap(decoded, (decoded.width * scale).toInt().coerceAtLeast(1), (decoded.height * scale).toInt().coerceAtLeast(1), true)
+                val resized = android.graphics.Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt().coerceAtLeast(1), (decoded.height * scale).toInt().coerceAtLeast(1), true)
                 val output = java.io.ByteArrayOutputStream(); resized.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, output)
                 pendingBabelCover = output.toByteArray(); babelCoverPreview?.setImageBitmap(resized)
             } catch (e: Exception) { Toast.makeText(this, "Não foi possível carregar a capa.", Toast.LENGTH_LONG).show() }
