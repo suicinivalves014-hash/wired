@@ -12,6 +12,7 @@ import android.content.pm.PackageManager
 import android.content.Intent
 import android.net.Uri
 import android.graphics.BitmapFactory
+import android.graphics.Bitmap.createScaledBitmap
 import android.location.Location
 import android.location.LocationManager
 import android.os.Build
