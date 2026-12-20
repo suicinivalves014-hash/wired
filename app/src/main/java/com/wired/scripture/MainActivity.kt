@@ -19,6 +19,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import java.time.Instant
 import java.time.ZoneId
@@ -363,8 +364,13 @@ class MainActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == LOCATION_REQUEST) {
-            if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) captureLocationAndSave()
-            else saveJournal(null)
+            if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
+                if (pendingJournal != null) captureLocationAndSave()
+                else {
+                    WorkManager.getInstance(applicationContext).enqueue(OneTimeWorkRequestBuilder<WidgetRefreshWorker>().build())
+                    Toast.makeText(this, "DEVICE LOCATION ENABLED", Toast.LENGTH_SHORT).show()
+                }
+            } else if (pendingJournal != null) saveJournal(null)
         }
     }
 
@@ -379,7 +385,19 @@ class MainActivity : Activity() {
     }
 
     private fun showSettings() {
-        content.addView(label("SYSTEM SETTINGS", 13f, violet, true))
+        content.addView(label("SYSTEM SETTINGS", 16f, violet, true))
+        content.addView(label("WEATHER // DEVICE LOCATION", 12f, lavender, true).apply { setPadding(0, dp(16), 0, dp(8)) })
+        content.addView(actionButton("ENABLE / REFRESH LOCAL TEMPERATURE") {
+            if (hasLocationPermission()) {
+                WorkManager.getInstance(applicationContext).enqueue(OneTimeWorkRequestBuilder<WidgetRefreshWorker>().build())
+                Toast.makeText(this, "WEATHER UPDATE REQUESTED", Toast.LENGTH_SHORT).show()
+            } else {
+                ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), LOCATION_REQUEST)
+            }
+        })
+        content.addView(label("Uses device location only when available; weather from Open-Meteo. No continuous tracking.", 10f, muted).apply {
+            gravity = Gravity.START; setPadding(0, dp(5), 0, dp(8))
+        })
         content.addView(label("PASSAGE CYCLE", 12f, lavender, true).apply { setPadding(0, dp(16), 0, dp(8)) })
         val selected = prefs.getLong("refresh_minutes", 30L)
         val options = listOf(15L to "15 MIN", 30L to "30 MIN", 60L to "1 HOUR", 1440L to "DAILY")
