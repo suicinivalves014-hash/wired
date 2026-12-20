@@ -276,7 +276,7 @@ class MainActivity : Activity() {
             if (selectedFavoriteVerses.isEmpty()) {
                 Toast.makeText(this, "MANTENÉ PRESIONADO UN VERSÍCULO PARA ELEGIR", Toast.LENGTH_SHORT).show()
             } else {
-                val ordered = selectedFavoriteVerses.entries.sortedBy { favoriteOrder(it.key) }
+                val ordered = selectedFavoriteVerses.entries.sortedWith(compareBy<Map.Entry<String, String>> { favoriteOrder(it.key).first }.thenBy { favoriteOrder(it.key).second }.thenBy { favoriteOrder(it.key).third })
                 val body = ordered.joinToString("\n\n") { (reference, verse) -> "$verse\n$reference" }
                 val message = "$body\n\n— WIRED"
                 val send = Intent(Intent.ACTION_SEND).apply {
@@ -299,7 +299,7 @@ class MainActivity : Activity() {
         val db = WiredDatabase(this)
         val refs = db.readableDatabase.rawQuery("SELECT verse_reference FROM favorites", null).use { c ->
             buildList { while (c.moveToNext()) add(c.getString(0)) }
-        }.sortedBy { favoriteOrder(it) }
+        }.sortedWith(compareBy<String> { favoriteOrder(it).first }.thenBy { favoriteOrder(it).second }.thenBy { favoriteOrder(it).third })
         refs.forEach { ref ->
             val fullText = resolveFavoriteVerse(ref)
             val selected = selectedFavoriteVerses.containsKey(ref)
