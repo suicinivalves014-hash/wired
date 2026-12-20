@@ -679,7 +679,23 @@ class MainActivity : Activity() {
         val strip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8), 0, dp(8)) }
         names.toList().forEach { name ->
             val item = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(4), dp(4), dp(4), dp(4)) }
-            val bitmap = journal.photoBytes(name)?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+            val bitmap = journal.photoBytes(name)?.let { bytes ->
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                val targetPixels = dp(208)
+                var sampleSize = 1
+                while (bounds.outWidth / (sampleSize * 2) >= targetPixels &&
+                    bounds.outHeight / (sampleSize * 2) >= targetPixels) {
+                    sampleSize *= 2
+                }
+                BitmapFactory.decodeByteArray(
+                    bytes, 0, bytes.size,
+                    BitmapFactory.Options().apply {
+                        inSampleSize = sampleSize
+                        inPreferredConfig = android.graphics.Bitmap.Config.RGB_565
+                    }
+                )
+            }
             if (bitmap != null) item.addView(ImageView(this).apply {
                 setImageBitmap(bitmap); scaleType = ImageView.ScaleType.CENTER_CROP
             }, LinearLayout.LayoutParams(dp(104), dp(104)))
