@@ -259,6 +259,7 @@ class MainActivity : Activity() {
             }, LinearLayout.LayoutParams(-1, -2))
             card.tag = reference
             content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+            revealTerminal(card, verse.number)
         }
         pendingWidgetReference?.let { reference ->
             content.post {
@@ -406,6 +407,7 @@ class MainActivity : Activity() {
             })
             if (selected) card.addView(label("SELECCIONADO", 9f, green, true).apply { gravity = Gravity.END })
             content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) })
+            revealTerminal(card, refs.indexOf(ref))
         }
         db.close()
         if (selectedFavoriteVerses.isNotEmpty()) {
@@ -446,7 +448,7 @@ class MainActivity : Activity() {
             if (entry.photos.isNotEmpty()) card.addView(photoStrip(entry.photos.toMutableList(), false))
             if (entry.title.isNotBlank()) card.addView(label(entry.title.uppercase(), 12f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(6)) })
             card.addView(TextView(this).apply {
-                text = entry.body; textSize = 14f; setTextColor(lavender); typeface = Typeface.create(plex, Typeface.NORMAL)
+                text = entry.body; textSize = 15f; setTextColor(lavender); typeface = Typeface.create(plex, Typeface.NORMAL)
                 gravity = Gravity.START; includeFontPadding = true; setLineSpacing(dp(5).toFloat(), 1.08f)
             }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = if (entry.title.isBlank()) dp(8) else 0 })
             if (entry.feelings.isNotEmpty()) card.addView(label("MOOD.LOG / " + entry.feelings.keys.joinToString(" · ") + entry.feelings.filterValues { it == "avassalador" }.keys.joinToString("") { "  ◆ " + it.uppercase() }, 8f, violet).apply { gravity = Gravity.START; setPadding(0, dp(10), 0, dp(2)) })
@@ -459,6 +461,7 @@ class MainActivity : Activity() {
             }.apply { setTextColor(violet) }, LinearLayout.LayoutParams(0, dp(36), 1f))
             card.addView(actions)
             content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(11) })
+            revealTerminal(card, index)
         }
         content.addView(label("C:\\WIRED\\CHEMANDU> _", 9f, green).apply { gravity = Gravity.START; setPadding(0, dp(12), 0, 0) })
     }
@@ -611,6 +614,14 @@ class MainActivity : Activity() {
         dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(green)
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(violet)
         dialog.setOnShowListener {
+            if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                dialog.window?.decorView?.apply {
+                    alpha = 0f
+                    scaleX = 0.985f
+                    scaleY = 0.985f
+                    animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180L).start()
+                }
+            }
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(green)
             dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(violet)
         }
@@ -900,6 +911,15 @@ class MainActivity : Activity() {
         content.addView(label("IMPORTANTE: tus entradas quedan en el dispositivo. La exportación, las copias de seguridad y el bloqueo de la app todavía están pendientes.", 9f, muted).apply {
             setPadding(0, dp(20), 0, 0)
         })
+    }
+
+    private fun revealTerminal(view: View, index: Int = 0) {
+        if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return
+        view.alpha = 0f
+        view.translationY = dp(7).toFloat()
+        view.animate().alpha(1f).translationY(0f)
+            .setStartDelay(index.coerceIn(0, 8) * 22L)
+            .setDuration(190L).start()
     }
 
     private fun label(value: String, size: Float, color: Int, bold: Boolean = false): TextView =
