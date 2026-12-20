@@ -46,6 +46,8 @@ class MainActivity : FragmentActivity() {
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
     private var currentTab = "READ"
+    private var chemanduAuthenticated = false
+    private var biometricPromptInFlight = false
     private val bible by lazy { BibleDatabase(this) }
     private val journal by lazy { JournalStore(this) }
     private var selectedBook = 1
@@ -142,6 +144,8 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun showTab(tab: String) {
+        if (tab == "chemandu.exe" && !chemanduAuthenticated) { authenticateChemandu(); return }
+        if (tab != "chemandu.exe") chemanduAuthenticated = false
         currentTab = tab
         content.removeAllViews()
         when (tab) {
