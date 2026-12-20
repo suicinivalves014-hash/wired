@@ -107,13 +107,13 @@ object WiredWidgetUpdater {
      * phosphor palette instead of platform emoji or generic Material symbols.
      */
     private fun weatherBitmap(context: Context, code: Int, temp: Float, place: String): Bitmap {
-        val width = dp(context, 150f)
-        val height = dp(context, 42f)
+        val width = dp(context, 170f)
+        val height = dp(context, 52f)
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val phosphor = Color.parseColor("#39FF14")
         val dim = Color.parseColor("#245A20")
-        val cell = dp(context, 2.6f).toFloat()
+        val cell = dp(context, 3.1f).toFloat()
         val ox = dp(context, 4f).toFloat()
         val oy = dp(context, 4f).toFloat()
         val pixel = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = phosphor; style = Paint.Style.FILL }
@@ -164,12 +164,12 @@ object WiredWidgetUpdater {
         val typeface = context.resources.getFont(R.font.ibm_plex_mono)
         val tempPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = phosphor
-            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 10f, context.resources.displayMetrics)
+            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13f, context.resources.displayMetrics)
             this.typeface = Typeface.create(typeface, Typeface.BOLD)
         }
         val metaPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = phosphor
-            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 5.5f, context.resources.displayMetrics)
+            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 6.5f, context.resources.displayMetrics)
             this.typeface = typeface
         }
         val state = when (code) {
@@ -182,10 +182,10 @@ object WiredWidgetUpdater {
             in 95..99 -> "STORM // 06"
             else -> "WX // NO SIGNAL"
         }
-        canvas.drawText(String.format(java.util.Locale("pt", "BR"), "%.1f°C", temp), dp(context, 36f).toFloat(), dp(context, 15f).toFloat(), tempPaint)
-        canvas.drawText(state, dp(context, 36f).toFloat(), dp(context, 25f).toFloat(), metaPaint)
+        canvas.drawText(String.format(java.util.Locale("pt", "BR"), "%.1f°C", temp), dp(context, 42f).toFloat(), dp(context, 19f).toFloat(), tempPaint)
+        canvas.drawText(state, dp(context, 42f).toFloat(), dp(context, 32f).toFloat(), metaPaint)
         val shortPlace = place.uppercase(java.util.Locale("pt", "BR")).take(12)
-        canvas.drawText(shortPlace, dp(context, 36f).toFloat(), dp(context, 35f).toFloat(), metaPaint)
+        canvas.drawText(shortPlace, dp(context, 42f).toFloat(), dp(context, 43f).toFloat(), metaPaint)
         return bitmap
     }
 
