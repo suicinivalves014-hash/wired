@@ -1,0 +1,38 @@
+name: WIRED 2.0 branch build
+on:
+  push:
+    branches: [wired-2.0-foundation]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: 12266719
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+          accept-android-sdk-licenses: true
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Prepare complete offline ACF Bible
+        run: |
+          curl -L --fail --retry 3 https://raw.githubusercontent.com/thiagobodruk/bible/master/json/pt_acf.json -o pt_acf.json
+          mkdir -p app/src/main/assets app/src/main/res/font
+          python3 tools/build_bible_asset.py pt_acf.json app/src/main/assets/bible.json
+          python3 tools/import_acf_json.py pt_acf.json curated_acf_refs.txt app/src/main/assets/verses.json app/src/main/assets/passages.json
+          python3 tools/validate_verses.py app/src/main/assets/verses.json app/src/main/assets/passages.json
+          curl -L --fail --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-Regular.ttf' -o app/src/main/res/font/ibm_plex_mono.ttf
+      - run: gradle --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WIRED-2.0-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
