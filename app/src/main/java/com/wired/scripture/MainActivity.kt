@@ -396,7 +396,7 @@ class MainActivity : Activity() {
             entryActions.addView(actionButton("[ EDIT ]") { editJournalEntry(entry) }, LinearLayout.LayoutParams(0, dp(38), 1f))
             entryActions.addView(actionButton("[ DELETE ]") {
                 AlertDialog.Builder(this).setMessage("Delete this private entry?")
-                    .setNegativeButton("CANCEL", null).setPositiveButton("DELETE") { _, _ ->
+                    .setNegativeButton("CANCELAR", null).setPositiveButton("DELETE") { _, _ ->
                         journal.delete(entry.id); showJournal()
                     }.show()
             }, LinearLayout.LayoutParams(0, dp(38), 1f))
@@ -473,13 +473,13 @@ class MainActivity : Activity() {
 
     private fun editJournalEntry(entry: JournalEntry) {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
-        val title = EditText(this).apply { setText(entry.title); hint = "TITLE"; setTextColor(lavender); setHintTextColor(muted) }
+        val title = EditText(this).apply { setText(entry.title); hint = "TÍTULO"; setTextColor(lavender); setHintTextColor(muted) }
         val body = EditText(this).apply { setText(entry.body); minLines = 6; gravity = Gravity.TOP; setTextColor(lavender); setHintTextColor(muted) }
         box.addView(title); box.addView(body)
         val feelings = addFeelingPicker(box, entry.feelings)
-        AlertDialog.Builder(this).setTitle("chemandu.exe // edit entry").setView(box)
+        AlertDialog.Builder(this).setTitle("chemandu.exe // editar entrada").setView(ScrollView(this).apply { addView(box) })
             .setNegativeButton("CANCEL", null)
-            .setPositiveButton("SAVE") { _, _ ->
+            .setPositiveButton("GUARDAR") { _, _ ->
                 if (!body.text.isNullOrBlank()) {
                     journal.save(title.text.toString(), body.text.toString(), entry.location, entry.id, feelings)
                     showJournal()
@@ -489,15 +489,15 @@ class MainActivity : Activity() {
 
     private fun newJournalEntry() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0) }
-        val title = EditText(this).apply { hint = "TITLE (OPTIONAL)"; setTextColor(lavender); setHintTextColor(muted) }
+        val title = EditText(this).apply { hint = "TÍTULO (OPCIONAL)"; setTextColor(lavender); setHintTextColor(muted) }
         val body = EditText(this).apply { hint = "Write what you want to remember..."; minLines = 6; gravity = Gravity.TOP; setTextColor(lavender); setHintTextColor(muted) }
-        val includeLocation = CheckBox(this).apply { text = "Attach current location (optional)"; setTextColor(green) }
+        val includeLocation = CheckBox(this).apply { text = "Adjuntar ubicación actual (opcional)"; setTextColor(green) }
         box.addView(title); box.addView(body)
         val feelings = addFeelingPicker(box, emptyMap())
         box.addView(includeLocation)
-        AlertDialog.Builder(this).setTitle("chemandu.exe // new entry").setView(box)
+        AlertDialog.Builder(this).setTitle("chemandu.exe // nueva entrada").setView(ScrollView(this).apply { addView(box) })
             .setNegativeButton("CANCEL", null)
-            .setPositiveButton("SAVE", null).create().also { dialog ->
+            .setPositiveButton("GUARDAR", null).create().also { dialog ->
                 dialog.setOnShowListener {
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                         if (body.text.isNullOrBlank()) { body.error = "Write something first"; return@setOnClickListener }
