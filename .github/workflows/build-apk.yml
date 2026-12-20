@@ -2,7 +2,7 @@ name: Build WIRED APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, wired-2.1-refinement]
   workflow_dispatch:
 
 permissions:
