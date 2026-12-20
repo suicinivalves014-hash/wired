@@ -33,6 +33,6 @@ jobs:
       - run: gradle --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: WIRED-2.0-debug-apk
+          name: WIRED-2.0-favorites-whatsapp-icon
           path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
