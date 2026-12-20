@@ -95,7 +95,6 @@ class JournalStore(context: Context) :
         music: String,
         photos: List<String>? = null
     ): String {
-        require(body.isNotBlank()) { "A reflexão não pode estar vazia." }
         val db = writableDatabase
         val entryId = id ?: UUID.randomUUID().toString()
         val existing = if (id != null) findEntry(id) else null
@@ -104,9 +103,10 @@ class JournalStore(context: Context) :
         }
 
         if (id == null) {
-            require(music.isNotBlank()) {
-                "Responda o que você estava ouvindo (ou escreva: Nada hoy)."
-            }
+            require(title.isNotBlank()) { "Dê um título para este fragmento." }
+            require(body.isNotBlank()) { "Escreva uma descrição para este fragmento." }
+            require(music.isNotBlank()) { "Informe o que você estava ouvindo (ou escreva: Nada hoy)." }
+            require(feelings.isNotEmpty()) { "Escolha ao menos um mood." }
         }
 
         // Retain legacy fields when an editor does not supply them.
