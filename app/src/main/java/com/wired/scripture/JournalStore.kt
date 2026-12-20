@@ -112,8 +112,9 @@ class JournalStore(context: Context) :
         // Retain legacy fields when an editor does not supply them.
         val finalMusic = if (existing != null && music.isBlank()) existing.music else music
         val finalPrompt = prompt ?: existing?.prompt
-        val finalLocation = location ?: existing?.location
-        val finalFeelings = if (feelings.isEmpty() && existing != null) existing.feelings else feelings
+        val finalLocation = location
+        // An empty selection is meaningful: users can clear all feelings while editing.
+        val finalFeelings = feelings
         val finalPhotos = photos ?: existing?.photos.orEmpty()
 
         require(finalPhotos.all { validPhotoName(it) && photoFile(it)?.isFile == true }) {
@@ -207,6 +208,11 @@ class JournalStore(context: Context) :
         return name
     }
 
+    /** Remove only explicitly supplied photo files, used for cancelled/failed selections. */
+    fun discardPhotos(names: Collection<String>) {
+        names.distinct().forEach { name -> photoFile(name)?.delete() }
+    }
+
     fun photoBytes(name: String): ByteArray? = try {
         val file = photoFile(name) ?: return null
         if (file.isFile) JournalCrypto.decryptBytes(file.readBytes()) else null
@@ -215,7 +221,15 @@ class JournalStore(context: Context) :
     }
 
     fun delete(id: String) {
+        val rowExists = readableDatabase.rawQuery(
+            "SELECT 1 FROM entries WHERE id=?", arrayOf(id)
+        ).use { it.moveToFirst() }
+        if (!rowExists) return
+
+        // Never destroy an unreadable encrypted record: it may be recoverable later.
         val entry = try { findEntry(id) } catch (_: Exception) { null }
+            ?: throw IllegalStateException("Não foi possível ler esta entrada. Ela foi preservada e não será apagada.")
+
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -224,8 +238,6 @@ class JournalStore(context: Context) :
         } finally {
             db.endTransaction()
         }
-        // Only delete attachments when the encrypted row was successfully decoded.
-        // If decryption fails, preserve files rather than risk deleting shared data.
-        entry?.photos?.distinct()?.forEach { name -> photoFile(name)?.delete() }
+        entry.photos.distinct().forEach { name -> photoFile(name)?.delete() }
     }
 }
