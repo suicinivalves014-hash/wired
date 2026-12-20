@@ -27,4 +27,5 @@ dependencies {
     implementation("androidx.glance:glance-appwidget:1.2.0")
     implementation("androidx.glance:glance:1.2.0")
     implementation("androidx.work:work-runtime-ktx:2.11.0")
+    implementation("androidx.biometric:biometric:1.1.0")
 }
