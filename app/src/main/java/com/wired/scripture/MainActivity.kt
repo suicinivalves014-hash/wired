@@ -6,7 +6,7 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import android.app.AlertDialog
 import android.app.TimePickerDialog
-import android.Manifest.permission.POST_NOTIFICATIONS
+import android.Manifest.permission.POST_NOTIFICACIONES
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.Intent
@@ -80,8 +80,8 @@ class MainActivity : FragmentActivity() {
         renderShell()
         showTab("READ")
         handleChemanduPromptIntent(intent)
-        if (Build.VERSION.SDK_INT >= 33 && prefs.getBoolean("chemandu_daily_enabled", true) && ContextCompat.checkSelfPermission(this, POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            content.post { ActivityCompat.requestPermissions(this, arrayOf(POST_NOTIFICATIONS), CHEMANDU_NOTIFICATION_REQUEST) }
+        if (Build.VERSION.SDK_INT >= 33 && prefs.getBoolean("chemandu_daily_enabled", true) && ContextCompat.checkSelfPermission(this, POST_NOTIFICACIONES) != PackageManager.PERMISSION_GRANTED) {
+            content.post { ActivityCompat.requestPermissions(this, arrayOf(POST_NOTIFICACIONES), CHEMANDU_NOTIFICATION_REQUEST) }
         }
         WiredWidgetUpdater.updateAll(applicationContext)
     }
@@ -239,7 +239,7 @@ class MainActivity : FragmentActivity() {
             }
         })
         content.addView(results)
-        content.addView(label("TOCÁ UN VERSÍCULO PARA RESALTARLO O SACAR EL RESALTADO", 9f, muted).apply {
+        content.addView(label("TOCÁ UN VERSÍCULO PARA MARCARLO O QUITAR LA MARCA", 9f, muted).apply {
             gravity = Gravity.START; setPadding(0, dp(14), 0, dp(8))
         })
         bible.verses(selectedBook, selectedChapter).forEach { verse ->
@@ -309,7 +309,7 @@ class MainActivity : FragmentActivity() {
             arrayOf(reference, System.currentTimeMillis())
         )
         db.close()
-        Toast.makeText(this, if (exists) "SE SACÓ DE RESALTADOS" else "SE GUARDÓ EN RESALTADOS", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, if (exists) "SE QUITÓ DE MARCADOS" else "SE GUARDÓ EN MARCADOS", Toast.LENGTH_SHORT).show()
     }
 
     private fun addFavorite(reference: String) {
@@ -318,7 +318,7 @@ class MainActivity : FragmentActivity() {
             "INSERT OR IGNORE INTO favorites(verse_reference,created_at) VALUES(?,?)",
             arrayOf(reference, System.currentTimeMillis())
         )
-        Toast.makeText(this, "SE GUARDÓ EN RESALTADOS", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "SE GUARDÓ EN MARCADOS", Toast.LENGTH_SHORT).show()
     }
 
     private fun resolveFavoriteVerse(reference: String): String? {
@@ -430,7 +430,7 @@ class MainActivity : FragmentActivity() {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(10), dp(10), dp(10), dp(10))
             background = terminalPanel(Color.rgb(15, 18, 25), green)
-            addView(label("MEMORY BANK / " + entries.size.toString().padStart(3, '0') + " FRAGMENTS", 9f, green, true), LinearLayout.LayoutParams(0, -2, 1f))
+            addView(label("ARCHIVO DE MEMORIA / " + entries.size.toString().padStart(3, '0') + " FRAGMENTOS", 9f, green, true), LinearLayout.LayoutParams(0, -2, 1f))
             addView(label("● LOCAL", 8f, muted, true))
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14); bottomMargin = dp(10) })
         content.addView(actionButton("＋  ESCRIBIR UN FRAGMENTO") { newJournalEntry() }.apply {
@@ -439,7 +439,7 @@ class MainActivity : FragmentActivity() {
         })
         content.addView(label("────────────────────────────────", 10f, violet).apply { gravity = Gravity.START; setPadding(0, dp(13), 0, dp(5)) })
         if (entries.isEmpty()) {
-            content.addView(label("NO MEMORY FOUND.", 12f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(22), 0, dp(4)) })
+            content.addView(label("NO SE ENCONTRARON RECUERDOS.", 12f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(22), 0, dp(4)) })
             content.addView(label("El espacio está vacío. Quizás sea hora de guardar algo.", 11f, muted).apply { gravity = Gravity.START })
         }
         entries.forEachIndexed { index, entry ->
@@ -450,7 +450,7 @@ class MainActivity : FragmentActivity() {
                 background = terminalPanel(Color.rgb(13, 13, 24), if (index == 0) violet else Color.rgb(65, 48, 91))
             }
             card.addView(label("FRAGMENT_" + (entries.size - index).toString().padStart(3, '0') + "  //  " + time, 9f, muted, true).apply { gravity = Gravity.START; letterSpacing = 0.04f })
-            if (!entry.prompt.isNullOrBlank()) card.addView(label("DAILY QUESTION // " + entry.prompt, 10f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(6)) })
+            if (!entry.prompt.isNullOrBlank()) card.addView(label("PREGUNTA DEL DÍA // " + entry.prompt, 10f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(6)) })
             if (entry.music.isNotBlank()) card.addView(label("¿QUÉ ESTUVISTE ESCUCHANDO? // " + entry.music, 9f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(4)) })
             if (entry.photos.isNotEmpty()) card.addView(photoStrip(entry.photos.toMutableList(), false))
             if (entry.title.isNotBlank()) card.addView(label(entry.title.uppercase(), 12f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(6)) })
@@ -757,7 +757,7 @@ class MainActivity : FragmentActivity() {
             if (bitmap != null) item.addView(ImageView(this).apply {
                 setImageBitmap(bitmap); scaleType = ImageView.ScaleType.CENTER_CROP
             }, LinearLayout.LayoutParams(dp(104), dp(104)))
-            if (editable) item.addView(actionButton("× REMOVER") {
+            if (editable) item.addView(actionButton("× QUITAR") {
                 names.remove(name)
                 strip.removeAllViews()
                 strip.addView(photoStrip(names, true))
@@ -834,21 +834,21 @@ class MainActivity : FragmentActivity() {
         val fragments = runCatching { journal.entries().size }.getOrDefault(-1)
         val widgetCount = runCatching { android.appwidget.AppWidgetManager.getInstance(this).getAppWidgetIds(android.content.ComponentName(this, WiredWidgetReceiver::class.java)).size }.getOrDefault(-1)
         val weather = getSharedPreferences("wired_weather", MODE_PRIVATE).getString("label", null) ?: "UNKNOWN // SIN DATOS"
-        val notifications = if (androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled()) "ENABLED" else "DISABLED"
+        val notifications = if (androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled()) "ACTIVADAS" else "DESACTIVADAS"
         val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(12), dp(12), dp(12)); background = terminalPanel(Color.rgb(10, 13, 18), green) }
-        panel.addView(label("SYSTEM STATUS", 11f, green, true).apply { gravity = Gravity.START })
+        panel.addView(label("ESTADO DEL SISTEMA", 11f, green, true).apply { gravity = Gravity.START })
         fun status(key: String, value: String) { panel.addView(label("$key // $value", 9f, lavender).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, 0) }) }
-        status("BIBLE DATABASE", if (books.isNotEmpty()) "READY // ${books.size} BOOKS" else "UNAVAILABLE")
-        status("CHEMANDU STORAGE", if (fragments >= 0) "READY // ${fragments} FRAGMENTS" else "UNKNOWN")
-        status("HOME WIDGET", if (widgetCount > 0) "ACTIVE // $widgetCount" else if (widgetCount == 0) "NOT INSTALLED" else "UNKNOWN")
-        status("NOTIFICATIONS", notifications)
-        status("WEATHER CACHE", weather.uppercase())
+        status("BASE BÍBLICA", if (books.isNotEmpty()) "LISTO // ${books.size} BOOKS" else "NO DISPONIBLE")
+        status("ARCHIVO DE CHEMANDU", if (fragments >= 0) "LISTO // ${fragments} FRAGMENTOS" else "UNKNOWN")
+        status("WIDGET DE INICIO", if (widgetCount > 0) "ACTIVE // $widgetCount" else if (widgetCount == 0) "NO INSTALADO" else "UNKNOWN")
+        status("NOTIFICACIONES", notifications)
+        status("CLIMA EN CACHÉ", weather.uppercase())
         content.addView(panel)
-        content.addView(label("QUICK ACCESS", 11f, violet, true).apply { gravity = Gravity.START; setPadding(0, dp(20), 0, dp(8)) })
-        content.addView(actionButton("OPEN BIBLE // LECTURA") { showTab("READ") })
-        content.addView(actionButton("OPEN CHEMANDU // MEMORY") { showTab("chemandu.exe") })
-        content.addView(actionButton("SYSTEM SETTINGS // CONFIGURACIÓN") { showTab("SETTINGS") })
-        content.addView(label("LOCAL FIRST. NO REMOTE SESSION REQUIRED.", 8f, muted).apply { gravity = Gravity.START; setPadding(0, dp(22), 0, 0) })
+        content.addView(label("ACCESOS RÁPIDOS", 11f, violet, true).apply { gravity = Gravity.START; setPadding(0, dp(20), 0, dp(8)) })
+        content.addView(actionButton("ABRIR BIBLIA // LECTURA") { showTab("READ") })
+        content.addView(actionButton("ABRIR CHEMANDU // MEMORIA") { showTab("chemandu.exe") })
+        content.addView(actionButton("AJUSTES DEL SISTEMA // CONFIGURACIÓN") { showTab("SETTINGS") })
+        content.addView(label("PRIMERO LO LOCAL. NO HACE FALTA UNA SESIÓN REMOTA.", 8f, muted).apply { gravity = Gravity.START; setPadding(0, dp(22), 0, 0) })
         content.addView(label("C:\\WIRED> _", 10f, green).apply { gravity = Gravity.START; setPadding(0, dp(12), 0, 0) })
     }
     private fun authenticateChemandu() {
@@ -893,12 +893,12 @@ class MainActivity : FragmentActivity() {
         prompt.authenticate(info)
     }
     private fun showSettings() {
-        content.addView(label("CONFIGURACIÓN DEL SISTEMA", 16f, violet, true))
+        content.addView(label("AJUSTES DEL SISTEMA", 16f, violet, true))
         content.addView(label("CLIMA // UBICACIÓN DEL DISPOSITIVO", 12f, lavender, true).apply { setPadding(0, dp(16), 0, dp(8)) })
         content.addView(actionButton("ACTIVÁ / ACTUALIZÁ LA TEMPERATURA LOCAL") {
             if (hasLocationPermission()) {
                 WorkManager.getInstance(applicationContext).enqueue(OneTimeWorkRequestBuilder<WidgetRefreshWorker>().build())
-                Toast.makeText(this, "SE PIDIÓ ACTUALIZAR EL CLIMA", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "SE SOLICITÓ ACTUALIZAR EL CLIMA", Toast.LENGTH_SHORT).show()
             } else {
                 ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), LOCATION_REQUEST)
             }
@@ -942,8 +942,8 @@ class MainActivity : FragmentActivity() {
             setOnCheckedChangeListener { _, checked ->
                 prefs.edit().putBoolean("chemandu_daily_enabled", checked).apply()
                 if (checked) {
-                    if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this@MainActivity, POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                        ActivityCompat.requestPermissions(this@MainActivity, arrayOf(POST_NOTIFICATIONS), CHEMANDU_NOTIFICATION_REQUEST)
+                    if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this@MainActivity, POST_NOTIFICACIONES) != PackageManager.PERMISSION_GRANTED) {
+                        ActivityCompat.requestPermissions(this@MainActivity, arrayOf(POST_NOTIFICACIONES), CHEMANDU_NOTIFICATION_REQUEST)
                     }
                     ChemanduNotificationScheduler.schedule(applicationContext)
                 } else ChemanduNotificationScheduler.cancel(applicationContext)
