@@ -48,6 +48,7 @@ class MainActivity : FragmentActivity() {
     private var currentTab = "READ"
     private var chemanduAuthenticated = false
     private var biometricPromptInFlight = false
+    private var pendingNotificationPrompt: String? = null
     private val bible by lazy { BibleDatabase(this) }
     private val journal by lazy { JournalStore(this) }
     private var selectedBook = 1
@@ -640,8 +641,8 @@ class MainActivity : FragmentActivity() {
     private fun handleChemanduPromptIntent(source: Intent?) {
         val prompt = source?.getStringExtra(ChemanduNotificationReceiver.EXTRA_PROMPT) ?: return
         source.removeExtra(ChemanduNotificationReceiver.EXTRA_PROMPT)
+        pendingNotificationPrompt = prompt
         showTab("chemandu.exe")
-        content.post { newJournalEntry(prompt) }
     }
 
     private fun newJournalEntry(prompt: String? = null) {
@@ -852,7 +853,11 @@ class MainActivity : FragmentActivity() {
     }
     private fun authenticateChemandu() {
         if (biometricPromptInFlight) return
-        val authenticators = BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        val authenticators = if (Build.VERSION.SDK_INT >= 30) {
+            BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        } else {
+            BiometricManager.Authenticators.BIOMETRIC_WEAK
+        }
         when (BiometricManager.from(this).canAuthenticate(authenticators)) {
             BiometricManager.BIOMETRIC_SUCCESS -> Unit
             BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> {
@@ -868,6 +873,10 @@ class MainActivity : FragmentActivity() {
                 biometricPromptInFlight = false
                 chemanduAuthenticated = true
                 showTab("chemandu.exe")
+                pendingNotificationPrompt?.let { prompt ->
+                    pendingNotificationPrompt = null
+                    content.post { newJournalEntry(prompt) }
+                }
             }
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                 biometricPromptInFlight = false
