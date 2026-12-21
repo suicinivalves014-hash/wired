@@ -95,7 +95,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: WIRED-3.0.0-visual-validation
-          path: visual-screenshots/*.png
+          path: visual-screenshots/**/*.png
           if-no-files-found: error
 
       - name: Report instrumentation result
