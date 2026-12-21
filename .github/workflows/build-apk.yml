@@ -55,6 +55,20 @@ jobs:
           echo "$WIRED_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/wired-release.p12"
           test -s "$RUNNER_TEMP/wired-release.p12"
 
+      - name: Run Android storage regression tests
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          WIRED_KEYSTORE_PATH: ${{ runner.temp }}/wired-release.p12
+          WIRED_KEYSTORE_PASSWORD: ${{ secrets.WIRED_KEYSTORE_PASSWORD }}
+          WIRED_KEY_ALIAS: ${{ secrets.WIRED_KEY_ALIAS }}
+          WIRED_KEY_PASSWORD: ${{ secrets.WIRED_KEY_PASSWORD }}
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          script: gradle --no-daemon connectedDebugAndroidTest
+
       - name: Build permanently signed APK
         env:
           WIRED_KEYSTORE_PATH: ${{ runner.temp }}/wired-release.p12
