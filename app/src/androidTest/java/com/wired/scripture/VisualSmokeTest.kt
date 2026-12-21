@@ -22,7 +22,6 @@ class VisualSmokeTest {
         val app = ApplicationProvider.getApplicationContext<Context>()
         app.getSharedPreferences("wired_settings", Context.MODE_PRIVATE).edit().putBoolean("chemandu_daily_enabled", false).commit()
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        device.executeShellCommand("mkdir -p /sdcard/Download/wired-visual")
 
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             assertNotNull(device.wait(Until.findObject(By.text("PRESENT DAY... PRESENT TIME.")), 5_000))
@@ -46,6 +45,12 @@ class VisualSmokeTest {
             device.waitForIdle()
             capture(device, app, "11-journal")
             tapContains(device, "ESCRIBIR UN FRAGMENTO")
+            assertNotNull("No se abrió el editor del diario.", device.wait(Until.findObject(By.textContains("Título del fragmento")), 4_000))
+            repeat(3) {
+                device.swipe(device.displayWidth / 2, (device.displayHeight * 0.82f).toInt(), device.displayWidth / 2, (device.displayHeight * 0.32f).toInt(), 12)
+                device.waitForIdle()
+            }
+            assertNotNull("El selector de ánimos no aparece en el editor.", device.wait(Until.findObject(By.textContains("Alegría")), 3_000))
             capture(device, app, "12-journal-moods")
         }
     }
