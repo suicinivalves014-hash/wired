@@ -172,12 +172,17 @@ jobs:
           WIRED_KEYSTORE_PATH: ${{ runner.temp }}/wired-release.p12
           WIRED_KEYSTORE_PASSWORD: ${{ secrets.WIRED_KEYSTORE_PASSWORD }}
           WIRED_KEY_ALIAS: ${{ secrets.WIRED_KEY_ALIAS }}
+          EXPECTED_CERT_SHA256: 64b5dd910b05a94c793924daa72276892fb9054c83c7e9e4b8d29dc0b87ee76e
         run: |
           expected="$(keytool -list -v -storetype PKCS12 -keystore "$WIRED_KEYSTORE_PATH" -storepass "$WIRED_KEYSTORE_PASSWORD" -alias "$WIRED_KEY_ALIAS" | awk -F'SHA256: ' '/SHA256: / {print $2; exit}' | tr -d ':')"
           actual="$("$ANDROID_SDK_ROOT/build-tools/36.0.0/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {print $NF; exit}' | tr -d ':')"
           test -n "$expected" && test -n "$actual"
           if [ "${expected,,}" != "${actual,,}" ]; then
             echo "Release APK certificate does not match the permanent WIRED keystore."
+            exit 1
+          fi
+          if [ "${actual,,}" != "${EXPECTED_CERT_SHA256,,}" ]; then
+            echo "Release APK signer does not match the previously installed WIRED release certificate."
             exit 1
           fi
           echo "APK certificate matches the permanent WIRED release key (SHA-256: $actual)."
