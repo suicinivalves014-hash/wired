@@ -7,7 +7,7 @@
         android:icon="@drawable/wired_icon"
         android:roundIcon="@drawable/wired_icon"
         android:allowBackup="false"
-        android:label="chemandu'a.exe"
+        android:label="WIRED"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">
