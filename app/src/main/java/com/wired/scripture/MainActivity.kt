@@ -461,7 +461,7 @@ class MainActivity : FragmentActivity() {
         films.forEach { film ->
             val item = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), dp(10), dp(10), dp(10)); background = terminalPanel(Color.rgb(13, 13, 22), violet) }
             item.addView(label(film.title + (film.year?.let { "  ($it)" } ?: ""), 11f, lavender, true).apply { gravity = Gravity.START })
-            item.addView(label(listOf(film.watchedAt, film.rating?.let { "★ $it" }, if (film.rewatch) "REWATCH" else null).filterNotNull().filter { it.isNotBlank() }.joinToString("  /  "), 8f, green).apply { gravity = Gravity.START })
+            item.addView(label(listOf(film.watchedAt, film.rating?.let { "★ $it" }, if (film.rewatch) "REVISITA" else null).filterNotNull().filter { it.isNotBlank() }.joinToString("  /  "), 8f, green).apply { gravity = Gravity.START })
             if (film.review.isNotBlank()) item.addView(label(film.review, 9f, lavender).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, 0) })
             content.addView(item, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
         }
@@ -937,7 +937,7 @@ class MainActivity : FragmentActivity() {
             actions.addView(actionButton("↗ EDITAR") { editJournalEntry(entry) }.apply { setTextColor(lavender) }, LinearLayout.LayoutParams(0, dp(36), 1f).apply { marginEnd = dp(6) })
             actions.addView(actionButton("× BORRAR") {
                 AlertDialog.Builder(this)
-                    .setTitle("CHEMANDU // PROTOCOLO DE MEMORIA")
+                    .setTitle("chemandu'a.exe // PROTOCOLO DE MEMORIA")
                     .setMessage("Hay recuerdos que escribimos para no perderlos. ¿De verdad querés dejar ir este?")
                     .setNegativeButton("CANCELAR", null)
                     .setPositiveButton("BORRAR") { _, _ -> journal.delete(entry.id); showJournal() }
@@ -969,7 +969,7 @@ class MainActivity : FragmentActivity() {
 
     private fun showTimeCapsules() {
         content.removeAllViews()
-        content.addView(sectionHeading("CHEMANDU'A.EXE  /  FUTURO PRIVADO", "CÁPSULAS DEL TIEMPO", "Los mensajes quedan cifrados y no se muestran antes de su fecha.", violet))
+        content.addView(sectionHeading("chemandu'a.exe  /  FUTURO PRIVADO", "CÁPSULAS DEL TIEMPO", "Los mensajes quedan cifrados y no se muestran antes de su fecha.", violet))
         content.addView(actionButton("＋  ESCRIBIR UNA CÁPSULA") {
             val message = terminalInput("Un mensaje para tu yo del futuro", multiline = true)
             AlertDialog.Builder(this).setTitle("NUEVA CÁPSULA").setView(message).setNegativeButton("CANCELÁ", null)
@@ -994,7 +994,7 @@ class MainActivity : FragmentActivity() {
             if (text != null) panel.addView(label(text, 14f, lavender).apply { gravity = Gravity.START; setPadding(0, dp(7), 0, 0) })
             content.addView(panel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
         }
-        content.addView(actionButton("← VOLVÉ A CHEMANDU'A.EXE") { showTab("chemandu.exe") })
+        content.addView(actionButton("← VOLVÉ A chemandu'a.exe") { showTab("chemandu.exe") })
     }
 
     private fun showEmotionalTimeline() {
@@ -1041,7 +1041,7 @@ class MainActivity : FragmentActivity() {
 
     private fun showTagIndex() {
         content.removeAllViews()
-        content.addView(label("CHEMANDU // TAG INDEX", 16f, green, true))
+        content.addView(label("chemandu'a.exe // ÍNDICE DE ETIQUETAS", 16f, green, true))
         val entries = journal.entries()
         val counts = entries.flatMap { entry -> entry.tags.map { it } }
             .groupingBy { it }.eachCount().toList().sortedByDescending { it.second }
@@ -1187,7 +1187,7 @@ class MainActivity : FragmentActivity() {
         activePhotoSelection = photos
         activePhotoOriginals = entry.photos.toSet()
         if (!entry.prompt.isNullOrBlank()) {
-            box.addView(label("FRAGMENTO DEL DÍA // CHEMANDU", 9f, green, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(8)) })
+            box.addView(label("FRAGMENTO DEL DÍA // chemandu'a.exe", 9f, green, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(8)) })
             box.addView(label(entry.prompt, 16f, lavender, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(12)) })
         }
         box.addView(title); box.addView(body)
@@ -1201,7 +1201,7 @@ class MainActivity : FragmentActivity() {
         box.addView(photoPreview)
         val feelings = addFeelingPicker(box, entry.feelings)
         var editSaved = false
-        val dialog = AlertDialog.Builder(this).setTitle("CHEMANDU // REESCRIBIR FRAGMENTO").setView(ScrollView(this).apply { addView(box) })
+        val dialog = AlertDialog.Builder(this).setTitle("chemandu'a.exe // REESCRIBIR FRAGMENTO").setView(ScrollView(this).apply { addView(box) })
             .setNegativeButton("CANCELAR", null)
             .setPositiveButton("GUARDÁ") { _, _ ->
                 if (body.text.isNullOrBlank()) {
@@ -1272,7 +1272,7 @@ class MainActivity : FragmentActivity() {
         activePhotoSelection = photos
         activePhotoOriginals = emptySet()
         if (!prompt.isNullOrBlank()) {
-            box.addView(label("FRAGMENTO DEL DÍA // CHEMANDU", 9f, green, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(8)) })
+            box.addView(label("FRAGMENTO DEL DÍA // chemandu'a.exe", 9f, green, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(8)) })
             box.addView(label(prompt, 16f, lavender, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(12)) })
         }
         val includeLocation = CheckBox(this).apply { text = "Adjuntar la ubicación actual (opcional)"; setTextColor(green) }
@@ -1515,7 +1515,7 @@ class MainActivity : FragmentActivity() {
             } else if (pendingJournal != null) saveJournal(null)
         } else if (requestCode == CHEMANDU_NOTIFICATION_REQUEST) {
             if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) ChemanduNotificationScheduler.schedule(applicationContext)
-            else Toast.makeText(this, "NOTIFICACIONES DE CHEMANDU DESACTIVADAS POR EL SISTEMA", Toast.LENGTH_SHORT).show()
+            else Toast.makeText(this, "NOTIFICACIONES DE chemandu'a.exe DESACTIVADAS POR EL SISTEMA", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1685,7 +1685,7 @@ class MainActivity : FragmentActivity() {
             }, LinearLayout.LayoutParams(-1, dp(1)))
         }
         status("BASE BÍBLICA", if (books.isNotEmpty()) "LISTA · ${books.size} LIBROS" else "NO DISPONIBLE", books.isNotEmpty())
-        status("ARCHIVO CHEMANDU", if (fragments >= 0) "LISTO · $fragments FRAGMENTOS" else "DESCONOCIDO", fragments >= 0)
+        status("ARCHIVO chemandu'a.exe", if (fragments >= 0) "LISTO · $fragments FRAGMENTOS" else "DESCONOCIDO", fragments >= 0)
         status("WIDGET DE INICIO", if (widgetCount > 0) "ACTIVO · $widgetCount" else if (widgetCount == 0) "NO INSTALADO" else "DESCONOCIDO", widgetCount >= 0)
         status("NOTIFICACIONES", notifications, notifications == "ACTIVADAS")
         status("CLIMA GUARDADO", weather.uppercase(), weather != "CLIMA // SIN DATOS")
@@ -1698,7 +1698,7 @@ class MainActivity : FragmentActivity() {
             setPadding(0, 0, 0, dp(10))
         })
         accessPanel.addView(actionButton("01  /  ABRIR LA BIBLIA") { showTab("READ") })
-        accessPanel.addView(actionButton("02  /  ABRIR CHEMANDU") { showTab("chemandu.exe") }.apply {
+        accessPanel.addView(actionButton("02  /  ABRIR chemandu'a.exe") { showTab("chemandu.exe") }.apply {
             setPadding(dp(10), dp(13), dp(10), dp(13))
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         accessPanel.addView(actionButton("03  /  AJUSTES DEL SISTEMA") { showTab("SETTINGS") }, LinearLayout.LayoutParams(-1, -2).apply {
@@ -1756,7 +1756,7 @@ class MainActivity : FragmentActivity() {
         when (BiometricManager.from(this).canAuthenticate(authenticators)) {
             BiometricManager.BIOMETRIC_SUCCESS -> Unit
             BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> {
-                AlertDialog.Builder(this).setTitle("CHEMANDU // ACCESO")
+                AlertDialog.Builder(this).setTitle("chemandu'a.exe // ACCESO")
                     .setMessage("Configurá una huella, reconocimiento facial o bloqueo de pantalla en Android para proteger tus recuerdos.")
                     .setPositiveButton("ENTENDIDO", null).show()
                 return
@@ -1776,12 +1776,12 @@ class MainActivity : FragmentActivity() {
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                 biometricPromptInFlight = false
                 chemanduAuthenticated = false
-                Toast.makeText(this@MainActivity, "CHEMANDU BLOQUEADO // $errString", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@MainActivity, "chemandu'a.exe BLOQUEADO // $errString", Toast.LENGTH_SHORT).show()
             }
             override fun onAuthenticationFailed() { Toast.makeText(this@MainActivity, "No se pudo verificar tu identidad.", Toast.LENGTH_SHORT).show() }
         })
         val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("CHEMANDU // ACCESO RESTRINGIDO")
+            .setTitle("chemandu'a.exe // ACCESO RESTRINGIDO")
             .setSubtitle("Solo vos conocés el camino de regreso.")
             .setAllowedAuthenticators(authenticators).build()
         biometricPromptInFlight = true
@@ -1924,7 +1924,7 @@ class MainActivity : FragmentActivity() {
         }
         content.addView(widgetModeSection, settingsSectionParams())
 
-        val dailySection = settingsSection("05  /  CHEMANDU DIARIO", "DIARIO PRIVADO · FRAGMENTO DEL DÍA", violet) {
+        val dailySection = settingsSection("05  /  chemandu'a.exe DIARIO", "DIARIO PRIVADO · FRAGMENTO DEL DÍA", violet) {
             val enabled = prefs.getBoolean("chemandu_daily_enabled", true)
             val dailyToggle = CheckBox(this@MainActivity).apply {
                 text = "RECIBIR UNA PREGUNTA POR DÍA"
