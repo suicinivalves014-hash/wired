@@ -48,7 +48,29 @@ class MemoryGraphView(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         canvas.drawColor(Color.rgb(7, 9, 13))
-        if (nodes.isEmpty()) return
+        if (nodes.isEmpty()) {
+            val step = 28f * density
+            val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(16, 181, 138, 232); strokeWidth = density }
+            var x = 0f
+            while (x < width) { canvas.drawLine(x, 0f, x, height.toFloat(), gridPaint); x += step }
+            var y = 0f
+            while (y < height) { canvas.drawLine(0f, y, width.toFloat(), y, gridPaint); y += step }
+            val cx = width / 2f
+            val cy = height / 2f
+            edgePaint.color = Color.argb(125, 57, 255, 20)
+            canvas.drawCircle(cx, cy - 12f * density, 15f * density, accentPaint.apply { color = Color.argb(150, 57, 255, 20) })
+            canvas.drawLine(cx - 23f * density, cy - 12f * density, cx + 23f * density, cy - 12f * density, edgePaint)
+            canvas.drawLine(cx, cy - 35f * density, cx, cy + 11f * density, edgePaint)
+            textPaint.textAlign = Paint.Align.CENTER
+            textPaint.color = Color.rgb(181, 138, 232)
+            textPaint.textSize = 9f * density
+            canvas.drawText("MEMORY / SIN NODOS", cx, cy + 18f * density, textPaint)
+            textPaint.color = Color.rgb(130, 116, 159)
+            textPaint.textSize = 7f * density
+            canvas.drawText("GUARDÁ EL PRIMER REGISTRO PARA EMPEZAR", cx, cy + 34f * density, textPaint)
+            textPaint.textAlign = Paint.Align.LEFT
+            return
+        }
         val points = positions
         canvas.save()
         canvas.translate(panX, panY)
