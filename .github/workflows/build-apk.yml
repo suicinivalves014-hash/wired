@@ -1,5 +1,4 @@
-name: Build WIRED APK
-# WIRED 2.2 validation and permanently signed release build
+name: Build WIRED 2.2 APK
 
 on:
   push:
@@ -10,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  instrumentation_tests:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -57,7 +56,6 @@ jobs:
 
       - name: Run Android storage regression tests
         id: storage_tests
-        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
@@ -80,8 +78,53 @@ jobs:
           if [ "$TEST_OUTCOME" = "success" ]; then
             echo "Android storage regression tests: passed." >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "Android storage regression tests did not pass (step outcome: $TEST_OUTCOME). See emulator and test logs. The signed APK build continues." >> "$GITHUB_STEP_SUMMARY"
+            echo "Android storage regression tests did not pass (step outcome: $TEST_OUTCOME). See emulator and test logs." >> "$GITHUB_STEP_SUMMARY"
           fi
+
+  release_apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Prepare ACF curated Bible data
+        run: |
+          curl -L --fail --retry 3 https://raw.githubusercontent.com/thiagobodruk/bible/master/json/pt_acf.json -o pt_acf.json
+          mkdir -p app/src/main/assets
+          python3 tools/build_bible_asset.py pt_acf.json app/src/main/assets/bible.json
+          python3 tools/import_acf_json.py pt_acf.json curated_acf_refs.txt app/src/main/assets/verses.json app/src/main/assets/passages.json
+          python3 tools/validate_verses.py app/src/main/assets/verses.json app/src/main/assets/passages.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: 12266719
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+          accept-android-sdk-licenses: true
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
+      - name: Install IBM Plex Mono font
+        run: |
+          mkdir -p app/src/main/res/font
+          curl -L --fail --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-Regular.ttf' -o app/src/main/res/font/ibm_plex_mono.ttf
+
+      - name: Prepare permanent WIRED signing key
+        env:
+          WIRED_KEYSTORE_BASE64: ${{ secrets.WIRED_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$WIRED_KEYSTORE_BASE64" || (echo "Missing WIRED_KEYSTORE_BASE64 repository secret" && exit 1)
+          echo "$WIRED_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/wired-release.p12"
+          test -s "$RUNNER_TEMP/wired-release.p12"
 
       - name: Build permanently signed release APK
         env:
