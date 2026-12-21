@@ -53,7 +53,7 @@ class BabelStore(context: Context) : SQLiteOpenHelper(context.applicationContext
 
     fun save(book: BabelBook) {
         require(book.title.isNotBlank()) { "Poné un título para el libro." }
-        require(book.rating in 0..5) { "A avaliação deve estar entre 0 e 5." }
+        require(book.rating in 0..5) { "La puntuación tiene que estar entre 0 y 5." }
         require(book.status == "COMPLETED" || (book.rating == 0 && book.review.isBlank())) { "Solo podés puntuar y reseñar libros marcados como leídos." }
         val values = ContentValues().apply {
             put("id", book.id.ifBlank { UUID.randomUUID().toString() })

@@ -109,7 +109,6 @@ class JournalStore(context: Context) :
             require(title.isNotBlank()) { "Poné un título para este fragmento." }
             require(body.isNotBlank()) { "Escribí una descripción para este fragmento." }
             require(music.isNotBlank()) { "Contá qué estuviste escuchando (o escribí: Nada hoy)." }
-            require(feelings.isNotEmpty()) { "Elegí al menos un estado de ánimo." }
         }
 
         // Retain legacy fields when an editor does not supply them.

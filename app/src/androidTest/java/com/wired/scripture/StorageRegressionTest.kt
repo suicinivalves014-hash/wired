@@ -58,6 +58,20 @@ class StorageRegressionTest {
     }
 
     @Test
+    fun journalEntryCanBeSavedWithoutMood() {
+        val store = JournalStore(context)
+        val id = store.save(
+            title = "Un día sin etiqueta",
+            body = "No siempre hace falta nombrar lo que siento.",
+            feelings = emptyMap(),
+            music = "silencio"
+        )
+
+        val restored = JournalStore(context).entries().single { it.id == id }
+        assertTrue(restored.feelings.isEmpty())
+    }
+
+    @Test
     fun encryptedPhotoSurvivesStoreRecreation() {
         val store = JournalStore(context)
         val photo = byteArrayOf(0x11, 0x22, 0x33, 0x44, 0x55)

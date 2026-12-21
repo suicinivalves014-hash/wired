@@ -565,7 +565,7 @@ class MainActivity : FragmentActivity() {
             gravity = Gravity.START
             setPadding(0, dp(14), 0, dp(5))
         })
-        container.addView(label("Elegí al menos uno. Mantené presionado para destacar su intensidad.", 9f, muted).apply {
+        container.addView(label("Elegí los estados de ánimo que te sirvan. Mantené presionado para marcar intensidad alta.", 9f, muted).apply {
             gravity = Gravity.START
             setPadding(0, 0, 0, dp(7))
         })
