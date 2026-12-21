@@ -9,10 +9,12 @@ import java.util.zip.ZipInputStream
 
 data class LetterboxdImportReport(val added: Int, val duplicates: Int, val conflicts: Int, val filesRead: Int)
 
+private fun normalizeColumn(value: String) = value.trim().removePrefix("\uFEFF").lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]"), "")
+
 /** Reads the user's official export only; no profile scraping or remote import is performed. */
 class LetterboxdImporter(private val archive: ArchiveStore) {
     private data class Row(val headers: Map<String, String>, val values: Map<String, String>) {
-        fun get(vararg names: String): String = names.firstNotNullOfOrNull { values[normalize(it)] }?.trim().orEmpty()
+        fun get(vararg names: String): String = names.firstNotNullOfOrNull { values[normalizeColumn(it)] }?.trim().orEmpty()
     }
 
     fun importZip(input: InputStream): LetterboxdImportReport {
@@ -141,14 +143,12 @@ class LetterboxdImporter(private val archive: ArchiveStore) {
                 else -> field.append(ch)
             }
         }
-        val header = records.firstOrNull()?.map(::normalize) ?: return@use emptyList()
+        val header = records.firstOrNull()?.map(::normalizeColumn) ?: return@use emptyList()
         if (header.isEmpty()) return@use emptyList()
         records.drop(1).map { values ->
             Row(header.indices.associate { header[it] to values.getOrElse(it) { "" } }, emptyMap())
                 .let { Row(emptyMap(), it.headers) }
         }
     }
-
-    private fun normalize(value: String) = value.trim().removePrefix("\uFEFF").lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]"), "")
 }
 

@@ -21,7 +21,7 @@ object TerminalCommands {
         if (normalized == "random memory") return TerminalCommand(route = "RANDOM_MEMORY", message = "Recuperando un recuerdo local.")
         if (normalized == "sound archive") return TerminalCommand(route = "SOUND", message = "Abriendo el archivo de sonido.")
         if (normalized.startsWith("research search ")) {
-            val query = input.substringAfter("research search ", "", ignoreCase = true).trim()
+            val query = input.substring("research search ".length).trim()
             return if (query.isBlank()) TerminalCommand(message = "Uso: research search <texto>") else TerminalCommand(route = "RESEARCH", query = query, message = "Búsqueda académica: $query")
         }
         if (normalized.startsWith("search ")) {
