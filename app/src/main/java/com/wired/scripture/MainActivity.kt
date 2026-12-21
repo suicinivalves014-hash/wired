@@ -578,8 +578,8 @@ class MainActivity : FragmentActivity() {
                     val legacyNostalgia = feeling == "Nostálgico" && selected.containsKey("Con nostalgia")
                     val intensity = selected[feeling] ?: if (legacyNostalgia) selected["Con nostalgia"] else null
                     val chip = label(
-                        (if (intensity == null) "＋ " else if (intensity == "avassalador") "◆ " else "• ") + feeling.uppercase(),
-                        10f,
+                        (if (intensity == null) "＋  " else if (intensity == "avassalador") "◆  " else "•  ") + feeling,
+                        11f,
                         if (intensity == "avassalador") green else if (intensity != null) lavender else muted,
                         intensity != null
                     ).apply {
@@ -592,7 +592,7 @@ class MainActivity : FragmentActivity() {
                         setPadding(dp(5), dp(10), dp(5), dp(10))
                         background = android.graphics.drawable.GradientDrawable().apply {
                             setColor(if (intensity == "avassalador") Color.rgb(17, 39, 31) else if (intensity != null) Color.rgb(34, 25, 49) else Color.rgb(16, 15, 27))
-                            cornerRadius = dp(6).toFloat()
+                            cornerRadius = dp(2).toFloat()
                             setStroke(dp(1), if (intensity == "avassalador") green else if (intensity != null) violet else Color.rgb(66, 57, 88))
                         }
                         isLongClickable = true
@@ -797,8 +797,7 @@ class MainActivity : FragmentActivity() {
                         if (title.text.isNullOrBlank()) { title.error = "Poné un título para este fragmento."; return@setOnClickListener }
                         if (body.text.isNullOrBlank()) { body.error = "Escribí una descripción."; return@setOnClickListener }
                         if (music.text.isNullOrBlank()) { music.error = "Contá qué estuviste escuchando (o escribí: Nada hoy)."; return@setOnClickListener }
-                        if (feelings.isEmpty()) { Toast.makeText(this, "Elegí al menos un estado de ánimo.", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
-                        pendingJournal = title.text.toString() to body.text.toString()
+                                                pendingJournal = title.text.toString() to body.text.toString()
                         pendingPrompt = prompt
                         pendingMusic = music.text.toString().trim()
                         pendingPhotos = photos.toList()
@@ -842,8 +841,8 @@ class MainActivity : FragmentActivity() {
         if (requestCode == babelCoverRequest && resultCode == RESULT_OK && data?.data != null) {
             try {
                 val bytes = contentResolver.openInputStream(data.data!!)?.use { it.readBytes() } ?: throw IllegalStateException("No se pudo leer la tapa.")
-                require(bytes.size <= 12 * 1024 * 1024) { "A imagem deve ter até 12 MB." }
-                val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: throw IllegalStateException("Imagem inválida.")
+                require(bytes.size <= 12 * 1024 * 1024) { "La imagen debe pesar hasta 12 MB." }
+                val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: throw IllegalStateException("La imagen no es válida.")
                 val scale = minOf(1f, 900f / maxOf(decoded.width, decoded.height).toFloat())
                 val resized = android.graphics.Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt().coerceAtLeast(1), (decoded.height * scale).toInt().coerceAtLeast(1), true)
                 val output = java.io.ByteArrayOutputStream(); resized.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, output)
@@ -993,9 +992,9 @@ class MainActivity : FragmentActivity() {
     private fun editBabelBook(existing: BabelBook?) {
         pendingBabelCover = existing?.cover
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(8), dp(16), 0) }
-        val title = terminalInput("Título do livro", existing?.title.orEmpty())
+        val title = terminalInput("Título del libro", existing?.title.orEmpty())
         val author = terminalInput("Autor", existing?.author.orEmpty())
-        val review = terminalInput("Mini-resenha", existing?.review.orEmpty(), true)
+        val review = terminalInput("Reseña breve", existing?.review.orEmpty(), true)
         val cover = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; val b = existing?.cover; if (b != null) setImageBitmap(BitmapFactory.decodeByteArray(b, 0, b.size)) else setImageResource(android.R.drawable.ic_menu_gallery) }
         babelCoverPreview = cover
         box.addView(cover, LinearLayout.LayoutParams(dp(110), dp(155)).apply { gravity = Gravity.CENTER_HORIZONTAL })
@@ -1003,7 +1002,7 @@ class MainActivity : FragmentActivity() {
         box.addView(title); box.addView(author)
         val ratingTitle = label("PUNTUACIÓN // DISPONIBLE DESPUÉS DE LEER", 9f, green, true).apply { gravity = Gravity.START }
         val rating = SeekBar(this).apply { max = 5; progress = existing?.rating ?: 0 }
-        val status = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("NA FILA", "EM LEITURA", "LIDO")); setSelection(when (existing?.status) { "READING" -> 1; "COMPLETED" -> 2; else -> 0 }) }
+        val status = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("EN ESPERA", "LEYENDO", "LEÍDO")); setSelection(when (existing?.status) { "READING" -> 1; "COMPLETED" -> 2; else -> 0 }) }
         fun updateEvaluationAvailability() {
             val canEvaluate = status.selectedItemPosition == 2
             ratingTitle.text = if (canEvaluate) "PUNTUACIÓN // DE 0 A 5 ESTRELLAS" else "PUNTUACIÓN BLOQUEADA // MARCALO COMO LEÍDO"
