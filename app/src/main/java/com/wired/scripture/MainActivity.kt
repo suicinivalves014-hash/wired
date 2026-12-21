@@ -104,7 +104,7 @@ class MainActivity : FragmentActivity() {
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         header.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(label("chemandu'a.exe", 20f, lavender, true).apply { gravity = Gravity.START; letterSpacing = 0.18f })
+            addView(label("WIRED", 23f, lavender, true).apply { gravity = Gravity.START; letterSpacing = 0.18f })
             addView(label("PRESENT DAY... PRESENT TIME.", 8f, green, true).apply { gravity = Gravity.START; letterSpacing = 0.10f })
         }, LinearLayout.LayoutParams(0, dp(52), 1f))
         header.addView(label("≋", 21f, violet, true).apply {
@@ -130,8 +130,8 @@ class MainActivity : FragmentActivity() {
         }
         nav.addView(primary)
         val secondary = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        listOf("chemandu'a.exe", "BABEL", "TERMINAL").forEach { tab ->
-            secondary.addView(label(tab, 10f, if (currentTab == tab) lavender else muted, true).apply {
+        listOf("chemandu.exe" to "chemandu'a.exe", "BABEL" to "BABEL", "TERMINAL" to "TERMINAL").forEach { (tab, caption) ->
+            secondary.addView(label(caption, 10f, if (currentTab == tab) lavender else muted, true).apply {
                 gravity = Gravity.CENTER
                 setPadding(dp(14), dp(7), dp(14), dp(7))
                 setOnClickListener { showTab(tab) }
