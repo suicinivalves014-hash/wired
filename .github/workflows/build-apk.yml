@@ -148,6 +148,21 @@ jobs:
           WIRED_KEY_PASSWORD: ${{ secrets.WIRED_KEY_PASSWORD }}
         run: gradle --no-daemon assembleRelease
 
+      - name: Verify APK uses the permanent certificate
+        env:
+          WIRED_KEYSTORE_PATH: ${{ runner.temp }}/wired-release.p12
+          WIRED_KEYSTORE_PASSWORD: ${{ secrets.WIRED_KEYSTORE_PASSWORD }}
+          WIRED_KEY_ALIAS: ${{ secrets.WIRED_KEY_ALIAS }}
+        run: |
+          expected="$(keytool -list -v -storetype PKCS12 -keystore "$WIRED_KEYSTORE_PATH" -storepass "$WIRED_KEYSTORE_PASSWORD" -alias "$WIRED_KEY_ALIAS" | awk -F'SHA256: ' '/SHA256: / {print $2; exit}' | tr -d ':')"
+          actual="$("$ANDROID_SDK_ROOT/build-tools/36.0.0/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | awk -F': ' '/Signer #1 certificate SHA-256 digest/ {print $NF; exit}' | tr -d ':')"
+          test -n "$expected" && test -n "$actual"
+          if [ "${expected,,}" != "${actual,,}" ]; then
+            echo "Release APK certificate does not match the permanent WIRED keystore."
+            exit 1
+          fi
+          echo "APK certificate matches the permanent WIRED release key (SHA-256: $actual)."
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
