@@ -228,7 +228,7 @@ class MainActivity : FragmentActivity() {
             setPadding(0, dp(18), 0, dp(10))
         })
         val bookPicker = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, books.map { it.name })
+            adapter = terminalSpinnerAdapter(books.map { it.name })
             setSelection(selectedIndex, false)
             onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
                 override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
@@ -246,7 +246,7 @@ class MainActivity : FragmentActivity() {
         val chapterRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; orientation = LinearLayout.HORIZONTAL }
         chapterRow.addView(label("CAPÍTULO $selectedChapter / ${current.chapterCount}", 14f, violet, true), LinearLayout.LayoutParams(0, dp(48), 1f))
         val chapterPicker = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, (1..current.chapterCount).map { "CAPÍTULO $it" })
+            adapter = terminalSpinnerAdapter((1..current.chapterCount).map { "CAPÍTULO $it" })
             setSelection(selectedChapter - 1, false)
             onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
                 override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
@@ -1002,7 +1002,7 @@ class MainActivity : FragmentActivity() {
         box.addView(title); box.addView(author)
         val ratingTitle = label("PUNTUACIÓN // DISPONIBLE DESPUÉS DE LEER", 9f, green, true).apply { gravity = Gravity.START }
         val rating = SeekBar(this).apply { max = 5; progress = existing?.rating ?: 0 }
-        val status = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("EN ESPERA", "LEYENDO", "LEÍDO")); setSelection(when (existing?.status) { "READING" -> 1; "COMPLETED" -> 2; else -> 0 }) }
+        val status = Spinner(this).apply { adapter = terminalSpinnerAdapter(listOf("EN ESPERA", "LEYENDO", "LEÍDO")); setSelection(when (existing?.status) { "READING" -> 1; "COMPLETED" -> 2; else -> 0 }) }
         fun updateEvaluationAvailability() {
             val canEvaluate = status.selectedItemPosition == 2
             ratingTitle.text = if (canEvaluate) "PUNTUACIÓN // DE 0 A 5 ESTRELLAS" else "PUNTUACIÓN BLOQUEADA // MARCALO COMO LEÍDO"
@@ -1313,6 +1313,30 @@ class MainActivity : FragmentActivity() {
             .setStartDelay(index.coerceIn(0, 8) * 22L)
             .setDuration(190L).start()
     }
+
+    private fun terminalSpinnerAdapter(values: List<String>): ArrayAdapter<String> =
+        object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, values) {
+            override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View =
+                super.getView(position, convertView, parent).apply {
+                    (this as? TextView)?.apply {
+                        setTextColor(lavender)
+                        textSize = 11f
+                        typeface = plex
+                        setPadding(dp(10), dp(8), dp(10), dp(8))
+                    }
+                }
+
+            override fun getDropDownView(position: Int, convertView: View?, parent: android.view.ViewGroup): View =
+                super.getDropDownView(position, convertView, parent).apply {
+                    setBackgroundColor(Color.rgb(18, 17, 28))
+                    (this as? TextView)?.apply {
+                        setTextColor(lavender)
+                        textSize = 11f
+                        typeface = plex
+                        setPadding(dp(14), dp(12), dp(14), dp(12))
+                    }
+                }
+        }.apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
 
     private fun label(value: String, size: Float, color: Int, bold: Boolean = false): TextView =
         TextView(this).apply {
