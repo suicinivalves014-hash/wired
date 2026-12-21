@@ -54,11 +54,17 @@ jobs:
           echo "$WIRED_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/wired-release.p12"
           test -s "$RUNNER_TEMP/wired-release.p12"
 
+      - name: Enable KVM for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="0666", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -r /dev/kvm && test -w /dev/kvm
+
       - name: Run Android storage regression tests
         id: storage_tests
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          ANDROID_I_WANT_MY_TCG: "yes"
           WIRED_KEYSTORE_PATH: ${{ runner.temp }}/wired-release.p12
           WIRED_KEYSTORE_PASSWORD: ${{ secrets.WIRED_KEYSTORE_PASSWORD }}
           WIRED_KEY_ALIAS: ${{ secrets.WIRED_KEY_ALIAS }}
@@ -68,7 +74,15 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          script: gradle --no-daemon connectedDebugAndroidTest
+          disable-linux-hw-accel: false
+          script: |
+            adb wait-for-device
+            for attempt in $(seq 1 30); do
+              if adb shell pm path android >/dev/null 2>&1; then break; fi
+              sleep 2
+            done
+            adb shell pm path android
+            gradle --no-daemon connectedDebugAndroidTest
 
       - name: Report instrumentation result
         if: always()
