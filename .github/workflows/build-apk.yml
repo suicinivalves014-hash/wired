@@ -87,11 +87,8 @@ jobs:
             adb shell pm path android
             gradle --no-daemon testDebugUnitTest connectedDebugAndroidTest
             mkdir -p visual-screenshots
-            files=$(adb shell run-as com.wired.scripture ls cache/wired-visual)
-            test -n "$files"
-            for file in $files; do
-              adb exec-out run-as com.wired.scripture cat "cache/wired-visual/$file" > "visual-screenshots/$file"
-            done
+            adb pull /sdcard/Download/wired-visual visual-screenshots
+            find visual-screenshots -type f -name '*.png' | grep -q .
 
       - name: Upload visual screenshots
         if: steps.storage_tests.outcome == 'success'

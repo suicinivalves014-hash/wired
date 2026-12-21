@@ -8,7 +8,6 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import androidx.test.platform.app.InstrumentationRegistry
 import android.content.Context
-import java.io.File
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -21,21 +20,21 @@ class VisualSmokeTest {
         val app = ApplicationProvider.getApplicationContext<Context>()
         app.getSharedPreferences("wired_settings", Context.MODE_PRIVATE).edit().putBoolean("chemandu_daily_enabled", false).commit()
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        val output = File(app.cacheDir, "wired-visual").apply { mkdirs() }
+        device.executeShellCommand("mkdir -p /sdcard/Download/wired-visual")
 
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             assertNotNull(device.wait(Until.findObject(By.text("PRESENT DAY... PRESENT TIME.")), 5_000))
-            capture(device, output, "01-home")
-            tap(device, "READ"); capture(device, output, "02-read")
-            tap(device, "BABEL"); capture(device, output, "03-books")
-            tap(device, "INVESTIGACIÓN"); capture(device, output, "04-research")
-            tap(device, "DOMINIO PÚBLICO"); capture(device, output, "05-public-domain")
-            tap(device, "ARCHIVE"); capture(device, output, "06-sound")
-            tap(device, "CINE"); capture(device, output, "07-cinema")
-            tap(device, "MEMORY"); capture(device, output, "08-memory")
-            tap(device, ">_"); capture(device, output, "09-terminal")
+            capture(device, "01-home")
+            tap(device, "READ"); capture(device, "02-read")
+            tap(device, "BABEL"); capture(device, "03-books")
+            tap(device, "INVESTIGACIÓN"); capture(device, "04-research")
+            tap(device, "DOMINIO PÚBLICO"); capture(device, "05-public-domain")
+            tap(device, "ARCHIVE"); capture(device, "06-sound")
+            tap(device, "CINE"); capture(device, "07-cinema")
+            tap(device, "MEMORY"); capture(device, "08-memory")
+            tap(device, ">_"); capture(device, "09-terminal")
             assertNotNull(device.wait(Until.findObject(By.desc("Configuración")), 3_000))
-            device.findObject(By.desc("Configuración")).click(); capture(device, output, "10-settings")
+            device.findObject(By.desc("Configuración")).click(); capture(device, "10-settings")
 
             scenario.onActivity { activity ->
                 val authenticated = MainActivity::class.java.getDeclaredField("chemanduAuthenticated").apply { isAccessible = true }
@@ -43,9 +42,9 @@ class VisualSmokeTest {
                 MainActivity::class.java.getDeclaredMethod("showTab", String::class.java).apply { isAccessible = true }.invoke(activity, "chemandu.exe")
             }
             device.waitForIdle()
-            capture(device, output, "11-journal")
+            capture(device, "11-journal")
             tapContains(device, "ESCRIBIR UN FRAGMENTO")
-            capture(device, output, "12-journal-moods")
+            capture(device, "12-journal-moods")
         }
     }
 
@@ -63,9 +62,11 @@ class VisualSmokeTest {
         device.waitForIdle()
     }
 
-    private fun capture(device: UiDevice, output: File, name: String) {
+    private fun capture(device: UiDevice, name: String) {
         device.waitForIdle()
-        assertTrue("No se pudo capturar $name.", device.takeScreenshot(File(output, "$name.png")))
+        val path = "/sdcard/Download/wired-visual/$name.png"
+        device.executeShellCommand("screencap -p $path")
+        assertTrue("No se pudo capturar $name.", device.executeShellCommand("test -s $path && echo ok").contains("ok"))
     }
 }
 
