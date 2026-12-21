@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.core.app.ApplicationProvider
 import android.content.Context
 import java.io.ByteArrayInputStream
+import java.io.File
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -19,7 +20,7 @@ class StorageRegressionTest {
         context = ApplicationProvider.getApplicationContext()
         context.deleteDatabase("chemandu.db")
         context.deleteDatabase("babel_library.db")
-        context.getDir("chemandu_media", Context.MODE_PRIVATE).deleteRecursively()
+        File(context.filesDir, "chemandu_media").deleteRecursively()
     }
 
     @After
