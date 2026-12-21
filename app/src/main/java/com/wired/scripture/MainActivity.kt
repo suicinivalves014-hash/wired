@@ -581,6 +581,39 @@ class MainActivity : FragmentActivity() {
         return selected
     }
 
+    private fun settingsSection(
+        title: String,
+        subtitle: String,
+        accent: Int,
+        contentBuilder: LinearLayout.() -> Unit
+    ): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(13), dp(13), dp(13), dp(13))
+        background = terminalPanel(Color.rgb(13, 13, 22), accent)
+        addView(label(title, 10f, accent, true).apply {
+            gravity = Gravity.START
+            letterSpacing = 0.08f
+        })
+        addView(label(subtitle, 8f, muted, true).apply {
+            gravity = Gravity.START
+            letterSpacing = 0.06f
+            setPadding(0, dp(4), 0, dp(11))
+        })
+        val body = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
+        addView(body)
+        body.contentBuilder()
+    }
+
+    private fun settingsSectionParams() = LinearLayout.LayoutParams(-1, -2).apply {
+        bottomMargin = dp(12)
+    }
+
+    private fun terminalSectionPanel() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(13), dp(13), dp(13), dp(13))
+        background = terminalPanel(Color.rgb(11, 13, 19), green)
+    }
+
     private fun terminalPanel(fill: Int, edge: Int): android.graphics.drawable.Drawable =
         android.graphics.drawable.GradientDrawable().apply {
             setColor(fill)
@@ -955,37 +988,102 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun showTerminal() {
-        content.addView(label("WIRED TERMINAL // LAYER 01", 15f, green, true))
-        content.addView(label("It ain't 2009 no more.", 10f, violet).apply { gravity = Gravity.START; setPadding(0, dp(3), 0, dp(18)) })
+        content.addView(label("WIRED TERMINAL", 16f, green, true).apply {
+            gravity = Gravity.START
+            letterSpacing = 0.12f
+        })
+        content.addView(label("PRESENT DAY... PRESENT TIME.", 9f, violet, true).apply {
+            gravity = Gravity.START
+            setPadding(0, dp(4), 0, dp(18))
+            letterSpacing = 0.08f
+        })
+
         val books = runCatching { bible.books() }.getOrDefault(emptyList())
         val fragments = runCatching { journal.entries().size }.getOrDefault(-1)
-        val widgetCount = runCatching { android.appwidget.AppWidgetManager.getInstance(this).getAppWidgetIds(android.content.ComponentName(this, WiredWidgetReceiver::class.java)).size }.getOrDefault(-1)
-        val weather = getSharedPreferences("wired_weather", MODE_PRIVATE).getString("label", null) ?: "UNKNOWN // SIN DATOS"
+        val widgetCount = runCatching {
+            android.appwidget.AppWidgetManager.getInstance(this)
+                .getAppWidgetIds(android.content.ComponentName(this, WiredWidgetReceiver::class.java)).size
+        }.getOrDefault(-1)
+        val weather = getSharedPreferences("wired_weather", MODE_PRIVATE)
+            .getString("label", null) ?: "UNKNOWN // SIN DATOS"
         val notifications = if (androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled()) "ACTIVADAS" else "DESACTIVADAS"
-        val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(12), dp(12), dp(12)); background = terminalPanel(Color.rgb(10, 13, 18), green) }
-        panel.addView(label("ESTADO DEL SISTEMA", 11f, green, true).apply { gravity = Gravity.START })
-        fun status(key: String, value: String) { panel.addView(label("$key // $value", 9f, lavender).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, 0) }) }
-        status("BASE BÍBLICA", if (books.isNotEmpty()) "LISTO // ${books.size} BOOKS" else "NO DISPONIBLE")
-        status("ARCHIVO DE CHEMANDU", if (fragments >= 0) "LISTO // ${fragments} FRAGMENTOS" else "UNKNOWN")
-        status("WIDGET DE INICIO", if (widgetCount > 0) "ACTIVE // $widgetCount" else if (widgetCount == 0) "NO INSTALADO" else "UNKNOWN")
-        status("NOTIFICACIONES", notifications)
-        status("CLIMA EN CACHÉ", weather.uppercase())
-        content.addView(panel)
-        content.addView(label("ACCESOS RÁPIDOS", 11f, violet, true).apply { gravity = Gravity.START; setPadding(0, dp(20), 0, dp(8)) })
-        content.addView(actionButton("ABRIR BIBLIA // LECTURA") { showTab("READ") })
-        content.addView(actionButton("ABRIR CHEMANDU // MEMORIA") { showTab("chemandu.exe") })
-        content.addView(actionButton("AJUSTES DEL SISTEMA // CONFIGURACIÓN") { showTab("SETTINGS") })
-        content.addView(label("PRIMERO LO LOCAL. NO HACE FALTA UNA SESIÓN REMOTA.", 8f, muted).apply { gravity = Gravity.START; setPadding(0, dp(22), 0, 0) })
-        content.addView(label("C:\\WIRED> _", 10f, green).apply { gravity = Gravity.START; setPadding(0, dp(12), 0, 0) })
+
+        val statusPanel = terminalSectionPanel()
+        statusPanel.addView(label("SYSTEM STATUS", 10f, green, true).apply {
+            gravity = Gravity.START
+            letterSpacing = 0.10f
+            setPadding(0, 0, 0, dp(5))
+        })
+        fun status(key: String, value: String, healthy: Boolean = true) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(8), 0, dp(8))
+            }
+            row.addView(label(key, 9f, muted, true).apply {
+                gravity = Gravity.START
+                letterSpacing = 0.04f
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(label(value, 9f, if (healthy) lavender else violet, true).apply {
+                gravity = Gravity.END
+                maxWidth = dp(190)
+            })
+            statusPanel.addView(row)
+            statusPanel.addView(View(this).apply {
+                setBackgroundColor(Color.argb(35, 155, 145, 190))
+            }, LinearLayout.LayoutParams(-1, dp(1)))
+        }
+        status("BIBLE DATABASE", if (books.isNotEmpty()) "READY · ${books.size} BOOKS" else "UNAVAILABLE", books.isNotEmpty())
+        status("CHEMANDU ARCHIVE", if (fragments >= 0) "READY · $fragments FRAGMENTS" else "UNKNOWN", fragments >= 0)
+        status("HOME WIDGET", if (widgetCount > 0) "ACTIVE · $widgetCount" else if (widgetCount == 0) "NOT INSTALLED" else "UNKNOWN", widgetCount >= 0)
+        status("NOTIFICATIONS", notifications, notifications == "ACTIVADAS")
+        status("WEATHER CACHE", weather.uppercase(), weather != "UNKNOWN // SIN DATOS")
+        content.addView(statusPanel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(22) })
+
+        val accessPanel = terminalSectionPanel()
+        accessPanel.addView(label("QUICK ACCESS", 10f, violet, true).apply {
+            gravity = Gravity.START
+            letterSpacing = 0.10f
+            setPadding(0, 0, 0, dp(10))
+        })
+        accessPanel.addView(actionButton("01  /  OPEN BIBLE") { showTab("READ") })
+        accessPanel.addView(actionButton("02  /  OPEN CHEMANDU") { showTab("chemandu.exe") }.apply {
+            setPadding(dp(10), dp(13), dp(10), dp(13))
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        accessPanel.addView(actionButton("03  /  SYSTEM SETTINGS") { showTab("SETTINGS") }, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(8)
+        })
+        content.addView(accessPanel)
+
+        content.addView(label("LOCAL FIRST. NO REMOTE SESSION REQUIRED.", 8f, muted).apply {
+            gravity = Gravity.START
+            setPadding(dp(2), dp(22), 0, 0)
+            letterSpacing = 0.06f
+        })
+        content.addView(label("C:\\WIRED> _", 10f, green, true).apply {
+            gravity = Gravity.START
+            setPadding(dp(2), dp(12), 0, 0)
+            letterSpacing = 0.04f
+        })
         val signature = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(12), dp(12), dp(12))
-            background = terminalPanel(Color.rgb(18, 12, 25), violet)
+            setPadding(dp(13), dp(13), dp(13), dp(13))
+            background = terminalPanel(Color.rgb(16, 13, 24), violet)
         }
-        signature.addView(label("WHY ARE YOU CRYING, LAIN?", 9f, violet, true).apply { gravity = Gravity.START; letterSpacing = 0.08f })
-        signature.addView(label("Because you deleted yourself from everyone's memory?", 10f, lavender, true).apply { gravity = Gravity.START; setPadding(0, dp(6), 0, 0) })
-        content.addView(signature, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(22); bottomMargin = dp(8) })
+        signature.addView(label("WHY ARE YOU CRYING, LAIN?", 9f, violet, true).apply {
+            gravity = Gravity.START
+            letterSpacing = 0.08f
+        })
+        signature.addView(label("Because you deleted yourself from everyone's memory?", 10f, lavender).apply {
+            gravity = Gravity.START
+            setPadding(0, dp(6), 0, 0)
+        })
+        content.addView(signature, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(24)
+            bottomMargin = dp(8)
+        })
     }
+
     private fun authenticateChemandu() {
         if (biometricPromptInFlight) return
         val authenticators = if (Build.VERSION.SDK_INT >= 30) {
@@ -1028,89 +1126,152 @@ class MainActivity : FragmentActivity() {
         prompt.authenticate(info)
     }
     private fun showSettings() {
-        content.addView(label("AJUSTES DEL SISTEMA", 16f, violet, true))
-        content.addView(label("CLIMA // UBICACIÓN DEL DISPOSITIVO", 12f, lavender, true).apply { setPadding(0, dp(16), 0, dp(8)) })
-        content.addView(actionButton("ACTIVÁ / ACTUALIZÁ LA TEMPERATURA LOCAL") {
-            if (hasLocationPermission()) {
-                WorkManager.getInstance(applicationContext).enqueue(OneTimeWorkRequestBuilder<WidgetRefreshWorker>().build())
-                Toast.makeText(this, "SE SOLICITÓ ACTUALIZAR EL CLIMA", Toast.LENGTH_SHORT).show()
-            } else {
-                ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), LOCATION_REQUEST)
-            }
+        content.addView(label("SYSTEM SETTINGS", 16f, violet, true).apply {
+            gravity = Gravity.START
+            letterSpacing = 0.08f
         })
-        content.addView(label("Usamos la ubicación del dispositivo cuando está disponible. El clima viene de Open-Meteo. No hacemos seguimiento continuo.", 10f, muted).apply {
-            gravity = Gravity.START; setPadding(0, dp(5), 0, dp(8))
+        content.addView(label("WIRED // LOCAL CONFIGURATION", 9f, muted).apply {
+            gravity = Gravity.START
+            setPadding(0, dp(4), 0, dp(18))
+            letterSpacing = 0.06f
         })
-        content.addView(label("FRECUENCIA DEL VERSÍCULO", 12f, lavender, true).apply { setPadding(0, dp(16), 0, dp(8)) })
-        val selected = prefs.getLong("refresh_minutes", 30L)
-        val options = listOf(15L to "15 MIN", 30L to "30 MIN", 60L to "1 HORA", 1440L to "CADA DÍA")
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        options.forEach { (minutes, title) ->
-            val isSelected = selected == minutes
-            val choice = actionButton((if (isSelected) "◆ " else "") + title) {
-                prefs.edit().putLong("refresh_minutes", minutes).apply()
-                scheduleWidgetRefresh()
-                WiredWidgetUpdater.updateAll(applicationContext)
-                showTab("SETTINGS")
-            }.apply {
+
+        val weatherSection = settingsSection("01  /  WEATHER", "DEVICE LOCATION · OPEN-METEO", green) {
+            addView(actionButton("UPDATE LOCAL TEMPERATURE") {
+                if (hasLocationPermission()) {
+                    WorkManager.getInstance(applicationContext)
+                        .enqueue(OneTimeWorkRequestBuilder<WidgetRefreshWorker>().build())
+                    Toast.makeText(this@MainActivity, "SE SOLICITÓ ACTUALIZAR EL CLIMA", Toast.LENGTH_SHORT).show()
+                } else {
+                    ActivityCompat.requestPermissions(
+                        this@MainActivity,
+                        arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+                        LOCATION_REQUEST
+                    )
+                }
+            })
+            addView(label("La ubicación solo se consulta cuando está disponible y el clima se obtiene de Open-Meteo. No hay seguimiento continuo.", 9f, muted).apply {
+                gravity = Gravity.START
+                setPadding(0, dp(9), 0, 0)
+                setLineSpacing(dp(2).toFloat(), 1f)
+            })
+        }
+        content.addView(weatherSection, settingsSectionParams())
+
+        val frequencySection = settingsSection("02  /  VERSE REFRESH", "HOME WIDGET · AUTOMATIC UPDATE", green) {
+            val selected = prefs.getLong("refresh_minutes", 30L)
+            val options = listOf(15L to "15M", 30L to "30M", 60L to "1H", 1440L to "24H")
+            val row = LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
-                setTextColor(if (isSelected) green else lavender)
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(if (isSelected) Color.argb(48, 57, 255, 20) else Color.rgb(24, 20, 35))
-                    cornerRadius = dp(5).toFloat()
-                    setStroke(dp(1), if (isSelected) green else Color.rgb(75, 62, 100))
-                }
-                setPadding(dp(3), dp(10), dp(3), dp(10))
             }
-            row.addView(choice, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
-                marginEnd = dp(4)
-            })
-        }
-        content.addView(row)
-        content.addView(label("CHEMANDU // DAILY FRAGMENT", 12f, green, true).apply { setPadding(0, dp(24), 0, dp(8)) })
-        val enabled = prefs.getBoolean("chemandu_daily_enabled", true)
-        val dailyToggle = CheckBox(this).apply {
-            text = "UNA PREGUNTA POR DÍA"
-            setTextColor(lavender)
-            isChecked = enabled
-            buttonTintList = android.content.res.ColorStateList.valueOf(green)
-            setOnCheckedChangeListener { _, checked ->
-                prefs.edit().putBoolean("chemandu_daily_enabled", checked).apply()
-                if (checked) {
-                    if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this@MainActivity, POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                        ActivityCompat.requestPermissions(this@MainActivity, arrayOf(POST_NOTIFICATIONS), CHEMANDU_NOTIFICATION_REQUEST)
+            options.forEach { (minutes, title) ->
+                val isSelected = selected == minutes
+                val choice = actionButton((if (isSelected) "◆ " else "") + title) {
+                    prefs.edit().putLong("refresh_minutes", minutes).apply()
+                    scheduleWidgetRefresh()
+                    WiredWidgetUpdater.updateAll(applicationContext)
+                    showTab("SETTINGS")
+                }.apply {
+                    gravity = Gravity.CENTER
+                    textSize = 10f
+                    setTextColor(if (isSelected) green else lavender)
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(if (isSelected) Color.argb(34, 57, 255, 20) else Color.rgb(18, 18, 29))
+                        cornerRadius = dp(4).toFloat()
+                        setStroke(dp(1), if (isSelected) Color.argb(170, 57, 255, 20) else Color.rgb(67, 59, 87))
                     }
-                    ChemanduNotificationScheduler.schedule(applicationContext)
-                } else ChemanduNotificationScheduler.cancel(applicationContext)
-            }
-        }
-        content.addView(dailyToggle)
-        val dailyTime = prefs.getString("chemandu_daily_time", "18:18") ?: "18:18"
-        content.addView(actionButton("HORARIO DE LA NOTIFICACIÓN // $dailyTime") {
-            val parts = dailyTime.split(":")
-            TimePickerDialog(this, { _, hour, minute ->
-                val value = String.format(java.util.Locale.ROOT, "%02d:%02d", hour, minute)
-                prefs.edit().putString("chemandu_daily_time", value).apply()
-                ChemanduNotificationScheduler.schedule(applicationContext)
-                showTab("SETTINGS")
-            }, parts[0].toIntOrNull() ?: 18, parts[1].toIntOrNull() ?: 18, true).show()
-        })
-        content.addView(label("Una pregunta breve por día. Tocá la notificación para responder directamente en Chemandu. Se usa el horario local del dispositivo.", 9f, muted).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, dp(8)) })
-        content.addView(label("OPACIDAD DEL PANEL", 12f, violet, true).apply { setPadding(0, dp(24), 0, dp(8)) })
-        val value = label("${prefs.getInt("panel_opacity", 50)}%", 14f, lavender, true)
-        content.addView(value)
-        content.addView(SeekBar(this).apply {
-            max = 100; progress = prefs.getInt("panel_opacity", 50).coerceIn(0, 100)
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                    value.text = "$progress%"; prefs.edit().putInt("panel_opacity", progress).apply()
+                    setPadding(dp(2), dp(12), dp(2), dp(12))
                 }
-                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
-                override fun onStopTrackingTouch(seekBar: SeekBar?) { WiredWidgetUpdater.updateAll(applicationContext) }
+                row.addView(choice, LinearLayout.LayoutParams(0, dp(46), 1f).apply {
+                    marginEnd = dp(6)
+                })
+            }
+            addView(row)
+            addView(label("A seleção atual é mantida após fechar o aplicativo.", 9f, muted).apply {
+                gravity = Gravity.START
+                setPadding(0, dp(8), 0, 0)
             })
+        }
+        content.addView(frequencySection, settingsSectionParams())
+
+        val dailySection = settingsSection("03  /  CHEMANDU DAILY", "PRIVATE JOURNAL · DAILY FRAGMENT", violet) {
+            val enabled = prefs.getBoolean("chemandu_daily_enabled", true)
+            val dailyToggle = CheckBox(this@MainActivity).apply {
+                text = "UNA PREGUNTA POR DÍA"
+                textSize = 12f
+                typeface = plex
+                setTextColor(lavender)
+                isChecked = enabled
+                buttonTintList = android.content.res.ColorStateList.valueOf(green)
+                setPadding(0, dp(4), 0, dp(4))
+                setOnCheckedChangeListener { _, checked ->
+                    prefs.edit().putBoolean("chemandu_daily_enabled", checked).apply()
+                    if (checked) {
+                        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this@MainActivity, POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                            ActivityCompat.requestPermissions(this@MainActivity, arrayOf(POST_NOTIFICATIONS), CHEMANDU_NOTIFICATION_REQUEST)
+                        }
+                        ChemanduNotificationScheduler.schedule(applicationContext)
+                    } else ChemanduNotificationScheduler.cancel(applicationContext)
+                }
+            }
+            addView(dailyToggle)
+            val dailyTime = prefs.getString("chemandu_daily_time", "18:18") ?: "18:18"
+            addView(actionButton("DAILY PROMPT  /  $dailyTime") {
+                val parts = dailyTime.split(":")
+                TimePickerDialog(this@MainActivity, { _, hour, minute ->
+                    val value = String.format(java.util.Locale.ROOT, "%02d:%02d", hour, minute)
+                    prefs.edit().putString("chemandu_daily_time", value).apply()
+                    ChemanduNotificationScheduler.schedule(applicationContext)
+                    showTab("SETTINGS")
+                }, parts[0].toIntOrNull() ?: 18, parts[1].toIntOrNull() ?: 18, true).show()
+            })
+            addView(label("Uma pergunta por dia. Toque na notificação para responder diretamente no diário. O horário segue o relógio local.", 9f, muted).apply {
+                gravity = Gravity.START
+                setPadding(0, dp(9), 0, 0)
+                setLineSpacing(dp(2).toFloat(), 1f)
+            })
+        }
+        content.addView(dailySection, settingsSectionParams())
+
+        val opacitySection = settingsSection("04  /  WIDGET PANEL", "BACKGROUND OPACITY · 0—100%", violet) {
+            val value = label("${prefs.getInt("panel_opacity", 50).coerceIn(0, 100)}%", 14f, lavender, true).apply {
+                gravity = Gravity.START
+                setPadding(0, 0, 0, dp(4))
+            }
+            addView(value)
+            addView(SeekBar(this@MainActivity).apply {
+                max = 100
+                progress = prefs.getInt("panel_opacity", 50).coerceIn(0, 100)
+                progressTintList = android.content.res.ColorStateList.valueOf(green)
+                thumbTintList = android.content.res.ColorStateList.valueOf(violet)
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                        value.text = "$progress%"
+                        prefs.edit().putInt("panel_opacity", progress).apply()
+                    }
+                    override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+                    override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                        WiredWidgetUpdater.updateAll(applicationContext)
+                    }
+                })
+            })
+            addView(label("A opacidade altera apenas o painel escuro. Texto e ícones permanecem nítidos.", 9f, muted).apply {
+                gravity = Gravity.START
+                setPadding(0, dp(5), 0, 0)
+            })
+        }
+        content.addView(opacitySection, settingsSectionParams())
+
+        content.addView(label("STORAGE // LOCAL ONLY", 9f, green, true).apply {
+            gravity = Gravity.START
+            setPadding(dp(2), dp(10), 0, dp(4))
+            letterSpacing = 0.08f
         })
-        content.addView(label("IMPORTANTE: tus entradas quedan en este dispositivo. La exportación y las copias de seguridad todavía están pendientes. Chemandu ya cuenta con el bloqueo de Android.", 9f, muted).apply {
-            setPadding(0, dp(20), 0, 0)
+        content.addView(label("As entradas do diário ficam neste dispositivo e são protegidas por criptografia. Exportação e restauração ainda não estão disponíveis. Evite desinstalar o WIRED se quiser preservar os dados.", 9f, muted).apply {
+            gravity = Gravity.START
+            setLineSpacing(dp(2).toFloat(), 1f)
+            setPadding(dp(2), 0, dp(2), dp(12))
         })
     }
 
