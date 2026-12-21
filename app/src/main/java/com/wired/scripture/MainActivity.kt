@@ -704,7 +704,7 @@ class MainActivity : FragmentActivity() {
         var editSaved = false
         val dialog = AlertDialog.Builder(this).setTitle("CHEMANDU // REESCRIBIR FRAGMENTO").setView(ScrollView(this).apply { addView(box) })
             .setNegativeButton("CANCELAR", null)
-            .setPositiveButton("GUARDAR") { _, _ ->
+            .setPositiveButton("GUARDÁ") { _, _ ->
                 if (body.text.isNullOrBlank()) {
                     body.error = "Escribí algo."
                 } else {
@@ -791,7 +791,7 @@ class MainActivity : FragmentActivity() {
         var handingOffForSave = false
         AlertDialog.Builder(this).setTitle("chemandu.exe // nueva entrada").setView(ScrollView(this).apply { addView(box) })
             .setNegativeButton("CANCELAR", null)
-            .setPositiveButton("GUARDAR", null).create().also { dialog ->
+            .setPositiveButton("GUARDÁ", null).create().also { dialog ->
                 dialog.setOnShowListener {
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                         if (title.text.isNullOrBlank()) { title.error = "Poné un título para este fragmento."; return@setOnClickListener }
@@ -1018,7 +1018,7 @@ class MainActivity : FragmentActivity() {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
         }
         updateEvaluationAvailability()
-        val dialog = AlertDialog.Builder(this).setTitle("BIBLIOTECA DE BABEL").setView(ScrollView(this).apply { addView(box) }).setNegativeButton("CANCELAR", null).setPositiveButton("GUARDAR", null).create()
+        val dialog = AlertDialog.Builder(this).setTitle("BIBLIOTECA DE BABEL").setView(ScrollView(this).apply { addView(box) }).setNegativeButton("CANCELAR", null).setPositiveButton("GUARDÁ", null).create()
         dialog.setOnShowListener { dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             if (title.text.isNullOrBlank()) { title.error = "Ingresá el título."; return@setOnClickListener }
             val state = when (status.selectedItemPosition) { 1 -> "READING"; 2 -> "COMPLETED"; else -> "PLANNED" }
