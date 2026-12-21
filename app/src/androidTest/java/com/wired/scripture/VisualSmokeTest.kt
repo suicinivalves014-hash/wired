@@ -78,7 +78,7 @@ class VisualSmokeTest {
         try {
             context.contentResolver.openOutputStream(uri!!).use { output ->
                 assertNotNull(output)
-                assertTrue("No se pudo codificar $name.", bitmap!!.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output))
+                assertTrue("No se pudo codificar $name.", bitmap!!.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output!!))
             }
         } finally { bitmap!!.recycle() }
     }
