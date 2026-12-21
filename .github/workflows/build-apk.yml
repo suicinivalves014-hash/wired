@@ -87,7 +87,7 @@ jobs:
             adb shell pm path android
             gradle --no-daemon testDebugUnitTest connectedDebugAndroidTest
             mkdir -p visual-screenshots
-            adb pull /sdcard/Download/wired-visual visual-screenshots
+            adb pull /sdcard/Pictures/WIRED visual-screenshots
             find visual-screenshots -type f -name '*.png' | grep -q .
 
       - name: Upload visual screenshots

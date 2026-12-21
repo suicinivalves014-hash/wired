@@ -8,6 +8,8 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import androidx.test.platform.app.InstrumentationRegistry
 import android.content.Context
+import android.content.ContentValues
+import android.provider.MediaStore
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -24,17 +26,17 @@ class VisualSmokeTest {
 
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             assertNotNull(device.wait(Until.findObject(By.text("PRESENT DAY... PRESENT TIME.")), 5_000))
-            capture(device, "01-home")
-            tap(device, "READ"); capture(device, "02-read")
-            tap(device, "BABEL"); capture(device, "03-books")
-            tap(device, "INVESTIGACIÓN"); capture(device, "04-research")
-            tap(device, "DOMINIO PÚBLICO"); capture(device, "05-public-domain")
-            tap(device, "ARCHIVE"); capture(device, "06-sound")
-            tap(device, "CINE"); capture(device, "07-cinema")
-            tap(device, "MEMORY"); capture(device, "08-memory")
-            tap(device, ">_"); capture(device, "09-terminal")
+            capture(device, app, "01-home")
+            tap(device, "READ"); capture(device, app, "02-read")
+            tap(device, "BABEL"); capture(device, app, "03-books")
+            tap(device, "INVESTIGACIÓN"); capture(device, app, "04-research")
+            tap(device, "DOMINIO PÚBLICO"); capture(device, app, "05-public-domain")
+            tap(device, "ARCHIVE"); capture(device, app, "06-sound")
+            tap(device, "CINE"); capture(device, app, "07-cinema")
+            tap(device, "MEMORY"); capture(device, app, "08-memory")
+            tap(device, ">_"); capture(device, app, "09-terminal")
             assertNotNull(device.wait(Until.findObject(By.desc("Configuración")), 3_000))
-            device.findObject(By.desc("Configuración")).click(); capture(device, "10-settings")
+            device.findObject(By.desc("Configuración")).click(); capture(device, app, "10-settings")
 
             scenario.onActivity { activity ->
                 val authenticated = MainActivity::class.java.getDeclaredField("chemanduAuthenticated").apply { isAccessible = true }
@@ -42,9 +44,9 @@ class VisualSmokeTest {
                 MainActivity::class.java.getDeclaredMethod("showTab", String::class.java).apply { isAccessible = true }.invoke(activity, "chemandu.exe")
             }
             device.waitForIdle()
-            capture(device, "11-journal")
+            capture(device, app, "11-journal")
             tapContains(device, "ESCRIBIR UN FRAGMENTO")
-            capture(device, "12-journal-moods")
+            capture(device, app, "12-journal-moods")
         }
     }
 
@@ -62,11 +64,23 @@ class VisualSmokeTest {
         device.waitForIdle()
     }
 
-    private fun capture(device: UiDevice, name: String) {
+    private fun capture(device: UiDevice, context: Context, name: String) {
         device.waitForIdle()
-        val path = "/sdcard/Download/wired-visual/$name.png"
-        device.executeShellCommand("screencap -p $path")
-        assertTrue("No se pudo capturar $name.", device.executeShellCommand("test -s $path && echo ok").contains("ok"))
+        val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+        assertNotNull("No se pudo capturar $name.", bitmap)
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, "$name.png")
+            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/WIRED")
+        }
+        val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+        assertNotNull("No se pudo guardar $name en la galería de prueba.", uri)
+        try {
+            context.contentResolver.openOutputStream(uri!!).use { output ->
+                assertNotNull(output)
+                assertTrue("No se pudo codificar $name.", bitmap!!.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output))
+            }
+        } finally { bitmap!!.recycle() }
     }
 }
 
