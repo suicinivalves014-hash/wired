@@ -513,7 +513,7 @@ class MainActivity : FragmentActivity() {
                 text = entry.body; textSize = 17f; setTextColor(lavender); typeface = Typeface.create("serif", Typeface.NORMAL)
                 gravity = Gravity.START; includeFontPadding = true; setLineSpacing(dp(5).toFloat(), 1.08f)
             }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = if (entry.title.isBlank()) dp(8) else 0 })
-            if (entry.feelings.isNotEmpty()) card.addView(label("ÁNIMO.LOG / " + entry.feelings.keys.joinToString(" · ") + entry.feelings.filterValues { it == "avassalador" }.keys.joinToString("") { "  ◆ " + it.uppercase() }, 8f, violet).apply { gravity = Gravity.START; setPadding(0, dp(10), 0, dp(2)) })
+            if (entry.feelings.isNotEmpty()) card.addView(label("ÁNIMO.LOG / " + entry.feelings.keys.joinToString(" · ") { if (it == "Con nostalgia") "Nostálgico" else it } + entry.feelings.filterValues { it == "avassalador" }.keys.joinToString("") { "  ◆ " + it.uppercase() }, 8f, violet).apply { gravity = Gravity.START; setPadding(0, dp(10), 0, dp(2)) })
             if (entry.tags.isNotEmpty()) card.addView(label("ETIQUETAS.LOG / " + entry.tags.joinToString("  ·  ") { "#$it" }, 9f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(2)) })
             if (!entry.location.isNullOrBlank()) card.addView(label("UBICACIÓN // " + entry.location, 8f, muted).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, 0) })
             val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10), 0, 0) }
@@ -555,11 +555,10 @@ class MainActivity : FragmentActivity() {
     private fun addFeelingPicker(container: LinearLayout, initial: Map<String, String>): MutableMap<String, String> {
         val selected = initial.toMutableMap()
         val feelings = listOf(
-            "Nostálgico", "Esperanzado", "Feliz", "Tranquilo",
-            "Ansioso", "Confundido", "Cansado", "Frustrado",
-            "Con nostalgia", "Vulnerable", "Solitario", "Inquieto",
-            "Melancólico", "Enamorado", "Inspirado", "Entusiasmado",
-            "Agradecido", "Indiferente"
+            "Alegría", "Tristeza", "Ansiedad", "Calma",
+            "Soledad", "Enojo", "Confusión", "Vacío",
+            "Esperanza", "Cansancio", "Amor", "Melancolía",
+            "Nostálgico"
         )
         container.addView(label("ÁNIMO // ¿CÓMO TE SENTISTE?", 12f, violet, true).apply {
             gravity = Gravity.START
@@ -576,7 +575,8 @@ class MainActivity : FragmentActivity() {
             rows.forEach { pair ->
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                 pair.forEach { feeling ->
-                    val intensity = selected[feeling]
+                    val legacyNostalgia = feeling == "Nostálgico" && selected.containsKey("Con nostalgia")
+                    val intensity = selected[feeling] ?: if (legacyNostalgia) selected["Con nostalgia"] else null
                     val chip = label(
                         (if (intensity == null) "＋ " else if (intensity == "avassalador") "◆ " else "• ") + feeling.uppercase(),
                         10f,
@@ -592,11 +592,14 @@ class MainActivity : FragmentActivity() {
                         }
                         isLongClickable = true
                         setOnClickListener {
-                            if (selected.containsKey(feeling)) selected.remove(feeling)
-                            else selected[feeling] = "normal"
+                            val wasSelected = selected.containsKey(feeling) || legacyNostalgia
+                            selected.remove(feeling)
+                            if (feeling == "Nostálgico") selected.remove("Con nostalgia")
+                            if (!wasSelected) selected[feeling] = "normal"
                             refresh()
                         }
                         setOnLongClickListener {
+                            if (feeling == "Nostálgico") selected.remove("Con nostalgia")
                             selected[feeling] = "avassalador"
                             refresh()
                             Toast.makeText(this@MainActivity, "Intensidad destacada: $feeling", Toast.LENGTH_SHORT).show()
