@@ -47,13 +47,26 @@ jobs:
           mkdir -p app/src/main/res/font
           curl -L --fail --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-Regular.ttf' -o app/src/main/res/font/ibm_plex_mono.ttf
 
-      - name: Build debug APK
+      - name: Prepare permanent WIRED signing key
+        env:
+          WIRED_KEYSTORE_BASE64: ${{ secrets.WIRED_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$WIRED_KEYSTORE_BASE64" || (echo "Missing WIRED_KEYSTORE_BASE64 repository secret" && exit 1)
+          echo "$WIRED_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/wired-release.p12"
+          test -s "$RUNNER_TEMP/wired-release.p12"
+
+      - name: Build permanently signed APK
+        env:
+          WIRED_KEYSTORE_PATH: ${{ runner.temp }}/wired-release.p12
+          WIRED_KEYSTORE_PASSWORD: ${{ secrets.WIRED_KEYSTORE_PASSWORD }}
+          WIRED_KEY_ALIAS: ${{ secrets.WIRED_KEY_ALIAS }}
+          WIRED_KEY_PASSWORD: ${{ secrets.WIRED_KEY_PASSWORD }}
         run: gradle --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: WIRED-Daily-Scripture-debug-apk
+          name: WIRED-2.1-permanent-signed-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
