@@ -584,6 +584,11 @@ class MainActivity : FragmentActivity() {
                         intensity != null
                     ).apply {
                         gravity = Gravity.CENTER
+                        contentDescription = "$feeling · " + when {
+                            intensity == null -> "sin seleccionar"
+                            intensity == "avassalador" -> "intensidad alta"
+                            else -> "seleccionado"
+                        }
                         setPadding(dp(5), dp(10), dp(5), dp(10))
                         background = android.graphics.drawable.GradientDrawable().apply {
                             setColor(if (intensity == "avassalador") Color.rgb(17, 39, 31) else if (intensity != null) Color.rgb(34, 25, 49) else Color.rgb(16, 15, 27))
@@ -964,9 +969,9 @@ class MainActivity : FragmentActivity() {
         content.addView(sectionHeading("LECTURAS  /  ARCHIVO PERSONAL", "Biblioteca de Babel", "Libros que terminaste, estás leyendo o querés empezar.", violet))
         val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(12), dp(12), dp(12)); background = terminalPanel(Color.rgb(12, 20, 17), green) }
         panel.addView(label("META ANUAL // " + year, 10f, green, true).apply { gravity = Gravity.START })
-        panel.addView(label(completed.toString() + " / 12 LIVROS", 25f, lavender, true).apply { gravity = Gravity.START })
+        panel.addView(label(completed.toString() + " / 12 LIBROS", 25f, lavender, true).apply { gravity = Gravity.START })
         panel.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 12; progress = completed.coerceAtMost(12); progressTintList = android.content.res.ColorStateList.valueOf(green) }, LinearLayout.LayoutParams(-1, dp(8)))
-        panel.addView(label(if (completed < 12) "FALTAM " + (12 - completed) + " PARA A META" else if (completed == 12) "META ALCANÇADA" else "META SUPERADA // +" + (completed - 12), 9f, green, true))
+        panel.addView(label(if (completed < 12) "FALTAN " + (12 - completed) + " PARA LA META" else if (completed == 12) "META ALCANZADA" else "META SUPERADA // +" + (completed - 12), 9f, green, true))
         content.addView(panel)
         content.addView(actionButton("＋ SUMAR UN LIBRO") { editBabelBook(null) })
         books.forEach { book ->
@@ -996,12 +1001,12 @@ class MainActivity : FragmentActivity() {
         box.addView(cover, LinearLayout.LayoutParams(dp(110), dp(155)).apply { gravity = Gravity.CENTER_HORIZONTAL })
         box.addView(actionButton("ELEGÍ UNA TAPA") { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "image/*" }, babelCoverRequest) })
         box.addView(title); box.addView(author)
-        val ratingTitle = label("AVALIAÇÃO // DISPONÍVEL APÓS A LEITURA", 9f, green, true).apply { gravity = Gravity.START }
+        val ratingTitle = label("PUNTUACIÓN // DISPONIBLE DESPUÉS DE LEER", 9f, green, true).apply { gravity = Gravity.START }
         val rating = SeekBar(this).apply { max = 5; progress = existing?.rating ?: 0 }
         val status = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("NA FILA", "EM LEITURA", "LIDO")); setSelection(when (existing?.status) { "READING" -> 1; "COMPLETED" -> 2; else -> 0 }) }
         fun updateEvaluationAvailability() {
             val canEvaluate = status.selectedItemPosition == 2
-            ratingTitle.text = if (canEvaluate) "AVALIAÇÃO // 0 A 5 ESTRELAS" else "AVALIAÇÃO BLOQUEADA // MARQUE COMO LIDO"
+            ratingTitle.text = if (canEvaluate) "PUNTUACIÓN // DE 0 A 5 ESTRELLAS" else "PUNTUACIÓN BLOQUEADA // MARCALO COMO LEÍDO"
             rating.isEnabled = canEvaluate
             review.isEnabled = canEvaluate
             rating.alpha = if (canEvaluate) 1f else 0.35f
