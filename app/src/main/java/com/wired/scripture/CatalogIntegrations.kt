@@ -27,7 +27,7 @@ data class CatalogHit(
 object CatalogIntegrations {
     private val rateLock = Any()
     private val lastRequest = mutableMapOf<String, Long>()
-    private const val USER_AGENT = "WIRED/3.0 (personal local-first archive)"
+    private const val USER_AGENT = "WIRED/3.0.1 (https://github.com/suicinivalves014-hash/wired)"
 
     fun search(store: ArchiveStore, service: String, query: String): List<CatalogHit> {
         require(query.isNotBlank()) { "Escribí algo para buscar." }
@@ -61,18 +61,7 @@ object CatalogIntegrations {
     }
 
     private fun request(service: String, query: String): JSONObject {
-        val q = URLEncoder.encode(query, StandardCharsets.UTF_8.name())
-        val endpoint = when (service) {
-            "openlibrary" -> "https://openlibrary.org/search.json?q=$q&limit=20"
-            "openalex" -> "https://api.openalex.org/works?search=$q&per-page=20&select=id,doi,title,publication_year,authorships,primary_location,biblio"
-            "openalex_authors" -> "https://api.openalex.org/authors?search=$q&per-page=20&select=id,display_name,orcid,works_count,last_known_institutions"
-            "openalex_institutions" -> "https://api.openalex.org/institutions?search=$q&per-page=20&select=id,display_name,country_code,type,works_count"
-            "gutendex" -> "https://gutendex.com/books/?search=$q"
-            "wikidata" -> "https://www.wikidata.org/w/api.php?action=wbsearchentities&search=$q&language=es&uselang=es&format=json&limit=20"
-            "musicbrainz_release" -> "https://musicbrainz.org/ws/2/release/?query=$q&fmt=json&limit=20"
-            "musicbrainz_recording" -> "https://musicbrainz.org/ws/2/recording/?query=$q&fmt=json&limit=20"
-            else -> "https://musicbrainz.org/ws/2/artist/?query=$q&fmt=json&limit=20"
-        }
+        val endpoint = searchUrl(service, query)
         val rateKey = if (service.startsWith("musicbrainz")) "musicbrainz" else service
         if (service.startsWith("musicbrainz") || service == "openlibrary") synchronized(rateLock) {
             val previous = lastRequest[rateKey] ?: 0L
@@ -87,11 +76,34 @@ object CatalogIntegrations {
             connection.setRequestProperty("Accept", "application/json")
             connection.setRequestProperty("User-Agent", USER_AGENT)
             val code = connection.responseCode
-            if (code == 429) throw IllegalStateException("El catálogo pide esperar antes de otra búsqueda. Probá de nuevo en un rato.")
+            if (code == 429 || (service.startsWith("musicbrainz") && code == 503)) {
+                val waitSeconds = connection.getHeaderField("Retry-After")?.toLongOrNull()
+                val retryMessage = waitSeconds?.let { " Esperá ${it.coerceAtMost(60)} segundos." }.orEmpty()
+                throw IllegalStateException("${if (service.startsWith("musicbrainz")) "MusicBrainz" else "El catálogo"} está limitando consultas.$retryMessage Probá de nuevo en un rato.")
+            }
             if (code !in 200..299) throw IllegalStateException("No se pudo consultar $service (HTTP $code).")
             val body = BufferedReader(InputStreamReader(connection.inputStream, StandardCharsets.UTF_8)).use { it.readText() }
             return JSONObject(body)
         } finally { connection.disconnect() }
+    }
+
+    internal fun encodeQuery(query: String): String =
+        URLEncoder.encode(query, StandardCharsets.UTF_8.name()).replace("+", "%20")
+
+    internal fun searchUrl(service: String, query: String): String {
+        val q = encodeQuery(query)
+        return when (service) {
+            "openlibrary" -> "https://openlibrary.org/search.json?q=$q&limit=20"
+            "openalex" -> "https://api.openalex.org/works?search=$q&per-page=20&select=id,doi,title,publication_year,authorships,primary_location,biblio"
+            "openalex_authors" -> "https://api.openalex.org/authors?search=$q&per-page=20&select=id,display_name,orcid,works_count,last_known_institutions"
+            "openalex_institutions" -> "https://api.openalex.org/institutions?search=$q&per-page=20&select=id,display_name,country_code,type,works_count"
+            "gutendex" -> "https://gutendex.com/books/?search=$q"
+            "wikidata" -> "https://www.wikidata.org/w/api.php?action=wbsearchentities&search=$q&language=es&uselang=es&format=json&limit=20"
+            "musicbrainz_release" -> "https://musicbrainz.org/ws/2/release/?query=$q&fmt=json&limit=20"
+            "musicbrainz_recording" -> "https://musicbrainz.org/ws/2/recording/?query=$q&fmt=json&limit=20"
+            "musicbrainz" -> "https://musicbrainz.org/ws/2/artist/?query=$q&fmt=json&limit=20"
+            else -> throw IllegalArgumentException("Catálogo no reconocido: $service")
+        }
     }
 
     private fun openLibrary(root: JSONObject): List<CatalogHit> {
@@ -252,4 +264,3 @@ object LetterboxdRss {
     }
 
 }
-

@@ -33,7 +33,10 @@ object SpotifyConnect {
             .appendQueryParameter("client_id", clientId.trim()).appendQueryParameter("response_type", "code")
             .appendQueryParameter("redirect_uri", REDIRECT_URI).appendQueryParameter("code_challenge_method", "S256")
             .appendQueryParameter("code_challenge", challenge).appendQueryParameter("state", state)
-            .appendQueryParameter("scope", "user-read-recently-played").build()
+            .appendQueryParameter("scope", listOf(
+                "user-read-recently-played", "user-read-currently-playing", "user-read-playback-state",
+                "user-top-read", "user-library-read"
+            ).joinToString(" ")).build()
         activity.startActivity(Intent(Intent.ACTION_VIEW, uri))
     }
 
@@ -65,31 +68,69 @@ object SpotifyConnect {
     }
 
     fun recentTracks(context: Context): List<SpotifyRecentTrack> {
-        val token = accessToken(context)
-        val conn = URL("https://api.spotify.com/v1/me/player/recently-played?limit=50").openConnection() as HttpURLConnection
+        return parseTracks(getJson(context, "me/player/recently-played?limit=50"), "track", "played_at")
+    }
+
+    fun currentlyPlaying(context: Context): List<SpotifyRecentTrack> =
+        parseTracks(getJson(context, "me/player/currently-playing"), "item", "")
+
+    fun topTracks(context: Context): List<SpotifyRecentTrack> =
+        parseTracks(getJson(context, "me/top/tracks?time_range=medium_term&limit=20"), "track", "")
+
+    fun topArtists(context: Context): List<SpotifyRecentTrack> {
+        val root = getJson(context, "me/top/artists?time_range=medium_term&limit=20") ?: return emptyList()
+        val items = root.optJSONArray("items") ?: JSONArray()
+        return (0 until items.length()).mapNotNull { index ->
+            val artist = items.optJSONObject(index) ?: return@mapNotNull null
+            val name = artist.optString("name").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val genres = artist.optJSONArray("genres")
+            val genreLabel = (0 until (genres?.length() ?: 0)).mapNotNull { genres?.optString(it)?.takeIf(String::isNotBlank) }.take(3).joinToString(" · ")
+            val image = artist.optJSONArray("images")?.optJSONObject(0)?.optString("url").orEmpty()
+            SpotifyRecentTrack(name, genreLabel.ifBlank { "ARTISTA" }, "", artist.optJSONObject("external_urls")?.optString("spotify").orEmpty(), image)
+        }
+    }
+
+    fun savedTracks(context: Context): List<SpotifyRecentTrack> =
+        parseTracks(getJson(context, "me/tracks?limit=50"), "track", "added_at")
+
+    private fun parseTracks(root: JSONObject?, wrapper: String, dateField: String): List<SpotifyRecentTrack> {
+        root ?: return emptyList()
+        val items = root.optJSONArray("items") ?: JSONArray()
+        return (0 until items.length()).mapNotNull { index ->
+            val item = items.optJSONObject(index) ?: return@mapNotNull null
+            val track = item.optJSONObject(wrapper) ?: item.optJSONObject("track") ?: item.optJSONObject("item") ?: item
+            val title = track.optString("name").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val artists = track.optJSONArray("artists")
+            val artistNames = (0 until (artists?.length() ?: 0)).mapNotNull { artists?.optJSONObject(it)?.optString("name")?.takeIf(String::isNotBlank) }
+            val image = track.optJSONObject("album")?.optJSONArray("images")?.optJSONObject(0)?.optString("url").orEmpty()
+            SpotifyRecentTrack(title, artistNames.joinToString(", "), item.optString(dateField), track.optJSONObject("external_urls")?.optString("spotify").orEmpty(), image)
+        }
+    }
+
+    private fun getJson(context: Context, path: String): JSONObject? {
+        val conn = URL("https://api.spotify.com/v1/$path").openConnection() as HttpURLConnection
         try {
             conn.connectTimeout = 12_000; conn.readTimeout = 18_000
-            conn.setRequestProperty("Authorization", "Bearer $token")
+            conn.setRequestProperty("Authorization", "Bearer ${accessToken(context)}")
             conn.setRequestProperty("Accept", "application/json")
-            if (conn.responseCode == 401) { disconnect(context); throw IllegalStateException("La conexión venció. Volvé a conectar Spotify.") }
-            if (conn.responseCode == 429) throw IllegalStateException("Spotify pide esperar antes de volver a consultar.")
-            if (conn.responseCode !in 200..299) throw IllegalStateException("No se pudo consultar Spotify (HTTP ${conn.responseCode}).")
-            val root = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-            val items = root.optJSONArray("items") ?: JSONArray()
-            return (0 until items.length()).mapNotNull { i ->
-                val item = items.optJSONObject(i) ?: return@mapNotNull null
-                val track = item.optJSONObject("track") ?: return@mapNotNull null
-                val artists = track.optJSONArray("artists")
-                val artist = (0 until (artists?.length() ?: 0)).mapNotNull { artists?.optJSONObject(it)?.optString("name") }.joinToString(", ")
-                val images = track.optJSONObject("album")?.optJSONArray("images")
-                val image = images?.optJSONObject(0)?.optString("url").orEmpty()
-                SpotifyRecentTrack(track.optString("name"), artist, item.optString("played_at"), track.optJSONObject("external_urls")?.optString("spotify").orEmpty(), image)
+            val code = conn.responseCode
+            if (code == 204) return null
+            if (code == 401) { disconnect(context); throw IllegalStateException("La conexión venció. Volvé a vincular Spotify.") }
+            if (code == 403) throw IllegalStateException("Spotify no habilitó este permiso. Desconectá y volvé a vincular WIRED para aceptar los nuevos permisos.")
+            if (code == 429) {
+                val wait = conn.getHeaderField("Retry-After")?.toLongOrNull()?.coerceAtMost(60)
+                throw IllegalStateException("Spotify pidió pausar las consultas${wait?.let { ". Probá de nuevo en $it segundos" }.orEmpty()}.")
             }
+            val body = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) throw IllegalStateException("No se pudo consultar Spotify (HTTP $code).")
+            return JSONObject(body)
         } finally { conn.disconnect() }
     }
 
     fun disconnect(context: Context) { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply() }
-    fun isConnected(context: Context): Boolean = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).contains("token")
+    fun isConnected(context: Context): Boolean = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).let {
+        it.contains("token") && it.getInt("scope_version", 0) >= 2
+    }
 
     private fun accessToken(context: Context): String {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -113,7 +154,8 @@ object SpotifyConnect {
         }
         prefs.edit().putString("token", Base64.encodeToString(JournalCrypto.encrypt(access), Base64.NO_WRAP))
             .putString("refresh", Base64.encodeToString(JournalCrypto.encrypt(refresh), Base64.NO_WRAP))
-            .putLong("expires_at", System.currentTimeMillis() + response.optLong("expires_in", 3600L) * 1000L).apply()
+            .putLong("expires_at", System.currentTimeMillis() + response.optLong("expires_in", 3600L) * 1000L)
+            .putInt("scope_version", 2).apply()
     }
 
     private fun tokenRequest(fields: Map<String, String>): JSONObject {
@@ -132,4 +174,3 @@ object SpotifyConnect {
 
     private fun enc(value: String) = URLEncoder.encode(value, StandardCharsets.UTF_8.name())
 }
-

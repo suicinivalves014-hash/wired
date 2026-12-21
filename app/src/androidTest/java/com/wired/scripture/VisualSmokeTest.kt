@@ -12,6 +12,7 @@ import android.content.ContentValues
 import android.provider.MediaStore
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -22,12 +23,24 @@ class VisualSmokeTest {
         val app = ApplicationProvider.getApplicationContext<Context>()
         app.getSharedPreferences("wired_settings", Context.MODE_PRIVATE).edit().putBoolean("chemandu_daily_enabled", false).commit()
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        assertEquals(
+            "https://gutendex.com/books/?search=Cien%20a%C3%B1os%20de%20soledad",
+            CatalogIntegrations.searchUrl("gutendex", "Cien años de soledad")
+        )
+        assertEquals(
+            "https://musicbrainz.org/ws/2/artist/?query=Soda%20Stereo&fmt=json&limit=20",
+            CatalogIntegrations.searchUrl("musicbrainz", "Soda Stereo")
+        )
 
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             assertNotNull(device.wait(Until.findObject(By.text("PRESENT DAY... PRESENT TIME.")), 5_000))
             capture(device, app, "01-home")
-            tap(device, "READ"); capture(device, app, "02-read")
-            tap(device, "BABEL"); capture(device, app, "03-books")
+            tap(device, "la_palabra.txt")
+            assertNotNull(device.findObject(By.desc("la_palabra.txt, área abierta")))
+            capture(device, app, "02-la-palabra")
+            tap(device, "BABEL")
+            assertNotNull(device.findObject(By.desc("BABEL, área abierta")))
+            capture(device, app, "03-books")
             tap(device, "INVESTIGACIÓN"); capture(device, app, "04-research")
             tap(device, "DOMINIO PÚBLICO"); capture(device, app, "05-public-domain")
             tap(device, "ARCHIVE"); capture(device, app, "06-sound")
@@ -88,4 +101,3 @@ class VisualSmokeTest {
         } finally { bitmap!!.recycle() }
     }
 }
-

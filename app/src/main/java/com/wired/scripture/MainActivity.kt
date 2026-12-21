@@ -46,6 +46,7 @@ class MainActivity : FragmentActivity() {
     private lateinit var root: LinearLayout
     private lateinit var content: LinearLayout
     private var currentTab = "READ"
+    private val navigationButtons = linkedMapOf<String, TextView>()
     private var chemanduAuthenticated = false
     private var biometricPromptInFlight = false
     private var pendingNotificationPrompt: String? = null
@@ -63,6 +64,7 @@ class MainActivity : FragmentActivity() {
     private var activeResearchType = "works"
     private var activeArchiveSection = "SOUND"
     private var activeSoundType = "musicbrainz"
+    private var activeSpotifyMode = "RECENT"
     private var pendingBabelCover: ByteArray? = null
     private var babelCoverPreview: ImageView? = null
     private val babelCoverRequest = 4202
@@ -160,11 +162,12 @@ class MainActivity : FragmentActivity() {
         root.addView(View(this).apply {
             setBackgroundColor(Color.argb(80, 181, 138, 232))
         }, LinearLayout.LayoutParams(-1, dp(1)))
-        val navItems = listOf("READ" to "READ", "chemandu.exe" to "chemandu'a.exe", "LIBRARY" to "BABEL", "ARCHIVE" to "ARCHIVE", "MEMORY" to "MEMORY")
+        val navItems = listOf("READ" to "la_palabra.txt", "chemandu.exe" to "chemandu'a.exe", "LIBRARY" to "BABEL", "ARCHIVE" to "ARCHIVE", "MEMORY" to "MEMORY")
         val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        navigationButtons.clear()
         navItems.forEach { (tab, caption) ->
             val selected = currentTab == tab || (tab == "LIBRARY" && currentTab == "BABEL")
-            nav.addView(label(caption, 8.5f, if (selected) green else muted, true).apply {
+            val button = label(caption, 8.5f, if (selected) green else muted, true).apply {
                 gravity = Gravity.CENTER
                 letterSpacing = 0.01f
                 setPadding(dp(8), dp(12), dp(8), dp(12))
@@ -173,7 +176,9 @@ class MainActivity : FragmentActivity() {
                     setStroke(dp(1), if (selected) Color.argb(150, 57, 255, 20) else Color.rgb(43, 42, 54))
                 }
                 setOnClickListener { showTab(tab) }
-            }, LinearLayout.LayoutParams(-2, dp(42)).apply { marginEnd = dp(5) })
+            }
+            navigationButtons[tab] = button
+            nav.addView(button, LinearLayout.LayoutParams(-2, dp(42)).apply { marginEnd = dp(5) })
         }
         root.addView(HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
@@ -208,6 +213,7 @@ class MainActivity : FragmentActivity() {
             "TERMINAL" -> showTerminal()
             else -> showSettings()
         }
+        refreshNavigationSelection()
         if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
             content.alpha = 0.94f
             content.translationY = dp(5).toFloat()
@@ -215,6 +221,19 @@ class MainActivity : FragmentActivity() {
         } else {
             content.alpha = 1f
             content.translationY = 0f
+        }
+    }
+
+    private fun refreshNavigationSelection() {
+        navigationButtons.forEach { (tab, button) ->
+            val selected = currentTab == tab || (tab == "READ" && currentTab == "FAVORITES") ||
+                (tab == "LIBRARY" && currentTab == "BABEL")
+            button.setTextColor(if (selected) green else muted)
+            button.background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(if (selected) Color.rgb(16, 27, 23) else Color.TRANSPARENT)
+                setStroke(dp(1), if (selected) Color.argb(150, 57, 255, 20) else Color.rgb(43, 42, 54))
+            }
+            button.contentDescription = "${button.text}, ${if (selected) "área abierta" else "abrir área"}"
         }
     }
 
@@ -250,7 +269,7 @@ class MainActivity : FragmentActivity() {
         content.addView(status, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) })
 
         listOf(
-            Triple("READ", "01", "Texto para leer despacio"),
+            Triple("READ", "01", "Biblia ACF · lectura sin conexión"),
             Triple("chemandu.exe", "02", "chemandu'a.exe  /  recuerdos privados"),
             Triple("LIBRARY", "03", "Biblioteca de Babel  /  libros y búsqueda"),
             Triple("ARCHIVE", "04", "ARCHIVE  /  sonido y cine"),
@@ -265,7 +284,7 @@ class MainActivity : FragmentActivity() {
             row.addView(label(number, 9f, violet, true).apply { gravity = Gravity.START }, LinearLayout.LayoutParams(dp(37), -2))
             row.addView(LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(label(when (tab) { "LIBRARY" -> "Biblioteca de Babel"; "chemandu.exe" -> "chemandu'a.exe"; else -> tab }, 11f, lavender, true).apply { gravity = Gravity.START })
+                addView(label(when (tab) { "READ" -> "la_palabra.txt"; "LIBRARY" -> "Biblioteca de Babel"; "chemandu.exe" -> "chemandu'a.exe"; else -> tab }, 11f, lavender, true).apply { gravity = Gravity.START })
                 addView(label(description, 8.5f, muted).apply { gravity = Gravity.START; setPadding(0, dp(3), 0, 0) })
             }, LinearLayout.LayoutParams(0, -2, 1f))
             row.addView(label("↗", 13f, green, true))
@@ -290,6 +309,7 @@ class MainActivity : FragmentActivity() {
 
     private fun showResearch(initialQuery: String = "") {
         currentTab = "LIBRARY"; activeLibrarySection = "RESEARCH"; content.removeAllViews()
+        refreshNavigationSelection()
         content.addView(sectionHeading("BIBLIOTECA DE BABEL  /  FUENTES CITADAS", "INVESTIGACIÓN", "Artículos y autores · resultados con procedencia visible.", violet))
         libraryNavigation("RESEARCH")
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -306,6 +326,7 @@ class MainActivity : FragmentActivity() {
 
     private fun showPublicDomain() {
         currentTab = "LIBRARY"; activeLibrarySection = "PUBLIC_DOMAIN"; content.removeAllViews()
+        refreshNavigationSelection()
         content.addView(sectionHeading("BIBLIOTECA DE BABEL  /  CATÁLOGO EXTERNO", "DOMINIO PÚBLICO", "Catálogo Gutendex · revisá las condiciones de acceso de cada obra.", green))
         libraryNavigation("PUBLIC_DOMAIN")
         content.addView(label("Los catálogos de Project Gutenberg no determinan por sí solos la situación legal de una obra en tu país.", 9f, muted).apply {
@@ -385,40 +406,79 @@ class MainActivity : FragmentActivity() {
                         val row = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), dp(9), dp(10), dp(9)); background = terminalPanel(Color.rgb(12, 13, 19), green) }
                         row.addView(label(hit.title, 11f, lavender, true).apply { gravity = Gravity.START })
                         row.addView(label("${hit.subtitle}  /  MUSICBRAINZ", 8f, muted).apply { gravity = Gravity.START })
-                        row.addView(actionButton("GUARDÁ ARTISTA") { CatalogIntegrations.save(archive, hit); Toast.makeText(this@MainActivity, "ARTISTA GUARDADO", Toast.LENGTH_SHORT).show() })
+                        val savedLabel = when (hit.kind) { "ALBUM" -> "ÁLBUM"; "RECORDING" -> "GRABACIÓN"; else -> "ARTISTA" }
+                        row.addView(actionButton("GUARDÁ $savedLabel") {
+                            CatalogIntegrations.save(archive, hit)
+                            Toast.makeText(this@MainActivity, "$savedLabel GUARDADO EN MEMORY", Toast.LENGTH_SHORT).show()
+                        })
                         resultBox.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
                     }
-                    if (hits.isEmpty()) resultBox.addView(label("NO SE ENCONTRARON ARTISTAS.", 9f, muted))
+                    if (hits.isEmpty()) resultBox.addView(label("NO SE ENCONTRARON RESULTADOS PARA ${soundSearchLabel.removePrefix("BUSCAR ")}.", 9f, muted))
                 }.onFailure { resultBox.addView(label(it.message ?: "NO SE PUDO CONSULTAR MUSICBRAINZ.", 9f, violet)) }
             } }.start()
         })
         content.addView(resultBox)
         content.addView(View(this).apply { setBackgroundColor(Color.rgb(45, 43, 59)) }, LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(16); bottomMargin = dp(14) })
-        content.addView(label("SPOTIFY  /  ÚLTIMAS REPRODUCCIONES", 9f, violet, true).apply { gravity = Gravity.START })
-        content.addView(label("La lista se muestra en esta sesión y no se guarda en WIRED. Cada pista abre Spotify.", 8.5f, muted).apply { gravity = Gravity.START; setPadding(0, dp(4), 0, dp(8)) })
-        val clientId = prefs.getString("spotify_client_id", "").orEmpty()
-        content.addView(actionButton(if (SpotifyConnect.isConnected(this)) "↻  VER RECIENTES DE SPOTIFY" else "VINCULAR SPOTIFY PERSONAL") {
+        content.addView(label("SPOTIFY  /  BIBLIOTECA VIVA", 9f, violet, true).apply { gravity = Gravity.START })
+        content.addView(label("Consultá lo que escuchás, tus temas y artistas principales y tu biblioteca guardada. Se muestra en pantalla y no se copia al archivo local.", 8.5f, muted).apply { gravity = Gravity.START; setPadding(0, dp(4), 0, dp(8)) })
+        val spotifyModes = listOf(
+            "RECENT" to "RECIENTES", "NOW" to "AHORA", "TOP_TRACKS" to "TOP TEMAS",
+            "TOP_ARTISTS" to "TOP ARTISTAS", "SAVED" to "GUARDADOS"
+        )
+        val spotifyModeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        spotifyModes.forEach { (mode, caption) ->
+            spotifyModeRow.addView(actionButton(if (activeSpotifyMode == mode) "◆ $caption" else caption) {
+                activeSpotifyMode = mode
+                showTab("ARCHIVE")
+            }.apply { textSize = 7.5f; setTextColor(if (activeSpotifyMode == mode) green else muted) },
+                LinearLayout.LayoutParams(-2, dp(38)).apply { marginEnd = dp(5) })
+        }
+        content.addView(HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(spotifyModeRow)
+        }, LinearLayout.LayoutParams(-1, dp(42)))
+        val spotifyResults = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val modeName = spotifyModes.firstOrNull { it.first == activeSpotifyMode }?.second ?: "RECIENTES"
+        content.addView(actionButton(if (SpotifyConnect.isConnected(this)) "↻  CARGAR $modeName" else "VINCULAR SPOTIFY PERSONAL") {
             if (!SpotifyConnect.isConnected(this)) {
                 val id = prefs.getString("spotify_client_id", "").orEmpty()
                 if (id.isBlank()) { Toast.makeText(this, "Guardá tu Client ID en Ajustes > Conexiones.", Toast.LENGTH_LONG).show(); showTab("SETTINGS"); return@actionButton }
                 runCatching { SpotifyConnect.begin(this, id) }.onFailure { Toast.makeText(this, it.message ?: "No se pudo abrir Spotify.", Toast.LENGTH_LONG).show() }
             } else {
-                val recentBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-                recentBox.addView(label("CONSULTANDO SPOTIFY…", 9f, green))
-                content.addView(recentBox)
-                Thread { val tracks = runCatching { SpotifyConnect.recentTracks(this) }; runOnUiThread {
-                    recentBox.removeAllViews()
-                    tracks.onSuccess { items ->
-                        if (items.isEmpty()) recentBox.addView(label("SPOTIFY NO DEVOLVIÓ REPRODUCCIONES RECIENTES.", 9f, muted))
-                        items.forEach { track ->
-                            recentBox.addView(actionButton("${track.title}  /  ${track.artist}\n${track.playedAt}") {
-                                runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(track.url))) }
-                            }.apply { setTextColor(lavender); contentDescription = "${track.title}, ${track.artist}. Abrir en Spotify." })
-                        }
-                    }.onFailure { recentBox.addView(label(it.message ?: "NO SE PUDO CONSULTAR SPOTIFY.", 9f, violet)) }
-                } }.start()
+                spotifyResults.removeAllViews()
+                spotifyResults.addView(label("CONSULTANDO SPOTIFY…", 9f, green))
+                Thread {
+                    val items = runCatching { when (activeSpotifyMode) {
+                        "NOW" -> SpotifyConnect.currentlyPlaying(this)
+                        "TOP_TRACKS" -> SpotifyConnect.topTracks(this)
+                        "TOP_ARTISTS" -> SpotifyConnect.topArtists(this)
+                        "SAVED" -> SpotifyConnect.savedTracks(this)
+                        else -> SpotifyConnect.recentTracks(this)
+                    } }
+                    runOnUiThread {
+                        spotifyResults.removeAllViews()
+                        items.onSuccess { tracks ->
+                            if (tracks.isEmpty()) spotifyResults.addView(label(
+                                if (activeSpotifyMode == "NOW") "NO HAY NINGUNA REPRODUCCIÓN ACTIVA." else "SPOTIFY NO DEVOLVIÓ RESULTADOS PARA ESTA SECCIÓN.",
+                                9f, muted
+                            ))
+                            tracks.forEach { track ->
+                                val detail = listOf(track.artist, track.playedAt.takeIf { it.isNotBlank() }).filterNotNull().filter { it.isNotBlank() }.joinToString("  /  ")
+                                spotifyResults.addView(actionButton(listOf(track.title, detail).filter { it.isNotBlank() }.joinToString("\n")) {
+                                    track.url.takeIf { it.startsWith("https://open.spotify.com/") }?.let {
+                                        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }
+                                    }
+                                }.apply {
+                                    setTextColor(lavender)
+                                    contentDescription = "${track.title}, ${track.artist}. Abrir en Spotify."
+                                })
+                            }
+                        }.onFailure { spotifyResults.addView(label(it.message ?: "NO SE PUDO CONSULTAR SPOTIFY.", 9f, violet)) }
+                    }
+                }.start()
             }
         })
+        content.addView(spotifyResults)
     }
 
     private fun showCinemaArchive() {
@@ -1793,7 +1853,7 @@ class MainActivity : FragmentActivity() {
         val spotifySection = settingsSection("01  /  ARCHIVO DE SONIDO", "SPOTIFY PERSONAL · PKCE · SIN CLIENT SECRET", violet) {
             val clientId = terminalInput("Developer Client ID", prefs.getString("spotify_client_id", "").orEmpty())
             addView(clientId)
-            addView(label("Agregá wired://spotify-callback como Redirect URI en tu aplicación de Spotify. WIRED solo muestra las reproducciones recientes en pantalla; no conserva historial ni carátulas de Spotify.", 8.5f, muted).apply {
+            addView(label("Redirect URI: wired://spotify-callback. Spotify requiere volver a vincular después de ampliar permisos. WIRED consulta reproducción actual, recientes, top artistas/temas y temas guardados; no almacena esos datos.", 8.5f, muted).apply {
                 gravity = Gravity.START; setPadding(0, dp(6), 0, dp(8))
             })
             addView(actionButton("GUARDÁ CLIENT ID") {
