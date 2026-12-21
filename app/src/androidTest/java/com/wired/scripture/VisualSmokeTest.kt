@@ -1,6 +1,5 @@
 package com.wired.scripture
 
-import android.graphics.Bitmap
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -11,6 +10,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import android.content.Context
 import java.io.File
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -65,9 +65,7 @@ class VisualSmokeTest {
 
     private fun capture(device: UiDevice, output: File, name: String) {
         device.waitForIdle()
-        val bitmap = device.takeScreenshot() ?: throw AssertionError("No se pudo capturar $name.")
-        File(output, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        bitmap.recycle()
+        assertTrue("No se pudo capturar $name.", device.takeScreenshot(File(output, "$name.png")))
     }
 }
 
