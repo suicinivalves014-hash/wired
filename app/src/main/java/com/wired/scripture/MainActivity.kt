@@ -472,7 +472,7 @@ class MainActivity : FragmentActivity() {
         val allEntries = journal.entries()
         val filter = activeJournalTagFilter
         val entries = if (filter == null) allEntries else allEntries.filter { entry -> entry.tags.any { it.equals(filter, true) } }
-        content.addView(actionButton(if (filter == null) "⌕  ÍNDICE DE TAGS" else "×  FILTRO: $filter  (LIMPAR)") {
+        content.addView(actionButton(if (filter == null) "⌕  ÍNDICE DE ETIQUETAS" else "×  FILTRO: $filter  (LIMPIAR)") {
             if (activeJournalTagFilter != null) { activeJournalTagFilter = null; showJournal() } else showTagIndex()
         })
         content.addView(LinearLayout(this).apply {
@@ -504,7 +504,7 @@ class MainActivity : FragmentActivity() {
                 orientation = LinearLayout.VERTICAL; setPadding(dp(13), dp(12), dp(13), dp(12))
                 background = terminalPanel(Color.rgb(13, 13, 24), if (index == 0) violet else Color.rgb(65, 48, 91))
             }
-            card.addView(label("FRAGMENT_" + (entries.size - index).toString().padStart(3, '0') + "  //  " + time, 9f, muted, true).apply { gravity = Gravity.START; letterSpacing = 0.04f })
+            card.addView(label("FRAGMENTO_" + (entries.size - index).toString().padStart(3, '0') + "  //  " + time, 9f, muted, true).apply { gravity = Gravity.START; letterSpacing = 0.04f })
             if (!entry.prompt.isNullOrBlank()) card.addView(label("PREGUNTA DEL DÍA // " + entry.prompt, 10f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(6)) })
             if (entry.music.isNotBlank()) card.addView(label("¿QUÉ ESTUVISTE ESCUCHANDO? // " + entry.music, 9f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(4)) })
             if (entry.photos.isNotEmpty()) card.addView(photoStrip(entry.photos.toMutableList(), false))
@@ -513,14 +513,14 @@ class MainActivity : FragmentActivity() {
                 text = entry.body; textSize = 17f; setTextColor(lavender); typeface = Typeface.create("serif", Typeface.NORMAL)
                 gravity = Gravity.START; includeFontPadding = true; setLineSpacing(dp(5).toFloat(), 1.08f)
             }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = if (entry.title.isBlank()) dp(8) else 0 })
-            if (entry.feelings.isNotEmpty()) card.addView(label("MOOD.LOG / " + entry.feelings.keys.joinToString(" · ") + entry.feelings.filterValues { it == "avassalador" }.keys.joinToString("") { "  ◆ " + it.uppercase() }, 8f, violet).apply { gravity = Gravity.START; setPadding(0, dp(10), 0, dp(2)) })
-            if (entry.tags.isNotEmpty()) card.addView(label("TAGS.LOG / " + entry.tags.joinToString("  ·  ") { "#$it" }, 9f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(2)) })
-            if (!entry.location.isNullOrBlank()) card.addView(label("COORDINATES // " + entry.location, 8f, muted).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, 0) })
+            if (entry.feelings.isNotEmpty()) card.addView(label("ÁNIMO.LOG / " + entry.feelings.keys.joinToString(" · ") + entry.feelings.filterValues { it == "avassalador" }.keys.joinToString("") { "  ◆ " + it.uppercase() }, 8f, violet).apply { gravity = Gravity.START; setPadding(0, dp(10), 0, dp(2)) })
+            if (entry.tags.isNotEmpty()) card.addView(label("ETIQUETAS.LOG / " + entry.tags.joinToString("  ·  ") { "#$it" }, 9f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(2)) })
+            if (!entry.location.isNullOrBlank()) card.addView(label("UBICACIÓN // " + entry.location, 8f, muted).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, 0) })
             val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10), 0, 0) }
             actions.addView(actionButton("↗ EDITAR") { editJournalEntry(entry) }.apply { setTextColor(lavender) }, LinearLayout.LayoutParams(0, dp(36), 1f).apply { marginEnd = dp(6) })
             actions.addView(actionButton("× BORRAR") {
                 AlertDialog.Builder(this)
-                    .setTitle("CHEMANDU // MEMORY PROTOCOL")
+                    .setTitle("CHEMANDU // PROTOCOLO DE MEMORIA")
                     .setMessage("Hay recuerdos que escribimos para no perderlos. ¿De verdad querés dejar ir este?")
                     .setNegativeButton("CANCELAR", null)
                     .setPositiveButton("BORRAR") { _, _ -> journal.delete(entry.id); showJournal() }
@@ -541,8 +541,8 @@ class MainActivity : FragmentActivity() {
         val entries = journal.entries()
         val counts = entries.flatMap { entry -> entry.tags.map { it } }
             .groupingBy { it }.eachCount().toList().sortedByDescending { it.second }
-        content.addView(label("TAGS MANUAIS // ${counts.size} CATEGORIAS", 9f, muted).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(12)) })
-        if (counts.isEmpty()) content.addView(label("TODAVÍA NO HAY ETIQUETAS. SUMALAS AL ESCRIBIR UN FRAGMENTO.", 10f, muted).apply { gravity = Gravity.START })
+        content.addView(label("ETIQUETAS MANUALES // ${counts.size} CATEGORIAS", 9f, muted).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(12)) })
+        if (counts.isEmpty()) content.addView(label("TODAVÍA NO HAY ETIQUETAS. SUMALAS CUANDO ESCRIBAS UN FRAGMENTO.", 10f, muted).apply { gravity = Gravity.START })
         counts.forEach { (tag, count) ->
             content.addView(actionButton("#$tag  //  $count REGISTRO(S)") {
                 activeJournalTagFilter = tag
@@ -561,7 +561,7 @@ class MainActivity : FragmentActivity() {
             "Melancólico", "Enamorado", "Inspirado", "Entusiasmado",
             "Agradecido", "Indiferente"
         )
-        container.addView(label("MOOD // ¿CÓMO TE SENTÍAS?", 12f, violet, true).apply {
+        container.addView(label("ÁNIMO // ¿CÓMO TE SENTISTE?", 12f, violet, true).apply {
             gravity = Gravity.START
             setPadding(0, dp(14), 0, dp(5))
         })
@@ -599,7 +599,7 @@ class MainActivity : FragmentActivity() {
                         setOnLongClickListener {
                             selected[feeling] = "avassalador"
                             refresh()
-                            Toast.makeText(this@MainActivity, "$feeling · destacado", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@MainActivity, "Intensidad destacada: $feeling", Toast.LENGTH_SHORT).show()
                             true
                         }
                     }
@@ -680,11 +680,11 @@ class MainActivity : FragmentActivity() {
         activePhotoSelection = photos
         activePhotoOriginals = entry.photos.toSet()
         if (!entry.prompt.isNullOrBlank()) {
-            box.addView(label("DAILY FRAGMENT // CHEMANDU", 9f, green, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(8)) })
+            box.addView(label("FRAGMENTO DEL DÍA // CHEMANDU", 9f, green, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(8)) })
             box.addView(label(entry.prompt, 16f, lavender, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(12)) })
         }
         box.addView(title); box.addView(body)
-        box.addView(label("TAGS.LOG // CLASIFICÁ ESTE PENSAMIENTO", 10f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(14), 0, dp(5)) })
+        box.addView(label("ETIQUETAS.LOG // CLASIFICÁ ESTA IDEA", 10f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(14), 0, dp(5)) })
         box.addView(tags)
         box.addView(label("MUSIC.LOG // QUÉ ESTUVISTE ESCUCHANDO HOY", 10f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(14), 0, dp(5)) })
         box.addView(music)
@@ -765,12 +765,12 @@ class MainActivity : FragmentActivity() {
         activePhotoSelection = photos
         activePhotoOriginals = emptySet()
         if (!prompt.isNullOrBlank()) {
-            box.addView(label("DAILY FRAGMENT // CHEMANDU", 9f, green, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(8)) })
+            box.addView(label("FRAGMENTO DEL DÍA // CHEMANDU", 9f, green, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(8)) })
             box.addView(label(prompt, 16f, lavender, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(12)) })
         }
         val includeLocation = CheckBox(this).apply { text = "Adjuntar la ubicación actual (opcional)"; setTextColor(green) }
         box.addView(title); box.addView(body)
-        box.addView(label("TAGS.LOG // CLASIFICÁ ESTE PENSAMIENTO", 10f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(14), 0, dp(5)) })
+        box.addView(label("ETIQUETAS.LOG // CLASIFICÁ ESTA IDEA", 10f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(14), 0, dp(5)) })
         box.addView(tags)
         box.addView(label("MUSIC.LOG // QUÉ ESTUVISTE ESCUCHANDO HOY", 10f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(14), 0, dp(5)) })
         box.addView(music)
@@ -1010,7 +1010,7 @@ class MainActivity : FragmentActivity() {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
         }
         updateEvaluationAvailability()
-        val dialog = AlertDialog.Builder(this).setTitle("BIBLIOTECA DE BABEL").setView(ScrollView(this).apply { addView(box) }).setNegativeButton("CANCELAR", null).setPositiveButton("SALVAR", null).create()
+        val dialog = AlertDialog.Builder(this).setTitle("BIBLIOTECA DE BABEL").setView(ScrollView(this).apply { addView(box) }).setNegativeButton("CANCELAR", null).setPositiveButton("GUARDAR", null).create()
         dialog.setOnShowListener { dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             if (title.text.isNullOrBlank()) { title.error = "Ingresá el título."; return@setOnClickListener }
             val state = when (status.selectedItemPosition) { 1 -> "READING"; 2 -> "COMPLETED"; else -> "PLANNED" }
@@ -1040,11 +1040,11 @@ class MainActivity : FragmentActivity() {
                 .getAppWidgetIds(android.content.ComponentName(this, WiredWidgetReceiver::class.java)).size
         }.getOrDefault(-1)
         val weather = getSharedPreferences("wired_weather", MODE_PRIVATE)
-            .getString("label", null) ?: "UNKNOWN // SIN DATOS"
+            .getString("label", null) ?: "CLIMA // SIN DATOS"
         val notifications = if (androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled()) "ACTIVADAS" else "DESACTIVADAS"
 
         val statusPanel = terminalSectionPanel()
-        statusPanel.addView(label("SYSTEM STATUS", 10f, green, true).apply {
+        statusPanel.addView(label("ESTADO DEL SISTEMA", 10f, green, true).apply {
             gravity = Gravity.START
             letterSpacing = 0.10f
             setPadding(0, 0, 0, dp(5))
@@ -1068,29 +1068,29 @@ class MainActivity : FragmentActivity() {
                 setBackgroundColor(Color.argb(35, 155, 145, 190))
             }, LinearLayout.LayoutParams(-1, dp(1)))
         }
-        status("BIBLE DATABASE", if (books.isNotEmpty()) "READY · ${books.size} BOOKS" else "UNAVAILABLE", books.isNotEmpty())
-        status("CHEMANDU ARCHIVE", if (fragments >= 0) "READY · $fragments FRAGMENTS" else "UNKNOWN", fragments >= 0)
-        status("HOME WIDGET", if (widgetCount > 0) "ACTIVE · $widgetCount" else if (widgetCount == 0) "NOT INSTALLED" else "UNKNOWN", widgetCount >= 0)
-        status("NOTIFICATIONS", notifications, notifications == "ACTIVADAS")
-        status("WEATHER CACHE", weather.uppercase(), weather != "UNKNOWN // SIN DATOS")
+        status("BASE BÍBLICA", if (books.isNotEmpty()) "LISTA · ${books.size} LIBROS" else "NO DISPONIBLE", books.isNotEmpty())
+        status("ARCHIVO CHEMANDU", if (fragments >= 0) "LISTO · $fragments FRAGMENTOS" else "DESCONOCIDO", fragments >= 0)
+        status("WIDGET DE INICIO", if (widgetCount > 0) "ACTIVO · $widgetCount" else if (widgetCount == 0) "NO INSTALADO" else "DESCONOCIDO", widgetCount >= 0)
+        status("NOTIFICACIONES", notifications, notifications == "ACTIVADAS")
+        status("CLIMA GUARDADO", weather.uppercase(), weather != "CLIMA // SIN DATOS")
         content.addView(statusPanel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(22) })
 
         val accessPanel = terminalSectionPanel()
-        accessPanel.addView(label("QUICK ACCESS", 10f, violet, true).apply {
+        accessPanel.addView(label("ACCESOS DIRECTOS", 10f, violet, true).apply {
             gravity = Gravity.START
             letterSpacing = 0.10f
             setPadding(0, 0, 0, dp(10))
         })
-        accessPanel.addView(actionButton("01  /  OPEN BIBLE") { showTab("READ") })
-        accessPanel.addView(actionButton("02  /  OPEN CHEMANDU") { showTab("chemandu.exe") }.apply {
+        accessPanel.addView(actionButton("01  /  ABRIR LA BIBLIA") { showTab("READ") })
+        accessPanel.addView(actionButton("02  /  ABRIR CHEMANDU") { showTab("chemandu.exe") }.apply {
             setPadding(dp(10), dp(13), dp(10), dp(13))
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-        accessPanel.addView(actionButton("03  /  SYSTEM SETTINGS") { showTab("SETTINGS") }, LinearLayout.LayoutParams(-1, -2).apply {
+        accessPanel.addView(actionButton("03  /  AJUSTES DEL SISTEMA") { showTab("SETTINGS") }, LinearLayout.LayoutParams(-1, -2).apply {
             topMargin = dp(8)
         })
         content.addView(accessPanel)
 
-        content.addView(label("LOCAL FIRST. NO REMOTE SESSION REQUIRED.", 8f, muted).apply {
+        content.addView(label("DATOS LOCALES // SIN SESIÓN REMOTA", 8f, muted).apply {
             gravity = Gravity.START
             setPadding(dp(2), dp(22), 0, 0)
             letterSpacing = 0.06f
@@ -1125,7 +1125,7 @@ class MainActivity : FragmentActivity() {
         when (BiometricManager.from(this).canAuthenticate(authenticators)) {
             BiometricManager.BIOMETRIC_SUCCESS -> Unit
             BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> {
-                AlertDialog.Builder(this).setTitle("CHEMANDU // ACCESS")
+                AlertDialog.Builder(this).setTitle("CHEMANDU // ACCESO")
                     .setMessage("Configurá una huella, reconocimiento facial o bloqueo de pantalla en Android para proteger tus recuerdos.")
                     .setPositiveButton("ENTENDIDO", null).show()
                 return
@@ -1150,7 +1150,7 @@ class MainActivity : FragmentActivity() {
             override fun onAuthenticationFailed() { Toast.makeText(this@MainActivity, "No se pudo verificar tu identidad.", Toast.LENGTH_SHORT).show() }
         })
         val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("CHEMANDU // ACCESS RESTRICTED")
+            .setTitle("CHEMANDU // ACCESO RESTRINGIDO")
             .setSubtitle("Solo vos conocés el camino de regreso.")
             .setAllowedAuthenticators(authenticators).build()
         biometricPromptInFlight = true
