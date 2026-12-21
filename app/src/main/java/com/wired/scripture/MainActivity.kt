@@ -495,14 +495,7 @@ class MainActivity : FragmentActivity() {
             revealTerminal(card, index)
         }
         content.addView(label("C:\\WIRED\\CHEMANDU> _", 9f, green).apply { gravity = Gravity.START; setPadding(0, dp(12), 0, 0) })
-        val signature = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(12), dp(12), dp(12))
-            background = terminalPanel(Color.rgb(18, 12, 25), violet)
-        }
-        signature.addView(label("WHY ARE YOU CRYING, LAIN?", 9f, violet, true).apply { gravity = Gravity.START; letterSpacing = 0.08f })
-        signature.addView(label("Because you deleted yourself from everyone's memory?", 10f, lavender, true).apply { gravity = Gravity.START; setPadding(0, dp(6), 0, 0) })
-        content.addView(signature, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(22); bottomMargin = dp(8) })
+
     }
 
 
@@ -984,6 +977,14 @@ class MainActivity : FragmentActivity() {
         content.addView(actionButton("AJUSTES DEL SISTEMA // CONFIGURACIÓN") { showTab("SETTINGS") })
         content.addView(label("PRIMERO LO LOCAL. NO HACE FALTA UNA SESIÓN REMOTA.", 8f, muted).apply { gravity = Gravity.START; setPadding(0, dp(22), 0, 0) })
         content.addView(label("C:\\WIRED> _", 10f, green).apply { gravity = Gravity.START; setPadding(0, dp(12), 0, 0) })
+        val signature = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            background = terminalPanel(Color.rgb(18, 12, 25), violet)
+        }
+        signature.addView(label("WHY ARE YOU CRYING, LAIN?", 9f, violet, true).apply { gravity = Gravity.START; letterSpacing = 0.08f })
+        signature.addView(label("Because you deleted yourself from everyone's memory?", 10f, lavender, true).apply { gravity = Gravity.START; setPadding(0, dp(6), 0, 0) })
+        content.addView(signature, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(22); bottomMargin = dp(8) })
     }
     private fun authenticateChemandu() {
         if (biometricPromptInFlight) return
