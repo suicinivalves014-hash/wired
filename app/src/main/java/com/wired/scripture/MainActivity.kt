@@ -191,8 +191,30 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    private fun sectionHeading(kicker: String, title: String, detail: String, accent: Int): LinearLayout =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, 0, dp(18))
+            addView(label(kicker.uppercase(), 8f, accent, true).apply {
+                gravity = Gravity.START
+                letterSpacing = 0.10f
+            })
+            addView(label(title, 21f, lavender, true).apply {
+                gravity = Gravity.START
+                setPadding(0, dp(4), 0, dp(2))
+                letterSpacing = 0.01f
+            })
+            addView(label(detail, 9f, muted).apply {
+                gravity = Gravity.START
+                setPadding(0, dp(2), 0, dp(10))
+            })
+            addView(View(this@MainActivity).apply {
+                setBackgroundColor(Color.argb(110, Color.red(accent), Color.green(accent), Color.blue(accent)))
+            }, LinearLayout.LayoutParams(-1, dp(1)))
+        }
+
     private fun showRead() {
-        content.addView(label("LECTURA // BIBLIA SIN CONEXIÓN", 16f, violet, true))
+        content.addView(sectionHeading("BIBLIA ACF  /  SIN CONEXIÓN", "LECTURA", "Elegí un libro y seguí por capítulo.", green))
         val books = bible.books()
         if (books.isEmpty()) {
             content.addView(label("LA BIBLIA TODAVÍA NO ESTÁ LISTA", 14f, lavender))
@@ -369,8 +391,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun showFavorites() {
-        content.addView(label("RESALTADOS", 16f, green, true))
-        content.addView(label("MANTENÉ PRESIONADO UN VERSÍCULO PARA EMPEZAR A ELEGIR.", 9f, muted))
+        content.addView(sectionHeading("COLECCIÓN PERSONAL", "RESALTADOS", "Mantené presionado un versículo para empezar a elegir.", green))
         val shareButton = actionButton("COMPARTIR") {
             if (selectedFavoriteVerses.isEmpty()) {
                 Toast.makeText(this, "MANTENÉ PRESIONADO UN VERSÍCULO PARA ELEGIR", Toast.LENGTH_SHORT).show()
@@ -447,10 +468,7 @@ class MainActivity : FragmentActivity() {
         }
     }
     private fun showJournal() {
-        content.addView(label("C:\\WIRED\\CHEMANDU> chemandu'a.exe", 11f, green, true).apply { gravity = Gravity.START; letterSpacing = 0.08f })
-        content.addView(label("THE MEMORY FRAGMENT", 20f, lavender, true).apply { gravity = Gravity.START; setPadding(0, dp(12), 0, dp(3)); letterSpacing = 0.04f })
-        content.addView(label("who is it? who's me?", 10f, violet, true).apply { gravity = Gravity.START; setPadding(0, dp(3), 0, dp(8)); letterSpacing = 0.08f })
-        content.addView(label("UN ARCHIVO ÍNTIMO // CIFRADO // SIN CONEXIÓN", 9f, muted).apply { gravity = Gravity.START; letterSpacing = 0.06f })
+        content.addView(sectionHeading("C:\\WIRED\\CHEMANDU>  /  ARCHIVO LOCAL", "chemandu'a.exe", "Who is it? Who's me?  ·  Íntimo · Cifrado · Sin conexión", green))
         val allEntries = journal.entries()
         val filter = activeJournalTagFilter
         val entries = if (filter == null) allEntries else allEntries.filter { entry -> entry.tags.any { it.equals(filter, true) } }
@@ -481,7 +499,7 @@ class MainActivity : FragmentActivity() {
         }
         entries.forEachIndexed { index, entry ->
             val time = Instant.ofEpochMilli(entry.createdAt).atZone(ZoneId.of(entry.zone))
-                .format(DateTimeFormatter.ofPattern("dd MMM yyyy  //  HH:mm", java.util.Locale("pt", "BR")))
+                .format(DateTimeFormatter.ofPattern("dd MMM yyyy  //  HH:mm", java.util.Locale("es", "AR")))
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL; setPadding(dp(13), dp(12), dp(13), dp(12))
                 background = terminalPanel(Color.rgb(13, 13, 24), if (index == 0) violet else Color.rgb(65, 48, 91))
@@ -492,19 +510,19 @@ class MainActivity : FragmentActivity() {
             if (entry.photos.isNotEmpty()) card.addView(photoStrip(entry.photos.toMutableList(), false))
             if (entry.title.isNotBlank()) card.addView(label(entry.title.uppercase(), 12f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(6)) })
             card.addView(TextView(this).apply {
-                text = entry.body; textSize = 16f; setTextColor(lavender); typeface = Typeface.create(plex, Typeface.NORMAL)
+                text = entry.body; textSize = 17f; setTextColor(lavender); typeface = Typeface.create("serif", Typeface.NORMAL)
                 gravity = Gravity.START; includeFontPadding = true; setLineSpacing(dp(5).toFloat(), 1.08f)
             }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = if (entry.title.isBlank()) dp(8) else 0 })
             if (entry.feelings.isNotEmpty()) card.addView(label("MOOD.LOG / " + entry.feelings.keys.joinToString(" · ") + entry.feelings.filterValues { it == "avassalador" }.keys.joinToString("") { "  ◆ " + it.uppercase() }, 8f, violet).apply { gravity = Gravity.START; setPadding(0, dp(10), 0, dp(2)) })
             if (entry.tags.isNotEmpty()) card.addView(label("TAGS.LOG / " + entry.tags.joinToString("  ·  ") { "#$it" }, 9f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(2)) })
             if (!entry.location.isNullOrBlank()) card.addView(label("COORDINATES // " + entry.location, 8f, muted).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, 0) })
             val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10), 0, 0) }
-            actions.addView(actionButton("↗ EDIT") { editJournalEntry(entry) }.apply { setTextColor(lavender) }, LinearLayout.LayoutParams(0, dp(36), 1f).apply { marginEnd = dp(6) })
+            actions.addView(actionButton("↗ EDITAR") { editJournalEntry(entry) }.apply { setTextColor(lavender) }, LinearLayout.LayoutParams(0, dp(36), 1f).apply { marginEnd = dp(6) })
             actions.addView(actionButton("× BORRAR") {
                 AlertDialog.Builder(this)
                     .setTitle("CHEMANDU // MEMORY PROTOCOL")
                     .setMessage("Hay recuerdos que escribimos para no perderlos. ¿De verdad querés dejar ir este?")
-                    .setNegativeButton("CANCELARAR", null)
+                    .setNegativeButton("CANCELAR", null)
                     .setPositiveButton("BORRAR") { _, _ -> journal.delete(entry.id); showJournal() }
                     .show()
             }.apply { setTextColor(violet) }, LinearLayout.LayoutParams(0, dp(36), 1f))
@@ -940,8 +958,7 @@ class MainActivity : FragmentActivity() {
         val year = java.time.LocalDate.now().year
         val books = babel.books()
         val completed = babel.completedInYear(year)
-        content.addView(label("WIRED // BIBLIOTECA DE BABEL", 17f, green, true))
-        content.addView(label("ARQUIVO PESSOAL DE LEITURAS", 9f, muted))
+        content.addView(sectionHeading("LECTURAS  /  ARCHIVO PERSONAL", "Biblioteca de Babel", "Libros que terminaste, estás leyendo o querés empezar.", violet))
         val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(12), dp(12), dp(12)); background = terminalPanel(Color.rgb(12, 20, 17), green) }
         panel.addView(label("META ANUAL // " + year, 10f, green, true).apply { gravity = Gravity.START })
         panel.addView(label(completed.toString() + " / 12 LIVROS", 25f, lavender, true).apply { gravity = Gravity.START })
@@ -1006,7 +1023,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun showTerminal() {
-        content.addView(label("WIRED TERMINAL", 16f, green, true).apply {
+        content.addView(label("WIRED // TERMINAL", 16f, green, true).apply {
             gravity = Gravity.START
             letterSpacing = 0.12f
         })
@@ -1140,18 +1157,10 @@ class MainActivity : FragmentActivity() {
         prompt.authenticate(info)
     }
     private fun showSettings() {
-        content.addView(label("SYSTEM SETTINGS", 16f, violet, true).apply {
-            gravity = Gravity.START
-            letterSpacing = 0.08f
-        })
-        content.addView(label("WIRED // LOCAL CONFIGURATION", 9f, muted).apply {
-            gravity = Gravity.START
-            setPadding(0, dp(4), 0, dp(18))
-            letterSpacing = 0.06f
-        })
+        content.addView(sectionHeading("WIRED  /  CONFIGURACIÓN LOCAL", "AJUSTES", "Preferencias del widget y del diario.", violet))
 
-        val weatherSection = settingsSection("01  /  WEATHER", "DEVICE LOCATION · OPEN-METEO", green) {
-            addView(actionButton("UPDATE LOCAL TEMPERATURE") {
+        val weatherSection = settingsSection("01  /  CLIMA", "UBICACIÓN DEL DISPOSITIVO · OPEN-METEO", green) {
+            addView(actionButton("ACTUALIZAR TEMPERATURA LOCAL") {
                 if (hasLocationPermission()) {
                     WorkManager.getInstance(applicationContext)
                         .enqueue(OneTimeWorkRequestBuilder<WidgetRefreshWorker>().build())
@@ -1172,9 +1181,9 @@ class MainActivity : FragmentActivity() {
         }
         content.addView(weatherSection, settingsSectionParams())
 
-        val frequencySection = settingsSection("02  /  VERSE REFRESH", "HOME WIDGET · AUTOMATIC UPDATE", green) {
+        val frequencySection = settingsSection("02  /  ACTUALIZACIÓN DEL VERSÍCULO", "WIDGET · ACTUALIZACIÓN AUTOMÁTICA", green) {
             val selected = prefs.getLong("refresh_minutes", 30L)
-            val options = listOf(15L to "15M", 30L to "30M", 60L to "1H", 1440L to "24H")
+            val options = listOf(15L to "15 MIN", 30L to "30 MIN", 60L to "1 H", 1440L to "24 H")
             val row = LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
@@ -1209,10 +1218,10 @@ class MainActivity : FragmentActivity() {
         }
         content.addView(frequencySection, settingsSectionParams())
 
-        val dailySection = settingsSection("03  /  CHEMANDU DAILY", "PRIVATE JOURNAL · DAILY FRAGMENT", violet) {
+        val dailySection = settingsSection("03  /  CHEMANDU DIARIO", "DIARIO PRIVADO · FRAGMENTO DEL DÍA", violet) {
             val enabled = prefs.getBoolean("chemandu_daily_enabled", true)
             val dailyToggle = CheckBox(this@MainActivity).apply {
-                text = "UNA PREGUNTA POR DÍA"
+                text = "RECIBIR UNA PREGUNTA POR DÍA"
                 textSize = 12f
                 typeface = plex
                 setTextColor(lavender)
@@ -1231,7 +1240,7 @@ class MainActivity : FragmentActivity() {
             }
             addView(dailyToggle)
             val dailyTime = prefs.getString("chemandu_daily_time", "18:18") ?: "18:18"
-            addView(actionButton("DAILY PROMPT  /  $dailyTime") {
+            addView(actionButton("PREGUNTA DIARIA  /  $dailyTime") {
                 val parts = dailyTime.split(":")
                 TimePickerDialog(this@MainActivity, { _, hour, minute ->
                     val value = String.format(java.util.Locale.ROOT, "%02d:%02d", hour, minute)
@@ -1240,7 +1249,7 @@ class MainActivity : FragmentActivity() {
                     showTab("SETTINGS")
                 }, parts[0].toIntOrNull() ?: 18, parts[1].toIntOrNull() ?: 18, true).show()
             })
-            addView(label("Uma pergunta por dia. Toque na notificação para responder diretamente no diário. O horário segue o relógio local.", 9f, muted).apply {
+            addView(label("Una pregunta por día. Tocá la notificación para responder directo en el diario. El horario sigue la hora local.", 9f, muted).apply {
                 gravity = Gravity.START
                 setPadding(0, dp(9), 0, 0)
                 setLineSpacing(dp(2).toFloat(), 1f)
@@ -1248,7 +1257,7 @@ class MainActivity : FragmentActivity() {
         }
         content.addView(dailySection, settingsSectionParams())
 
-        val opacitySection = settingsSection("04  /  WIDGET PANEL", "BACKGROUND OPACITY · 0—100%", violet) {
+        val opacitySection = settingsSection("04  /  PANEL DEL WIDGET", "OPACIDAD DEL FONDO · 0—100%", violet) {
             val value = label("${prefs.getInt("panel_opacity", 50).coerceIn(0, 100)}%", 14f, lavender, true).apply {
                 gravity = Gravity.START
                 setPadding(0, 0, 0, dp(4))
@@ -1277,7 +1286,7 @@ class MainActivity : FragmentActivity() {
         }
         content.addView(opacitySection, settingsSectionParams())
 
-        content.addView(label("STORAGE // LOCAL ONLY", 9f, green, true).apply {
+        content.addView(label("ALMACENAMIENTO // SOLO LOCAL", 9f, green, true).apply {
             gravity = Gravity.START
             setPadding(dp(2), dp(10), 0, dp(4))
             letterSpacing = 0.08f
