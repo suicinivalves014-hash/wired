@@ -39,10 +39,12 @@ private class VerseDatabase(context: Context) : SQLiteOpenHelper(context.applica
             createPassageTable(db)
         }
         if (oldVersion < 3) {
-            db.delete("verses", null, null)
-            db.delete("passages", null, null)
+            // Add bundled material without removing any rows already on the device.
             insertBundledVerses(db)
-            insertBundledPassages(db)
+            val existingPassages = db.rawQuery("SELECT COUNT(*) FROM passages", null).use { cursor ->
+                if (cursor.moveToFirst()) cursor.getInt(0) else 0
+            }
+            if (existingPassages == 0) insertBundledPassages(db)
         }
     }
 
@@ -68,7 +70,6 @@ private class VerseDatabase(context: Context) : SQLiteOpenHelper(context.applica
     private fun insertBundledPassages(db: SQLiteDatabase) {
         db.beginTransaction()
         try {
-            db.delete("passages", null, null)
             val json = appContext.assets.open("passages.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
             val rows = JSONArray(json)
             for (i in 0 until rows.length()) {

@@ -182,9 +182,9 @@ object WiredWidgetUpdater {
             in 95..99 -> "STORM // 06"
             else -> "WX // NO SIGNAL"
         }
-        canvas.drawText(String.format(java.util.Locale("pt", "BR"), "%.1f°C", temp), dp(context, 38f).toFloat(), dp(context, 18f).toFloat(), tempPaint)
+        canvas.drawText(String.format(java.util.Locale("es", "AR"), "%.1f°C", temp), dp(context, 38f).toFloat(), dp(context, 18f).toFloat(), tempPaint)
         canvas.drawText(state, dp(context, 42f).toFloat(), dp(context, 30f).toFloat(), metaPaint)
-        val shortPlace = place.uppercase(java.util.Locale("pt", "BR")).take(12)
+        val shortPlace = place.uppercase(java.util.Locale("es", "AR")).take(12)
         canvas.drawText(shortPlace, dp(context, 42f).toFloat(), dp(context, 41f).toFloat(), metaPaint)
         return bitmap
     }
@@ -223,7 +223,7 @@ object WiredWidgetUpdater {
                 setInt(R.id.widget_root, "setBackgroundColor", panelColor)
                 setImageViewBitmap(
                     R.id.widget_header,
-                    textBitmap(context, "THE WIRED ▪", dp(context, 140f), 10f, COLOR_TEXT, true)
+                    textBitmap(context, "WIRED ▪", dp(context, 140f), 10f, COLOR_TEXT, true)
                 )
                 setImageViewBitmap(
                     R.id.widget_online,

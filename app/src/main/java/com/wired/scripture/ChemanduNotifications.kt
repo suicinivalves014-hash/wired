@@ -49,7 +49,7 @@ object ChemanduNotificationScheduler {
     fun createChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= 26) {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val channel = NotificationChannel(CHANNEL_ID, "Chemandu // Daily Fragment", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            val channel = NotificationChannel(CHANNEL_ID, "Chemandu // Fragmento del día", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = "Una pregunta diaria para tu diario privado."
                 enableVibration(true)
             }
@@ -81,7 +81,7 @@ class ChemanduNotificationReceiver : BroadcastReceiver() {
         val builder = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(context, ChemanduNotificationScheduler.CHANNEL_ID)
             else android.app.Notification.Builder(context)
         val notification = builder.setSmallIcon(R.drawable.wired_icon)
-            .setContentTitle("CHEMANDU // DAILY FRAGMENT")
+            .setContentTitle("CHEMANDU // FRAGMENTO DEL DÍA")
             .setContentText(prompt)
             .setStyle(android.app.Notification.BigTextStyle().bigText(prompt))
             .setContentIntent(pending)

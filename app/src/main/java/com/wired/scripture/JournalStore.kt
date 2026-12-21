@@ -28,8 +28,8 @@ class JournalStore(context: Context) :
 
     private val appContext = context.applicationContext
     private val mediaDir = File(appContext.filesDir, "chemandu_media").apply {
-        if (!exists() && !mkdirs()) throw IllegalStateException("Não foi possível preparar o armazenamento de fotografias.")
-        if (!isDirectory) throw IllegalStateException("O armazenamento de fotografias não é um diretório.")
+        if (!exists() && !mkdirs()) throw IllegalStateException("No se pudo preparar el almacenamiento de fotos.")
+        if (!isDirectory) throw IllegalStateException("El almacenamiento de fotos no es una carpeta válida.")
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -102,14 +102,14 @@ class JournalStore(context: Context) :
         val entryId = id ?: UUID.randomUUID().toString()
         val existing = if (id != null) findEntry(id) else null
         if (id != null && existing == null) {
-            throw IllegalStateException("Não foi possível ler a entrada original. Ela foi preservada e não será sobrescrita.")
+            throw IllegalStateException("No se pudo leer la entrada original. Se conservó y no se va a sobrescribir.")
         }
 
         if (id == null) {
-            require(title.isNotBlank()) { "Dê um título para este fragmento." }
-            require(body.isNotBlank()) { "Escreva uma descrição para este fragmento." }
-            require(music.isNotBlank()) { "Informe o que você estava ouvindo (ou escreva: Nada hoy)." }
-            require(feelings.isNotEmpty()) { "Escolha ao menos um mood." }
+            require(title.isNotBlank()) { "Poné un título para este fragmento." }
+            require(body.isNotBlank()) { "Escribí una descripción para este fragmento." }
+            require(music.isNotBlank()) { "Contá qué estuviste escuchando (o escribí: Nada hoy)." }
+            require(feelings.isNotEmpty()) { "Elegí al menos un estado de ánimo." }
         }
 
         // Retain legacy fields when an editor does not supply them.
@@ -121,7 +121,7 @@ class JournalStore(context: Context) :
         val finalPhotos = photos ?: existing?.photos.orEmpty()
 
         require(finalPhotos.all { validPhotoName(it) && photoFile(it)?.isFile == true }) {
-            "Uma ou mais fotografias selecionadas não estão disponíveis."
+            "Una o más fotos seleccionadas no están disponibles."
         }
 
         val payload = JSONObject()
@@ -191,7 +191,7 @@ class JournalStore(context: Context) :
 
     fun storePhoto(input: InputStream): String {
         val name = UUID.randomUUID().toString() + ".bin"
-        val target = photoFile(name) ?: throw IllegalStateException("Nome de fotografia inválido.")
+        val target = photoFile(name) ?: throw IllegalStateException("El nombre de la foto no es válido.")
         val maxBytes = 20 * 1024 * 1024
         val bytes = input.use { stream ->
             val output = java.io.ByteArrayOutputStream()
@@ -201,12 +201,12 @@ class JournalStore(context: Context) :
                 val read = stream.read(buffer)
                 if (read < 0) break
                 total += read
-                require(total <= maxBytes) { "Cada fotografia deve ter até 20 MB." }
+                require(total <= maxBytes) { "Cada foto puede ocupar hasta 20 MB." }
                 output.write(buffer, 0, read)
             }
             output.toByteArray()
         }
-        require(bytes.isNotEmpty()) { "A fotografia está vazia." }
+        require(bytes.isNotEmpty()) { "La foto está vacía." }
         val encrypted = JournalCrypto.encryptBytes(bytes)
         target.writeBytes(encrypted)
         return name
@@ -232,7 +232,7 @@ class JournalStore(context: Context) :
 
         // Never destroy an unreadable encrypted record: it may be recoverable later.
         val entry = try { findEntry(id) } catch (_: Exception) { null }
-            ?: throw IllegalStateException("Não foi possível ler esta entrada. Ela foi preservada e não será apagada.")
+            ?: throw IllegalStateException("No se pudo leer esta entrada. Se conservó y no se va a borrar.")
 
         val db = writableDatabase
         db.beginTransaction()

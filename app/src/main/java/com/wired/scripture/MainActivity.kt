@@ -542,14 +542,14 @@ class MainActivity : FragmentActivity() {
         val counts = entries.flatMap { entry -> entry.tags.map { it } }
             .groupingBy { it }.eachCount().toList().sortedByDescending { it.second }
         content.addView(label("TAGS MANUAIS // ${counts.size} CATEGORIAS", 9f, muted).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(12)) })
-        if (counts.isEmpty()) content.addView(label("AINDA NÃO HÁ TAGS. ADICIONE-AS AO ESCREVER UM FRAGMENTO.", 10f, muted).apply { gravity = Gravity.START })
+        if (counts.isEmpty()) content.addView(label("TODAVÍA NO HAY ETIQUETAS. SUMALAS AL ESCRIBIR UN FRAGMENTO.", 10f, muted).apply { gravity = Gravity.START })
         counts.forEach { (tag, count) ->
             content.addView(actionButton("#$tag  //  $count REGISTRO(S)") {
                 activeJournalTagFilter = tag
                 showJournal()
             })
         }
-        content.addView(actionButton("← VOLTAR AO ARQUIVO") { showJournal() })
+        content.addView(actionButton("← VOLVÉ AL ARCHIVO") { showJournal() })
     }
 
     private fun addFeelingPicker(container: LinearLayout, initial: Map<String, String>): MutableMap<String, String> {
@@ -833,14 +833,14 @@ class MainActivity : FragmentActivity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == babelCoverRequest && resultCode == RESULT_OK && data?.data != null) {
             try {
-                val bytes = contentResolver.openInputStream(data.data!!)?.use { it.readBytes() } ?: throw IllegalStateException("Não foi possível ler a capa.")
+                val bytes = contentResolver.openInputStream(data.data!!)?.use { it.readBytes() } ?: throw IllegalStateException("No se pudo leer la tapa.")
                 require(bytes.size <= 12 * 1024 * 1024) { "A imagem deve ter até 12 MB." }
                 val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: throw IllegalStateException("Imagem inválida.")
                 val scale = minOf(1f, 900f / maxOf(decoded.width, decoded.height).toFloat())
                 val resized = android.graphics.Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt().coerceAtLeast(1), (decoded.height * scale).toInt().coerceAtLeast(1), true)
                 val output = java.io.ByteArrayOutputStream(); resized.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, output)
                 pendingBabelCover = output.toByteArray(); babelCoverPreview?.setImageBitmap(resized)
-            } catch (e: Exception) { Toast.makeText(this, "Não foi possível carregar a capa.", Toast.LENGTH_LONG).show() }
+            } catch (e: Exception) { Toast.makeText(this, "No se pudo cargar la tapa.", Toast.LENGTH_LONG).show() }
             return
         }
         if (requestCode != photoPickerRequest || resultCode != RESULT_OK || data == null) return
@@ -1012,12 +1012,12 @@ class MainActivity : FragmentActivity() {
         updateEvaluationAvailability()
         val dialog = AlertDialog.Builder(this).setTitle("BIBLIOTECA DE BABEL").setView(ScrollView(this).apply { addView(box) }).setNegativeButton("CANCELAR", null).setPositiveButton("SALVAR", null).create()
         dialog.setOnShowListener { dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            if (title.text.isNullOrBlank()) { title.error = "Informe o título."; return@setOnClickListener }
+            if (title.text.isNullOrBlank()) { title.error = "Ingresá el título."; return@setOnClickListener }
             val state = when (status.selectedItemPosition) { 1 -> "READING"; 2 -> "COMPLETED"; else -> "PLANNED" }
             val now = System.currentTimeMillis(); val finish = if (state == "COMPLETED") existing?.finishedAt ?: now else null
             val start = if (state == "READING" || state == "COMPLETED") existing?.startedAt ?: now else existing?.startedAt
             try { babel.save(BabelBook(existing?.id ?: java.util.UUID.randomUUID().toString(), title.text.toString(), author.text.toString(), if (state == "COMPLETED") rating.progress else 0, if (state == "COMPLETED") review.text.toString() else "", state, start, finish, pendingBabelCover)); dialog.dismiss(); showBabel() }
-            catch (e: Exception) { Toast.makeText(this, "Falha ao salvar livro.", Toast.LENGTH_LONG).show() }
+            catch (e: Exception) { Toast.makeText(this, "No se pudo guardar el libro.", Toast.LENGTH_LONG).show() }
         } }
         dialog.setOnDismissListener { pendingBabelCover = null; babelCoverPreview = null }; dialog.show(); styleJournalDialog(dialog)
     }
@@ -1291,7 +1291,7 @@ class MainActivity : FragmentActivity() {
             setPadding(dp(2), dp(10), 0, dp(4))
             letterSpacing = 0.08f
         })
-        content.addView(label("As entradas do diário ficam neste dispositivo e são protegidas por criptografia. Exportação e restauração ainda não estão disponíveis. Evite desinstalar o WIRED se quiser preservar os dados.", 9f, muted).apply {
+        content.addView(label("Las entradas del diario quedan en este dispositivo y están protegidas con cifrado. Todavía no hay opciones para exportarlas o restaurarlas. Evitá desinstalar WIRED si querés conservar tus datos.", 9f, muted).apply {
             gravity = Gravity.START
             setLineSpacing(dp(2).toFloat(), 1f)
             setPadding(dp(2), 0, dp(2), dp(12))
