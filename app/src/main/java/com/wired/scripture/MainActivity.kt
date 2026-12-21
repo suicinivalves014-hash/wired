@@ -104,8 +104,8 @@ class MainActivity : FragmentActivity() {
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         header.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(label("WIRED", 23f, lavender, true).apply { gravity = Gravity.START; letterSpacing = 0.18f })
-            addView(label("LA RED ESTÁ A PUNTO DE VOLVERSE REAL.", 8f, green, true).apply { gravity = Gravity.START; letterSpacing = 0.10f })
+            addView(label("chemandu'a.exe", 20f, lavender, true).apply { gravity = Gravity.START; letterSpacing = 0.18f })
+            addView(label("PRESENT DAY... PRESENT TIME.", 8f, green, true).apply { gravity = Gravity.START; letterSpacing = 0.10f })
         }, LinearLayout.LayoutParams(0, dp(52), 1f))
         header.addView(label("≋", 21f, violet, true).apply {
             contentDescription = "Configuración"
@@ -130,7 +130,7 @@ class MainActivity : FragmentActivity() {
         }
         nav.addView(primary)
         val secondary = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        listOf("chemandu.exe", "BABEL", "TERMINAL").forEach { tab ->
+        listOf("chemandu'a.exe", "BABEL", "TERMINAL").forEach { tab ->
             secondary.addView(label(tab, 10f, if (currentTab == tab) lavender else muted, true).apply {
                 gravity = Gravity.CENTER
                 setPadding(dp(14), dp(7), dp(14), dp(7))
@@ -429,8 +429,9 @@ class MainActivity : FragmentActivity() {
         }
     }
     private fun showJournal() {
-        content.addView(label("C:\\WIRED\\CHEMANDU> chemandu.exe", 11f, green, true).apply { gravity = Gravity.START; letterSpacing = 0.08f })
+        content.addView(label("C:\\WIRED\\CHEMANDU> chemandu'a.exe", 11f, green, true).apply { gravity = Gravity.START; letterSpacing = 0.08f })
         content.addView(label("THE MEMORY FRAGMENT", 20f, lavender, true).apply { gravity = Gravity.START; setPadding(0, dp(12), 0, dp(3)); letterSpacing = 0.04f })
+        content.addView(label("who is it? who's me?", 10f, violet, true).apply { gravity = Gravity.START; setPadding(0, dp(3), 0, dp(8)); letterSpacing = 0.08f })
         content.addView(label("UN ARCHIVO ÍNTIMO // CIFRADO // SIN CONEXIÓN", 9f, muted).apply { gravity = Gravity.START; letterSpacing = 0.06f })
         val allEntries = journal.entries()
         val filter = activeJournalTagFilter
@@ -494,6 +495,14 @@ class MainActivity : FragmentActivity() {
             revealTerminal(card, index)
         }
         content.addView(label("C:\\WIRED\\CHEMANDU> _", 9f, green).apply { gravity = Gravity.START; setPadding(0, dp(12), 0, 0) })
+        val signature = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            background = terminalPanel(Color.rgb(18, 12, 25), violet)
+        }
+        signature.addView(label("WHY ARE YOU CRYING, LAIN?", 9f, violet, true).apply { gravity = Gravity.START; letterSpacing = 0.08f })
+        signature.addView(label("Because you deleted yourself from everyone's memory?", 10f, lavender, true).apply { gravity = Gravity.START; setPadding(0, dp(6), 0, 0) })
+        content.addView(signature, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(22); bottomMargin = dp(8) })
     }
 
 
