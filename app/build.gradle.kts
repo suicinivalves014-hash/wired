@@ -12,8 +12,21 @@ android {
         applicationId = "com.wired.scripture"
         minSdk = 26
         targetSdk = 35
-        versionCode = 16
-        versionName = "1.5.0"
+        versionCode = 17
+        versionName = "2.1.0"
+    }
+    signingConfigs {
+        create("wiredPermanent") {
+            storeFile = file(System.getenv("WIRED_KEYSTORE_PATH") ?: error("WIRED_KEYSTORE_PATH is required"))
+            storePassword = System.getenv("WIRED_KEYSTORE_PASSWORD") ?: error("WIRED_KEYSTORE_PASSWORD is required")
+            keyAlias = System.getenv("WIRED_KEY_ALIAS") ?: error("WIRED_KEY_ALIAS is required")
+            keyPassword = System.getenv("WIRED_KEY_PASSWORD") ?: error("WIRED_KEY_PASSWORD is required")
+        }
+    }
+    buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("wiredPermanent")
+        }
     }
     buildFeatures { compose = true }
     compileOptions {
