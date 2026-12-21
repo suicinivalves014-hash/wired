@@ -109,4 +109,16 @@ object ChemanduPrompts {
         "¿Todavía creés que vas a encontrar lo que buscás?",
         "Si nadie viene, ¿qué vas a hacer?"
     )
+    
+    /** Selects a prompt without repeating any prompt until the full pool has been used. */
+    fun next(context: android.content.Context): String {
+        val prefs = context.getSharedPreferences("wired_settings", android.content.Context.MODE_PRIVATE)
+        val used = prefs.getStringSet("chemandu_used_prompt_indices", emptySet())?.toMutableSet() ?: mutableSetOf()
+        if (used.size >= all.size) used.clear()
+        val available = all.indices.filterNot { it.toString() in used }
+        val selected = available.random()
+        used.add(selected.toString())
+        prefs.edit().putStringSet("chemandu_used_prompt_indices", used).putInt("chemandu_last_prompt_index", selected).apply()
+        return all[selected]
+    }
 }
