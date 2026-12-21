@@ -26,9 +26,9 @@ object ChemanduNotificationScheduler {
         val prefs = context.getSharedPreferences("wired_settings", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("chemandu_daily_enabled", true)) return
         createChannel(context)
-        val parts = (prefs.getString("chemandu_daily_time", "23:00") ?: "23:00").split(":")
-        val hour = parts.getOrNull(0)?.toIntOrNull()?.coerceIn(0, 23) ?: 23
-        val minute = parts.getOrNull(1)?.toIntOrNull()?.coerceIn(0, 59) ?: 0
+        val parts = (prefs.getString("chemandu_daily_time", "18:18") ?: "18:18").split(":")
+        val hour = parts.getOrNull(0)?.toIntOrNull()?.coerceIn(0, 23) ?: 18
+        val minute = parts.getOrNull(1)?.toIntOrNull()?.coerceIn(0, 59) ?: 18
         val now = ZonedDateTime.now()
         var next = now.toLocalDate().atTime(hour, minute).atZone(ZoneId.systemDefault())
         if (!next.isAfter(now)) next = next.plusDays(1)
@@ -65,15 +65,11 @@ class ChemanduNotificationReceiver : BroadcastReceiver() {
         if (!prefs.getBoolean("chemandu_daily_enabled", true)) return
         val today = LocalDate.now().toString()
         var prompt = prefs.getString("chemandu_last_prompt", null)
-        val index = if (prompt == null || prefs.getString("chemandu_last_prompt_day", "") != today) {
-            val last = prefs.getInt("chemandu_last_prompt_index", -1)
-            val pool = ChemanduPrompts.all.indices.filter { it != last }
-            val selected = pool[Random.nextInt(pool.size)]
-            prefs.edit().putInt("chemandu_last_prompt_index", selected)
-                .putString("chemandu_last_prompt", ChemanduPrompts.all[selected])
+        if (prompt == null || prefs.getString("chemandu_last_prompt_day", "") != today) {
+            prompt = ChemanduPrompts.next(context)
+            prefs.edit().putString("chemandu_last_prompt", prompt)
                 .putString("chemandu_last_prompt_day", today).apply()
-            ChemanduPrompts.all[selected]
-        } else prompt
+        }
         prompt = prompt ?: ChemanduPrompts.all.first()
         ChemanduNotificationScheduler.createChannel(context)
         val open = Intent(context, MainActivity::class.java).apply {
