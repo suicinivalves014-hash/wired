@@ -173,14 +173,14 @@ object WiredWidgetUpdater {
             this.typeface = typeface
         }
         val state = when (code) {
-            0 -> "CLEAR // 00"
-            1, 2 -> "CLOUD // 01"
-            3 -> "OVERCAST // 02"
-            45, 48 -> "FOG // 03"
-            in 51..67 -> "RAIN // 04"
-            in 80..82 -> "SHOWER // 05"
-            in 95..99 -> "STORM // 06"
-            else -> "WX // NO SIGNAL"
+            0 -> "DESPEJADO // 00"
+            1, 2 -> "NUBES // 01"
+            3 -> "NUBLADO // 02"
+            45, 48 -> "NIEBLA // 03"
+            in 51..67 -> "LLUVIA // 04"
+            in 80..82 -> "CHAPARRÓN // 05"
+            in 95..99 -> "TORMENTA // 06"
+            else -> "CLIMA // SIN SEÑAL"
         }
         canvas.drawText(String.format(java.util.Locale("es", "AR"), "%.1f°C", temp), dp(context, 38f).toFloat(), dp(context, 18f).toFloat(), tempPaint)
         canvas.drawText(state, dp(context, 42f).toFloat(), dp(context, 30f).toFloat(), metaPaint)

@@ -675,7 +675,7 @@ class MainActivity : FragmentActivity() {
         val title = terminalInput("Título del fragmento", entry.title)
         val body = terminalInput("Descripción", entry.body, true)
         val music = terminalInput("¿Qué estuviste escuchando?", entry.music)
-        val tags = terminalInput("Tags (separadas por comas)", entry.tags.joinToString(", "))
+        val tags = terminalInput("Etiquetas (separadas por comas)", entry.tags.joinToString(", "))
         val photos = entry.photos.toMutableList()
         activePhotoSelection = photos
         activePhotoOriginals = entry.photos.toSet()
@@ -965,7 +965,7 @@ class MainActivity : FragmentActivity() {
         panel.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 12; progress = completed.coerceAtMost(12); progressTintList = android.content.res.ColorStateList.valueOf(green) }, LinearLayout.LayoutParams(-1, dp(8)))
         panel.addView(label(if (completed < 12) "FALTAM " + (12 - completed) + " PARA A META" else if (completed == 12) "META ALCANÇADA" else "META SUPERADA // +" + (completed - 12), 9f, green, true))
         content.addView(panel)
-        content.addView(actionButton("＋ ADICIONAR LIVRO") { editBabelBook(null) })
+        content.addView(actionButton("＋ SUMAR UN LIBRO") { editBabelBook(null) })
         books.forEach { book ->
             val card = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(8), dp(8), dp(8), dp(8)); background = terminalPanel(Color.rgb(13, 13, 24), violet) }
             val image = ImageView(this).apply { if (book.cover != null) setImageBitmap(BitmapFactory.decodeByteArray(book.cover, 0, book.cover.size)) else setImageResource(android.R.drawable.ic_menu_gallery); scaleType = ImageView.ScaleType.CENTER_CROP }
@@ -973,13 +973,13 @@ class MainActivity : FragmentActivity() {
             val details = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             details.addView(label(book.title, 12f, lavender, true).apply { gravity = Gravity.START })
             details.addView(label(book.author, 9f, muted).apply { gravity = Gravity.START })
-            details.addView(label(when (book.status) { "COMPLETED" -> "LIDO"; "READING" -> "EM LEITURA"; else -> "NA FILA" }, 9f, green).apply { gravity = Gravity.START })
+            details.addView(label(when (book.status) { "COMPLETED" -> "LEÍDO"; "READING" -> "LEYENDO"; else -> "EN ESPERA" }, 9f, green).apply { gravity = Gravity.START })
             if (book.rating > 0) details.addView(label("★".repeat(book.rating) + "☆".repeat(5 - book.rating), 10f, green).apply { gravity = Gravity.START })
             if (book.review.isNotBlank()) details.addView(label(book.review, 9f, lavender).apply { gravity = Gravity.START })
             details.addView(actionButton("EDITAR") { editBabelBook(book) })
             card.addView(details, LinearLayout.LayoutParams(0, -2, 1f)); content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
         }
-        if (books.isEmpty()) content.addView(label("A BIBLIOTECA AINDA ESTÁ VAZIA.", 10f, muted))
+        if (books.isEmpty()) content.addView(label("TODAVÍA NO HAY LIBROS EN LA BIBLIOTECA.", 10f, muted))
     }
 
     private fun editBabelBook(existing: BabelBook?) {
@@ -991,7 +991,7 @@ class MainActivity : FragmentActivity() {
         val cover = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; val b = existing?.cover; if (b != null) setImageBitmap(BitmapFactory.decodeByteArray(b, 0, b.size)) else setImageResource(android.R.drawable.ic_menu_gallery) }
         babelCoverPreview = cover
         box.addView(cover, LinearLayout.LayoutParams(dp(110), dp(155)).apply { gravity = Gravity.CENTER_HORIZONTAL })
-        box.addView(actionButton("ESCOLHER CAPA") { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "image/*" }, babelCoverRequest) })
+        box.addView(actionButton("ELEGÍ UNA TAPA") { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "image/*" }, babelCoverRequest) })
         box.addView(title); box.addView(author)
         val ratingTitle = label("AVALIAÇÃO // DISPONÍVEL APÓS A LEITURA", 9f, green, true).apply { gravity = Gravity.START }
         val rating = SeekBar(this).apply { max = 5; progress = existing?.rating ?: 0 }
@@ -1157,14 +1157,14 @@ class MainActivity : FragmentActivity() {
         prompt.authenticate(info)
     }
     private fun showSettings() {
-        content.addView(sectionHeading("WIRED  /  CONFIGURACIÓN LOCAL", "AJUSTES", "Preferencias del widget y del diario.", violet))
+        content.addView(sectionHeading("WIRED  /  CONFIGURACIÓN LOCAL", "AJUSTES", "Ajustes del clima, el widget y el diario.", violet))
 
         val weatherSection = settingsSection("01  /  CLIMA", "UBICACIÓN DEL DISPOSITIVO · OPEN-METEO", green) {
             addView(actionButton("ACTUALIZAR TEMPERATURA LOCAL") {
                 if (hasLocationPermission()) {
                     WorkManager.getInstance(applicationContext)
                         .enqueue(OneTimeWorkRequestBuilder<WidgetRefreshWorker>().build())
-                    Toast.makeText(this@MainActivity, "SE SOLICITÓ ACTUALIZAR EL CLIMA", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, "SE PIDIÓ ACTUALIZAR EL CLIMA", Toast.LENGTH_SHORT).show()
                 } else {
                     ActivityCompat.requestPermissions(
                         this@MainActivity,
@@ -1173,7 +1173,7 @@ class MainActivity : FragmentActivity() {
                     )
                 }
             })
-            addView(label("La ubicación solo se consulta cuando está disponible y el clima se obtiene de Open-Meteo. No hay seguimiento continuo.", 9f, muted).apply {
+            addView(label("La ubicación se usa para actualizar el clima desde Open-Meteo. No hay seguimiento continuo.", 9f, muted).apply {
                 gravity = Gravity.START
                 setPadding(0, dp(9), 0, 0)
                 setLineSpacing(dp(2).toFloat(), 1f)
@@ -1211,7 +1211,7 @@ class MainActivity : FragmentActivity() {
                 })
             }
             addView(row)
-            addView(label("A seleção atual é mantida após fechar o aplicativo.", 9f, muted).apply {
+            addView(label("La opción elegida se conserva aunque cierres la app.", 9f, muted).apply {
                 gravity = Gravity.START
                 setPadding(0, dp(8), 0, 0)
             })
@@ -1279,7 +1279,7 @@ class MainActivity : FragmentActivity() {
                     }
                 })
             })
-            addView(label("A opacidade altera apenas o painel escuro. Texto e ícones permanecem nítidos.", 9f, muted).apply {
+            addView(label("La opacidad solo cambia el panel oscuro. El texto y los íconos se mantienen nítidos.", 9f, muted).apply {
                 gravity = Gravity.START
                 setPadding(0, dp(5), 0, 0)
             })
