@@ -13,8 +13,8 @@ android {
         minSdk = 26
         targetSdk = 35
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 17
-        versionName = "2.1.0"
+        versionCode = 18
+        versionName = "2.2.0"
     }
     signingConfigs {
         create("wiredPermanent") {
@@ -26,6 +26,9 @@ android {
     }
     buildTypes {
         getByName("debug") {
+            signingConfig = signingConfigs.getByName("wiredPermanent")
+        }
+        getByName("release") {
             signingConfig = signingConfigs.getByName("wiredPermanent")
         }
     }

@@ -95,17 +95,23 @@ class MainActivity : FragmentActivity() {
     private fun renderShell() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(22), dp(20), dp(14))
+            setPadding(dp(18), dp(18), dp(18), dp(12))
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(Color.rgb(7, 7, 15), Color.rgb(11, 9, 21), Color.rgb(7, 10, 14))
+                intArrayOf(Color.rgb(5, 7, 12), Color.rgb(12, 10, 20), Color.rgb(5, 9, 12))
             )
         }
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         header.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(label("WIRED", 23f, lavender, true).apply { gravity = Gravity.START; letterSpacing = 0.18f })
-            addView(label("PRESENT DAY... PRESENT TIME.", 8f, green, true).apply { gravity = Gravity.START; letterSpacing = 0.10f })
+            addView(label("WIRED", 27f, lavender, true).apply {
+                gravity = Gravity.START
+                letterSpacing = 0.20f
+            })
+            addView(label("PRESENT DAY... PRESENT TIME.", 8f, green, true).apply {
+                gravity = Gravity.START
+                letterSpacing = 0.12f
+            })
         }, LinearLayout.LayoutParams(0, dp(52), 1f))
         header.addView(label("≋", 21f, violet, true).apply {
             contentDescription = "Configuración"
@@ -113,11 +119,23 @@ class MainActivity : FragmentActivity() {
             setOnClickListener { showTab("SETTINGS") }
         })
         root.addView(header)
-        root.addView(label("NO HAY DISTANCIA ENTRE LA RED Y VOS  //  LAYER 01", 9f, muted).apply {
+        val identityLine = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(2), 0, dp(12))
+        }
+        identityLine.addView(label("NO HAY DISTANCIA ENTRE LA RED Y VOS  //  LAYER 01", 8f, muted, true).apply {
             gravity = Gravity.START
-            letterSpacing = 0.06f
-            setPadding(0, dp(1), 0, dp(14))
+            letterSpacing = 0.04f
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        identityLine.addView(label("it ain't 2009 no more", 8f, violet, true).apply {
+            gravity = Gravity.END
+            letterSpacing = 0.01f
         })
+        root.addView(identityLine)
+        root.addView(View(this).apply {
+            setBackgroundColor(Color.argb(80, 181, 138, 232))
+        }, LinearLayout.LayoutParams(-1, dp(1)))
         val nav = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val primary = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("READ", "FAVORITES").forEach { tab ->
@@ -1070,13 +1088,9 @@ class MainActivity : FragmentActivity() {
             setPadding(dp(13), dp(13), dp(13), dp(13))
             background = terminalPanel(Color.rgb(16, 13, 24), violet)
         }
-        signature.addView(label("WHY ARE YOU CRYING, LAIN?", 9f, violet, true).apply {
+        signature.addView(label("Why are you crying, Lain? Because you deleted yourself from everyone's memory?", 10f, lavender).apply {
             gravity = Gravity.START
-            letterSpacing = 0.08f
-        })
-        signature.addView(label("Because you deleted yourself from everyone's memory?", 10f, lavender).apply {
-            gravity = Gravity.START
-            setPadding(0, dp(6), 0, 0)
+            letterSpacing = 0.01f
         })
         content.addView(signature, LinearLayout.LayoutParams(-1, -2).apply {
             topMargin = dp(24)

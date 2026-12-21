@@ -1,5 +1,5 @@
 name: Build WIRED APK
-# WIRED 2.1 validation build
+# WIRED 2.2 validation and permanently signed release build
 
 on:
   push:
@@ -69,18 +69,18 @@ jobs:
           profile: pixel_2
           script: gradle --no-daemon connectedDebugAndroidTest
 
-      - name: Build permanently signed APK
+      - name: Build permanently signed release APK
         env:
           WIRED_KEYSTORE_PATH: ${{ runner.temp }}/wired-release.p12
           WIRED_KEYSTORE_PASSWORD: ${{ secrets.WIRED_KEYSTORE_PASSWORD }}
           WIRED_KEY_ALIAS: ${{ secrets.WIRED_KEY_ALIAS }}
           WIRED_KEY_PASSWORD: ${{ secrets.WIRED_KEY_PASSWORD }}
-        run: gradle --no-daemon assembleDebug
+        run: gradle --no-daemon assembleRelease
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: WIRED-2.1-permanent-signed-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: WIRED-2.2-permanent-signed-apk
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
