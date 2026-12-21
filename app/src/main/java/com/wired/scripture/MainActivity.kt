@@ -445,6 +445,12 @@ class MainActivity : FragmentActivity() {
             addView(label("ARCHIVO DE MEMORIA / " + entries.size.toString().padStart(3, '0') + " FRAGMENTOS", 9f, green, true), LinearLayout.LayoutParams(0, -2, 1f))
             addView(label("● LOCAL", 8f, muted, true))
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14); bottomMargin = dp(10) })
+        content.addView(actionButton("✳  OTRA PREGUNTA") {
+            newJournalEntry(ChemanduPrompts.next(this))
+        }.apply {
+            setTextColor(green)
+            background = terminalPanel(Color.rgb(15, 24, 20), green)
+        })
         content.addView(actionButton("＋  ESCRIBIR UN FRAGMENTO") { newJournalEntry() }.apply {
             setTextColor(green); background = terminalPanel(Color.rgb(19, 28, 27), green)
             setPadding(dp(12), dp(15), dp(12), dp(15))
@@ -1069,7 +1075,7 @@ class MainActivity : FragmentActivity() {
             }
         }
         content.addView(dailyToggle)
-        val dailyTime = prefs.getString("chemandu_daily_time", "23:00") ?: "23:00"
+        val dailyTime = prefs.getString("chemandu_daily_time", "18:18") ?: "18:18"
         content.addView(actionButton("HORARIO DE LA NOTIFICACIÓN // $dailyTime") {
             val parts = dailyTime.split(":")
             TimePickerDialog(this, { _, hour, minute ->
@@ -1077,7 +1083,7 @@ class MainActivity : FragmentActivity() {
                 prefs.edit().putString("chemandu_daily_time", value).apply()
                 ChemanduNotificationScheduler.schedule(applicationContext)
                 showTab("SETTINGS")
-            }, parts[0].toIntOrNull() ?: 23, parts[1].toIntOrNull() ?: 0, true).show()
+            }, parts[0].toIntOrNull() ?: 18, parts[1].toIntOrNull() ?: 18, true).show()
         })
         content.addView(label("Una pregunta breve por día. Tocá la notificación para responder directamente en Chemandu. Se usa el horario local del dispositivo.", 9f, muted).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, dp(8)) })
         content.addView(label("OPACIDAD DEL PANEL", 12f, violet, true).apply { setPadding(0, dp(24), 0, dp(8)) })
