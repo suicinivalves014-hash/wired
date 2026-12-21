@@ -61,7 +61,7 @@ class WidgetRefreshWorker(appContext: Context, params: WorkerParameters) : Corou
                 if (Geocoder.isPresent()) {
                     @Suppress("DEPRECATION")
                     Geocoder(applicationContext, Locale("es", "AR"))
-                        .getFromLocation(location!!.latitude, location.longitude, 1)
+                        .getFromLocation(location!!.latitude, location!!.longitude, 1)
                         ?.firstOrNull()
                         ?.let { address -> address.locality ?: address.subAdminArea ?: address.adminArea }
                 } else null

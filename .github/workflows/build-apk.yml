@@ -85,7 +85,7 @@ jobs:
           script: |
             adb wait-for-device
             adb shell pm path android
-            gradle --no-daemon connectedDebugAndroidTest
+            gradle --no-daemon testDebugUnitTest connectedDebugAndroidTest
 
       - name: Collect visual smoke screenshots
         if: steps.storage_tests.outcome == 'success'
