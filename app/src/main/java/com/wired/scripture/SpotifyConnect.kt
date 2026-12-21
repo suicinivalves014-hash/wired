@@ -1,0 +1,135 @@
+package com.wired.scripture
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.util.Base64
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
+import java.security.SecureRandom
+
+data class SpotifyRecentTrack(val title: String, val artist: String, val playedAt: String, val url: String, val imageUrl: String)
+
+/** PKCE connection for the app owner's personal Spotify account. Playback records are never persisted. */
+object SpotifyConnect {
+    private const val REDIRECT_URI = "wired://spotify-callback"
+    private const val PREFS = "wired_spotify"
+
+    fun begin(activity: Activity, clientId: String) {
+        require(clientId.isNotBlank()) { "Ingresá el Client ID de tu aplicación personal de Spotify." }
+        val random = SecureRandom()
+        fun token(size: Int): String = ByteArray(size).also(random::nextBytes).let { Base64.encodeToString(it, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP) }
+        val state = token(24)
+        val verifier = token(48)
+        val challenge = Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()), Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
+        activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("state", state).putString("verifier", verifier).apply()
+        val uri = Uri.parse("https://accounts.spotify.com/authorize").buildUpon()
+            .appendQueryParameter("client_id", clientId.trim()).appendQueryParameter("response_type", "code")
+            .appendQueryParameter("redirect_uri", REDIRECT_URI).appendQueryParameter("code_challenge_method", "S256")
+            .appendQueryParameter("code_challenge", challenge).appendQueryParameter("state", state)
+            .appendQueryParameter("scope", "user-read-recently-played").build()
+        activity.startActivity(Intent(Intent.ACTION_VIEW, uri))
+    }
+
+    fun handleRedirect(context: Context, intent: Intent?, onComplete: (Boolean, String) -> Unit): Boolean {
+        val uri = intent?.data ?: return false
+        if (uri.scheme != "wired" || uri.host != "spotify-callback") return false
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val expectedState = prefs.getString("state", null)
+        val actualState = uri.getQueryParameter("state")
+        val verifier = prefs.getString("verifier", null)
+        prefs.edit().remove("state").remove("verifier").apply()
+        if (uri.getQueryParameter("error") != null || expectedState == null || verifier == null || actualState == null ||
+            !MessageDigest.isEqual(expectedState.toByteArray(), actualState.toByteArray())) {
+            onComplete(false, "Spotify no pudo autorizar esta conexión.")
+            return true
+        }
+        val code = uri.getQueryParameter("code") ?: run { onComplete(false, "Spotify no devolvió el código de acceso."); return true }
+        val clientId = context.getSharedPreferences("wired_settings", Context.MODE_PRIVATE).getString("spotify_client_id", "").orEmpty()
+        Thread {
+            try {
+                val token = tokenRequest(mapOf("client_id" to clientId, "grant_type" to "authorization_code", "code" to code, "redirect_uri" to REDIRECT_URI, "code_verifier" to verifier))
+                saveToken(context, token)
+                android.os.Handler(context.mainLooper).post { onComplete(true, "Spotify quedó conectado para este dispositivo.") }
+            } catch (e: Exception) {
+                android.os.Handler(context.mainLooper).post { onComplete(false, e.message ?: "No se pudo conectar Spotify.") }
+            }
+        }.start()
+        return true
+    }
+
+    fun recentTracks(context: Context): List<SpotifyRecentTrack> {
+        val token = accessToken(context)
+        val conn = URL("https://api.spotify.com/v1/me/player/recently-played?limit=50").openConnection() as HttpURLConnection
+        try {
+            conn.connectTimeout = 12_000; conn.readTimeout = 18_000
+            conn.setRequestProperty("Authorization", "Bearer $token")
+            conn.setRequestProperty("Accept", "application/json")
+            if (conn.responseCode == 401) { disconnect(context); throw IllegalStateException("La conexión venció. Volvé a conectar Spotify.") }
+            if (conn.responseCode == 429) throw IllegalStateException("Spotify pide esperar antes de volver a consultar.")
+            if (conn.responseCode !in 200..299) throw IllegalStateException("No se pudo consultar Spotify (HTTP ${conn.responseCode}).")
+            val root = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+            val items = root.optJSONArray("items") ?: JSONArray()
+            return (0 until items.length()).mapNotNull { i ->
+                val item = items.optJSONObject(i) ?: return@mapNotNull null
+                val track = item.optJSONObject("track") ?: return@mapNotNull null
+                val artists = track.optJSONArray("artists")
+                val artist = (0 until (artists?.length() ?: 0)).mapNotNull { artists?.optJSONObject(it)?.optString("name") }.joinToString(", ")
+                val images = track.optJSONObject("album")?.optJSONArray("images")
+                val image = images?.optJSONObject(0)?.optString("url").orEmpty()
+                SpotifyRecentTrack(track.optString("name"), artist, item.optString("played_at"), track.optJSONObject("external_urls")?.optString("spotify").orEmpty(), image)
+            }
+        } finally { conn.disconnect() }
+    }
+
+    fun disconnect(context: Context) { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply() }
+    fun isConnected(context: Context): Boolean = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).contains("token")
+
+    private fun accessToken(context: Context): String {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val token = prefs.getString("token", null)?.let { JournalCrypto.decrypt(Base64.decode(it, Base64.NO_WRAP)) }
+            ?: throw IllegalStateException("Conectá Spotify para ver reproducciones recientes.")
+        val expiresAt = prefs.getLong("expires_at", 0L)
+        if (System.currentTimeMillis() < expiresAt - 30_000L) return token
+        val refresh = prefs.getString("refresh", null)?.let { JournalCrypto.decrypt(Base64.decode(it, Base64.NO_WRAP)) }
+            ?: throw IllegalStateException("La conexión venció. Volvé a conectar Spotify.")
+        val clientId = context.getSharedPreferences("wired_settings", Context.MODE_PRIVATE).getString("spotify_client_id", "").orEmpty()
+        val refreshed = tokenRequest(mapOf("client_id" to clientId, "grant_type" to "refresh_token", "refresh_token" to refresh))
+        saveToken(context, refreshed)
+        return refreshed.getString("access_token")
+    }
+
+    private fun saveToken(context: Context, response: JSONObject) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val access = response.getString("access_token")
+        val refresh = response.optString("refresh_token").ifBlank {
+            prefs.getString("refresh", null)?.let { JournalCrypto.decrypt(Base64.decode(it, Base64.NO_WRAP)) }.orEmpty()
+        }
+        prefs.edit().putString("token", Base64.encodeToString(JournalCrypto.encrypt(access), Base64.NO_WRAP))
+            .putString("refresh", Base64.encodeToString(JournalCrypto.encrypt(refresh), Base64.NO_WRAP))
+            .putLong("expires_at", System.currentTimeMillis() + response.optLong("expires_in", 3600L) * 1000L).apply()
+    }
+
+    private fun tokenRequest(fields: Map<String, String>): JSONObject {
+        val body = fields.entries.joinToString("&") { "${enc(it.key)}=${enc(it.value)}" }
+        val conn = URL("https://accounts.spotify.com/api/token").openConnection() as HttpURLConnection
+        try {
+            conn.connectTimeout = 12_000; conn.readTimeout = 18_000; conn.requestMethod = "POST"; conn.doOutput = true
+            conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+            conn.outputStream.use { it.write(body.toByteArray(StandardCharsets.UTF_8)) }
+            val code = conn.responseCode
+            val text = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) throw IllegalStateException("Spotify rechazó la autorización (HTTP $code). Revisá el Client ID y la URI wired://spotify-callback.")
+            return JSONObject(text)
+        } finally { conn.disconnect() }
+    }
+
+    private fun enc(value: String) = URLEncoder.encode(value, StandardCharsets.UTF_8.name())
+}
+

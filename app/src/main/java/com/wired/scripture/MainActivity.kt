@@ -52,6 +52,17 @@ class MainActivity : FragmentActivity() {
     private val bible by lazy { BibleDatabase(this) }
     private val journal by lazy { JournalStore(this) }
     private val babel by lazy { BabelStore(this) }
+    private val archive by lazy { ArchiveStore(this) }
+    private val terminalHistory = mutableListOf<String>()
+    private val archiveTabRequest = 4204
+    private val backupExportRequest = 4205
+    private val backupRestoreRequest = 4206
+    private var pendingBackupPassphrase: CharArray? = null
+    private var pendingRestoreUri: Uri? = null
+    private var activeLibrarySection = "BOOKS"
+    private var activeResearchType = "works"
+    private var activeArchiveSection = "SOUND"
+    private var activeSoundType = "musicbrainz"
     private var pendingBabelCover: ByteArray? = null
     private var babelCoverPreview: ImageView? = null
     private val babelCoverRequest = 4202
@@ -75,6 +86,7 @@ class MainActivity : FragmentActivity() {
     private var pendingFeelings: Map<String, String> = emptyMap()
     private var pendingTags: List<String> = emptyList()
     private var activeJournalTagFilter: String? = null
+    private var activeJournalSearch: String = ""
     private val selectedFavoriteVerses = linkedMapOf<String, String>()
     private val selectedVerses = linkedMapOf<String, String>()
 
@@ -84,7 +96,12 @@ class MainActivity : FragmentActivity() {
         ChemanduNotificationScheduler.ensureScheduled(applicationContext)
         consumeWidgetPassage(intent)
         renderShell()
-        showTab("READ")
+        if (intent?.data?.scheme == "wired") {
+            SpotifyConnect.handleRedirect(this, intent) { ok, message ->
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                showTab(if (ok) "ARCHIVE" else "HOME")
+            }
+        } else showTab(widgetDestination(intent))
         handleChemanduPromptIntent(intent)
         if (Build.VERSION.SDK_INT >= 33 && prefs.getBoolean("chemandu_daily_enabled", true) && ContextCompat.checkSelfPermission(this, POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             content.post { ActivityCompat.requestPermissions(this, arrayOf(POST_NOTIFICATIONS), CHEMANDU_NOTIFICATION_REQUEST) }
@@ -107,12 +124,19 @@ class MainActivity : FragmentActivity() {
             addView(label("WIRED", 27f, lavender, true).apply {
                 gravity = Gravity.START
                 letterSpacing = 0.20f
+                setOnClickListener { showTab("HOME") }
             })
             addView(label("PRESENT DAY... PRESENT TIME.", 8f, green, true).apply {
                 gravity = Gravity.START
                 letterSpacing = 0.12f
+                setOnClickListener { showTab("HOME") }
             })
         }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        header.addView(label(">_", 15f, green, true).apply {
+            contentDescription = "TERMINAL"
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            setOnClickListener { showTab("TERMINAL") }
+        })
         header.addView(label("≋", 21f, violet, true).apply {
             contentDescription = "Configuración"
             setPadding(dp(14), dp(8), dp(4), dp(8))
@@ -136,27 +160,25 @@ class MainActivity : FragmentActivity() {
         root.addView(View(this).apply {
             setBackgroundColor(Color.argb(80, 181, 138, 232))
         }, LinearLayout.LayoutParams(-1, dp(1)))
-        val nav = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val primary = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf("READ", "FAVORITES").forEach { tab ->
-            primary.addView(label(if (tab == "READ") "LECTURA" else "RESALTADOS", 11f, if (currentTab == tab) lavender else violet, true).apply {
+        val navItems = listOf("READ" to "READ", "chemandu.exe" to "chemandu'a.exe", "LIBRARY" to "BABEL", "ARCHIVE" to "ARCHIVE", "MEMORY" to "MEMORY")
+        val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        navItems.forEach { (tab, caption) ->
+            val selected = currentTab == tab || (tab == "LIBRARY" && currentTab == "BABEL")
+            nav.addView(label(caption, 8.5f, if (selected) green else muted, true).apply {
                 gravity = Gravity.CENTER
-                setPadding(dp(8), dp(10), dp(8), dp(10))
-                setBackgroundColor(if (currentTab == tab) Color.rgb(35, 27, 49) else Color.TRANSPARENT)
+                letterSpacing = 0.01f
+                setPadding(dp(8), dp(12), dp(8), dp(12))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(if (selected) Color.rgb(16, 27, 23) else Color.TRANSPARENT)
+                    setStroke(dp(1), if (selected) Color.argb(150, 57, 255, 20) else Color.rgb(43, 42, 54))
+                }
                 setOnClickListener { showTab(tab) }
-            }, LinearLayout.LayoutParams(0, dp(42), 1f))
+            }, LinearLayout.LayoutParams(-2, dp(42)).apply { marginEnd = dp(5) })
         }
-        nav.addView(primary)
-        val secondary = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        listOf("chemandu.exe" to "chemandu'a.exe", "BABEL" to "BABEL", "TERMINAL" to "TERMINAL").forEach { (tab, caption) ->
-            secondary.addView(label(caption, 10f, if (currentTab == tab) lavender else muted, true).apply {
-                gravity = Gravity.CENTER
-                setPadding(dp(14), dp(7), dp(14), dp(7))
-                setOnClickListener { showTab(tab) }
-            })
-        }
-        nav.addView(secondary)
-        root.addView(nav)
+        root.addView(HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(nav)
+        }, LinearLayout.LayoutParams(-1, dp(46)))
         root.addView(View(this).apply { setBackgroundColor(green); alpha = 0.42f }, LinearLayout.LayoutParams(-1, dp(1)))
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -174,10 +196,15 @@ class MainActivity : FragmentActivity() {
         currentTab = tab
         content.removeAllViews()
         when (tab) {
+            "HOME" -> showHome()
             "READ" -> showRead()
             "FAVORITES" -> showFavorites()
             "chemandu.exe" -> showJournal()
-            "BABEL" -> showBabel()
+            "BABEL", "LIBRARY" -> showLibrary()
+            "RESEARCH" -> showResearch()
+            "PUBLIC_DOMAIN" -> showPublicDomain()
+            "ARCHIVE" -> showArchive()
+            "MEMORY" -> showMemory()
             "TERMINAL" -> showTerminal()
             else -> showSettings()
         }
@@ -189,6 +216,368 @@ class MainActivity : FragmentActivity() {
             content.alpha = 1f
             content.translationY = 0f
         }
+    }
+
+    private fun showHome() {
+        content.addView(label("01  /  ENTORNO PERSONAL", 9f, green, true).apply {
+            gravity = Gravity.START; letterSpacing = 0.12f
+        })
+        content.addView(label("WIRED", 42f, lavender, true).apply {
+            gravity = Gravity.START; setPadding(0, dp(18), 0, dp(0)); letterSpacing = 0.10f
+        })
+        content.addView(label("PRESENT DAY... PRESENT TIME.", 11f, green, true).apply {
+            gravity = Gravity.START; setPadding(0, dp(2), 0, dp(2)); letterSpacing = 0.08f
+        })
+        content.addView(label("it ain't 2009 no more", 10f, violet, true).apply {
+            gravity = Gravity.START; setPadding(0, dp(2), 0, dp(18)); letterSpacing = 0.02f
+        })
+        val line = View(this).apply { setBackgroundColor(Color.argb(170, 57, 255, 20)) }
+        content.addView(line, LinearLayout.LayoutParams(dp(48), dp(2)).apply { bottomMargin = dp(17) })
+        content.addView(TextView(this).apply {
+            text = "Una biblioteca de lo que leés, escuchás, mirás y recordás."
+            textSize = 18f; setTextColor(lavender); typeface = Typeface.create("serif", Typeface.NORMAL)
+            gravity = Gravity.START; setLineSpacing(dp(4).toFloat(), 1.08f)
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) })
+
+        val journalCount = runCatching { journal.entries().size }.getOrDefault(0)
+        val savedCount = runCatching { archive.entities().size }.getOrDefault(0)
+        val status = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(11), dp(10), dp(11)); background = terminalPanel(Color.rgb(10, 15, 14), green)
+        }
+        status.addView(label("ARCHIVO LOCAL", 8f, muted, true).apply { gravity = Gravity.START }, LinearLayout.LayoutParams(0, -2, 1f))
+        status.addView(label("$savedCount NODOS  /  $journalCount RECUERDOS", 8f, green, true).apply { gravity = Gravity.END })
+        content.addView(status, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) })
+
+        listOf(
+            Triple("READ", "01", "Texto para leer despacio"),
+            Triple("chemandu.exe", "02", "chemandu'a.exe  /  recuerdos privados"),
+            Triple("LIBRARY", "03", "Biblioteca de Babel  /  libros y búsqueda"),
+            Triple("ARCHIVE", "04", "ARCHIVE  /  sonido y cine"),
+            Triple("MEMORY", "05", "MEMORY  /  conexiones propias")
+        ).forEach { (tab, number, description) ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(2), dp(12), dp(2), dp(12))
+                background = terminalPanel(Color.rgb(10, 11, 17), if (tab == "MEMORY") violet else green)
+                setOnClickListener { showTab(tab) }
+            }
+            row.addView(label(number, 9f, violet, true).apply { gravity = Gravity.START }, LinearLayout.LayoutParams(dp(37), -2))
+            row.addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(label(when (tab) { "LIBRARY" -> "Biblioteca de Babel"; "chemandu.exe" -> "chemandu'a.exe"; else -> tab }, 11f, lavender, true).apply { gravity = Gravity.START })
+                addView(label(description, 8.5f, muted).apply { gravity = Gravity.START; setPadding(0, dp(3), 0, 0) })
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(label("↗", 13f, green, true))
+            content.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
+        }
+        content.addView(label("C:\\WIRED>  PRIVATE ARCHIVE // SIN CUENTA REMOTA", 8f, muted, true).apply {
+            gravity = Gravity.START; setPadding(0, dp(14), 0, 0); letterSpacing = 0.04f
+        })
+    }
+
+    private fun libraryNavigation(selected: String) {
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("BOOKS" to "LIBROS", "RESEARCH" to "INVESTIGACIÓN", "PUBLIC_DOMAIN" to "DOMINIO PÚBLICO").forEach { (key, title) ->
+            row.addView(actionButton(if (selected == key) "◆ $title" else title) {
+                when (key) { "BOOKS" -> showTab("LIBRARY"); "RESEARCH" -> showTab("RESEARCH"); else -> showTab("PUBLIC_DOMAIN") }
+            }.apply { textSize = 8f; setTextColor(if (selected == key) green else muted) }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(4) })
+        }
+        content.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(13) })
+    }
+
+    private fun showLibrary() { activeLibrarySection = "BOOKS"; showBabel() }
+
+    private fun showResearch(initialQuery: String = "") {
+        currentTab = "LIBRARY"; activeLibrarySection = "RESEARCH"; content.removeAllViews()
+        content.addView(sectionHeading("BIBLIOTECA DE BABEL  /  FUENTES CITADAS", "INVESTIGACIÓN", "Artículos y autores · resultados con procedencia visible.", violet))
+        libraryNavigation("RESEARCH")
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("works" to "ARTÍCULOS", "authors" to "AUTORES", "institutions" to "INSTITUCIONES").forEach { (type, caption) ->
+            row.addView(actionButton(if (activeResearchType == type) "◆ $caption" else caption) {
+                activeResearchType = type; showResearch(initialQuery)
+            }.apply { textSize = 7.5f; setTextColor(if (activeResearchType == type) green else muted) }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(4) })
+        }
+        content.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        val service = when (activeResearchType) { "authors" -> "openalex_authors"; "institutions" -> "openalex_institutions"; else -> "openalex" }
+        val label = when (activeResearchType) { "authors" -> "BUSCAR AUTORES"; "institutions" -> "BUSCAR INSTITUCIONES"; else -> "BUSCAR ARTÍCULOS" }
+        addCatalogSearch(service, label, "OpenAlex · la búsqueda académica sale del dispositivo; el diario no.", initialQuery)
+    }
+
+    private fun showPublicDomain() {
+        currentTab = "LIBRARY"; activeLibrarySection = "PUBLIC_DOMAIN"; content.removeAllViews()
+        content.addView(sectionHeading("BIBLIOTECA DE BABEL  /  CATÁLOGO EXTERNO", "DOMINIO PÚBLICO", "Catálogo Gutendex · revisá las condiciones de acceso de cada obra.", green))
+        libraryNavigation("PUBLIC_DOMAIN")
+        content.addView(label("Los catálogos de Project Gutenberg no determinan por sí solos la situación legal de una obra en tu país.", 9f, muted).apply {
+            gravity = Gravity.START; setPadding(0, 0, 0, dp(12))
+        })
+        addCatalogSearch("gutendex", "BUSCAR LIBROS", "Elegí el formato disponible y abrilo en la fuente original.")
+    }
+
+    private fun addCatalogSearch(service: String, buttonText: String, helper: String, initialQuery: String = "") {
+        val field = terminalInput("Buscá por título, autor o tema", initialQuery)
+        content.addView(field)
+        content.addView(label(helper, 9f, muted).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, dp(8)) })
+        val results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(actionButton("⌕  $buttonText") {
+            val query = field.text?.toString().orEmpty().trim()
+            if (query.isBlank()) { field.error = "Escribí qué querés buscar."; return@actionButton }
+            results.removeAllViews(); results.addView(label("CONSULTANDO CATÁLOGO…", 9f, green, true))
+            Thread {
+                val outcome = runCatching { CatalogIntegrations.search(archive, service, query) }
+                runOnUiThread {
+                    results.removeAllViews()
+                    outcome.onSuccess { hits ->
+                        if (hits.isEmpty()) results.addView(label("NO SE ENCONTRARON RESULTADOS.", 9f, muted))
+                        hits.forEach { hit ->
+                            val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(11), dp(11), dp(11), dp(11)); background = terminalPanel(Color.rgb(12, 13, 20), violet) }
+                            panel.addView(label(hit.title, 12f, lavender, true).apply { gravity = Gravity.START })
+                            if (hit.subtitle.isNotBlank()) panel.addView(label(hit.subtitle, 9f, muted).apply { gravity = Gravity.START; setPadding(0, dp(3), 0, 0) })
+                            val metadata = listOf(hit.year.takeIf { it.isNotBlank() }, hit.source.uppercase(), hit.externalId).filterNotNull().joinToString("  /  ")
+                            panel.addView(label(metadata, 7.5f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(6), 0, dp(5)) })
+                            if (hit.abstractText.isNotBlank()) panel.addView(label(hit.abstractText.take(360), 9f, lavender).apply { gravity = Gravity.START })
+                            panel.addView(actionButton("GUARDÁ EN EL ARCHIVO") {
+                                runCatching { CatalogIntegrations.save(archive, hit) }
+                                    .onSuccess { Toast.makeText(this@MainActivity, "GUARDADO EN EL ARCHIVO LOCAL", Toast.LENGTH_SHORT).show(); showTab("MEMORY") }
+                                    .onFailure { Toast.makeText(this@MainActivity, it.message ?: "No se pudo guardar.", Toast.LENGTH_LONG).show() }
+                            })
+                            content.let { results.addView(panel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) }) }
+                        }
+                    }.onFailure { results.addView(label(it.message ?: "NO SE PUDO CONSULTAR EL CATÁLOGO.", 9f, violet)) }
+                }
+            }.start()
+        })
+        content.addView(results)
+    }
+
+    private fun archiveNavigation(selected: String) {
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("SOUND" to "SONIDO", "CINEMA" to "CINE").forEach { (key, title) ->
+            row.addView(actionButton(if (selected == key) "◆ $title" else title) {
+                activeArchiveSection = key; showTab("ARCHIVE")
+            }.apply { setTextColor(if (selected == key) green else muted) }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(6) })
+        }
+        content.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(13) })
+    }
+
+    private fun showArchive() {
+        content.addView(sectionHeading("WIRED  /  ARCHIVO PERSONAL", "ARCHIVE", "Una historia cultural elegida por vos; queda en este dispositivo.", violet))
+        archiveNavigation(activeArchiveSection)
+        if (activeArchiveSection == "CINEMA") { showCinemaArchive(); return }
+        content.addView(label("MUSICBRAINZ  /  IDENTIFICACIÓN MUSICAL", 9f, green, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(8)) })
+        val soundModes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("musicbrainz" to "ARTISTAS", "musicbrainz_release" to "ÁLBUMES", "musicbrainz_recording" to "GRABACIONES").forEach { (type, caption) ->
+            soundModes.addView(actionButton(if (activeSoundType == type) "◆ $caption" else caption) {
+                activeSoundType = type; showTab("ARCHIVE")
+            }.apply { textSize = 7.5f; setTextColor(if (activeSoundType == type) green else muted) }, LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginEnd = dp(4) })
+        }
+        content.addView(soundModes, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        val query = terminalInput("Artista, álbum o grabación")
+        content.addView(query)
+        val resultBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val soundSearchLabel = when (activeSoundType) { "musicbrainz_release" -> "BUSCAR ÁLBUMES"; "musicbrainz_recording" -> "BUSCAR GRABACIONES"; else -> "BUSCAR ARTISTAS" }
+        content.addView(actionButton("⌕  $soundSearchLabel EN MUSICBRAINZ") {
+            if (query.text.isNullOrBlank()) { query.error = "Escribí el nombre de un artista."; return@actionButton }
+            resultBox.removeAllViews(); resultBox.addView(label("CONSULTANDO MUSICBRAINZ…", 9f, green))
+            Thread { val result = runCatching { CatalogIntegrations.search(archive, activeSoundType, query.text.toString()) }; runOnUiThread {
+                resultBox.removeAllViews(); result.onSuccess { hits ->
+                    hits.forEach { hit ->
+                        val row = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), dp(9), dp(10), dp(9)); background = terminalPanel(Color.rgb(12, 13, 19), green) }
+                        row.addView(label(hit.title, 11f, lavender, true).apply { gravity = Gravity.START })
+                        row.addView(label("${hit.subtitle}  /  MUSICBRAINZ", 8f, muted).apply { gravity = Gravity.START })
+                        row.addView(actionButton("GUARDÁ ARTISTA") { CatalogIntegrations.save(archive, hit); Toast.makeText(this@MainActivity, "ARTISTA GUARDADO", Toast.LENGTH_SHORT).show() })
+                        resultBox.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
+                    }
+                    if (hits.isEmpty()) resultBox.addView(label("NO SE ENCONTRARON ARTISTAS.", 9f, muted))
+                }.onFailure { resultBox.addView(label(it.message ?: "NO SE PUDO CONSULTAR MUSICBRAINZ.", 9f, violet)) }
+            } }.start()
+        })
+        content.addView(resultBox)
+        content.addView(View(this).apply { setBackgroundColor(Color.rgb(45, 43, 59)) }, LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(16); bottomMargin = dp(14) })
+        content.addView(label("SPOTIFY  /  ÚLTIMAS REPRODUCCIONES", 9f, violet, true).apply { gravity = Gravity.START })
+        content.addView(label("La lista se muestra en esta sesión y no se guarda en WIRED. Cada pista abre Spotify.", 8.5f, muted).apply { gravity = Gravity.START; setPadding(0, dp(4), 0, dp(8)) })
+        val clientId = prefs.getString("spotify_client_id", "").orEmpty()
+        content.addView(actionButton(if (SpotifyConnect.isConnected(this)) "↻  VER RECIENTES DE SPOTIFY" else "VINCULAR SPOTIFY PERSONAL") {
+            if (!SpotifyConnect.isConnected(this)) {
+                val id = prefs.getString("spotify_client_id", "").orEmpty()
+                if (id.isBlank()) { Toast.makeText(this, "Guardá tu Client ID en Ajustes > Conexiones.", Toast.LENGTH_LONG).show(); showTab("SETTINGS"); return@actionButton }
+                runCatching { SpotifyConnect.begin(this, id) }.onFailure { Toast.makeText(this, it.message ?: "No se pudo abrir Spotify.", Toast.LENGTH_LONG).show() }
+            } else {
+                val recentBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                recentBox.addView(label("CONSULTANDO SPOTIFY…", 9f, green))
+                content.addView(recentBox)
+                Thread { val tracks = runCatching { SpotifyConnect.recentTracks(this) }; runOnUiThread {
+                    recentBox.removeAllViews()
+                    tracks.onSuccess { items ->
+                        if (items.isEmpty()) recentBox.addView(label("SPOTIFY NO DEVOLVIÓ REPRODUCCIONES RECIENTES.", 9f, muted))
+                        items.forEach { track ->
+                            recentBox.addView(actionButton("${track.title}  /  ${track.artist}\n${track.playedAt}") {
+                                runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(track.url))) }
+                            }.apply { setTextColor(lavender); contentDescription = "${track.title}, ${track.artist}. Abrir en Spotify." })
+                        }
+                    }.onFailure { recentBox.addView(label(it.message ?: "NO SE PUDO CONSULTAR SPOTIFY.", 9f, violet)) }
+                } }.start()
+            }
+        })
+    }
+
+    private fun showCinemaArchive() {
+        content.addView(label("LETTERBOXD  /  EXPORTACIÓN OFICIAL", 9f, green, true).apply { gravity = Gravity.START })
+        content.addView(label("Importá el ZIP o un CSV oficial. La importación es local, incremental y no pisa tus anotaciones.", 8.5f, muted).apply { gravity = Gravity.START; setPadding(0, dp(4), 0, dp(8)) })
+        content.addView(actionButton("IMPORTAR ZIP / CSV DE LETTERBOXD") {
+            startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "*/*"; putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/zip", "application/x-zip-compressed", "text/csv", "text/comma-separated-values")) }, archiveTabRequest)
+        })
+        val rss = terminalInput("RSS público de Letterboxd (opcional)", prefs.getString("letterboxd_rss_url", "").orEmpty())
+        content.addView(rss)
+        content.addView(actionButton("ACTUALIZAR ACTIVIDAD RECIENTE POR RSS") {
+            val url = rss.text.toString().trim()
+            if (!url.startsWith("https://")) { rss.error = "Pegá la URL RSS pública https://…"; return@actionButton }
+            prefs.edit().putString("letterboxd_rss_url", url).apply()
+            Thread { val result = runCatching { LetterboxdRss.sync(archive, url) }; runOnUiThread {
+                result.onSuccess { Toast.makeText(this, "$it ACTIVIDADES NUEVAS · EL RSS NO REEMPLAZA EL HISTORIAL COMPLETO", Toast.LENGTH_LONG).show(); showTab("ARCHIVE") }
+                    .onFailure { Toast.makeText(this, it.message ?: "No se pudo actualizar el RSS.", Toast.LENGTH_LONG).show() }
+            } }.start()
+        })
+        val films = archive.films()
+        val watched = films.filter { it.watchedAt.isNotBlank() }
+        val rated = films.mapNotNull { it.rating }
+        val year = java.time.LocalDate.now().year.toString()
+        val watchedThisYear = archive.cinemaTimeline().count { it.second.startsWith(year) }
+        content.addView(label("${films.size} PELÍCULAS  /  ${watched.size} CON FECHA  /  $watchedThisYear VISTAS EN $year  /  ${if (rated.isEmpty()) "SIN PUNTUACIONES" else "PROMEDIO ${"%.1f".format(rated.average())}"}", 8.5f, violet, true).apply { gravity = Gravity.START; setPadding(0, dp(13), 0, dp(9)) })
+        if (rated.isNotEmpty()) {
+            content.addView(label("DISTRIBUCIÓN DE PUNTUACIONES", 8f, green, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(4)) })
+            (1..10).forEach { halfStars ->
+                val score = halfStars / 2.0
+                val count = rated.count { it == score }
+                if (count > 0) content.addView(label("${"%.1f".format(score)}  ${"▮".repeat(count.coerceAtMost(20))}  $count", 8f, muted).apply { gravity = Gravity.START })
+            }
+        }
+        val timeline = archive.cinemaTimeline()
+        if (timeline.isNotEmpty()) {
+            content.addView(label("LÍNEA DE TIEMPO  /  ACTIVIDAD IMPORTADA", 8f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(12), 0, dp(4)) })
+            timeline.take(8).forEach { (title, date) -> content.addView(label("$date  /  $title", 8f, muted).apply { gravity = Gravity.START; setPadding(0, dp(2), 0, dp(2)) }) }
+        }
+        if (films.isEmpty()) content.addView(label("EL ARCHIVO DE CINE ESTÁ VACÍO. IMPORTÁ TU EXPORTACIÓN OFICIAL DE LETTERBOXD.", 9f, muted).apply { gravity = Gravity.START })
+        films.forEach { film ->
+            val item = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), dp(10), dp(10), dp(10)); background = terminalPanel(Color.rgb(13, 13, 22), violet) }
+            item.addView(label(film.title + (film.year?.let { "  ($it)" } ?: ""), 11f, lavender, true).apply { gravity = Gravity.START })
+            item.addView(label(listOf(film.watchedAt, film.rating?.let { "★ $it" }, if (film.rewatch) "REWATCH" else null).filterNotNull().filter { it.isNotBlank() }.joinToString("  /  "), 8f, green).apply { gravity = Gravity.START })
+            if (film.review.isNotBlank()) item.addView(label(film.review, 9f, lavender).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, 0) })
+            content.addView(item, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
+        }
+    }
+
+    private fun showMemory(initialQuery: String = "") {
+        content.addView(sectionHeading("WIRED  /  NODOS ELEGIDOS POR VOS", "MEMORY", "Conexiones personales entre libros, ideas, música, cine y recuerdos.", violet))
+        content.addView(label("Las relaciones externas se muestran como referencias. Las conexiones de este mapa las confirmás vos.", 9f, muted).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(10)) })
+        val graphNodes = runCatching { archive.entities().take(24) }.getOrDefault(emptyList())
+        val graphIds = graphNodes.map { it.id }.toSet()
+        val edges = graphNodes.flatMap { node -> runCatching { archive.relations(node.id).map { it.first.fromId to it.first.toId } }.getOrDefault(emptyList()) }
+            .filter { it.first in graphIds && it.second in graphIds }.distinct()
+        content.addView(label("MAPA LOCAL  /  TOCÁ UN NODO · DESLIZÁ PARA MOVER · PINZÁ PARA ACERCAR", 7.5f, green, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(5)) })
+        content.addView(MemoryGraphView(this, graphNodes, edges, ::showEntityDetail), LinearLayout.LayoutParams(-1, dp(245)).apply { bottomMargin = dp(12) })
+        content.addView(label("ÍNDICE ACCESIBLE", 8f, violet, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(6)) })
+        val search = terminalInput("Buscar en tu archivo local", initialQuery)
+        content.addView(search)
+        val resultBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val externalSearch = terminalInput("Buscar una persona, obra, lugar o acontecimiento")
+        content.addView(externalSearch)
+        val externalResults = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(actionButton("CONSULTAR WIKIDATA · ELEGÍ QUÉ GUARDAR") {
+            val query = externalSearch.text?.toString().orEmpty().trim()
+            if (query.isBlank()) { externalSearch.error = "Escribí un nombre o tema."; return@actionButton }
+            externalResults.removeAllViews(); externalResults.addView(label("CONSULTANDO WIKIDATA…", 9f, green))
+            Thread { val result = runCatching { CatalogIntegrations.search(archive, "wikidata", query) }; runOnUiThread {
+                externalResults.removeAllViews()
+                result.onSuccess { hits -> hits.forEach { hit ->
+                    val row = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(9), dp(8), dp(9), dp(8)); background = terminalPanel(Color.rgb(13, 12, 21), violet) }
+                    row.addView(label(hit.title, 10f, lavender, true).apply { gravity = Gravity.START })
+                    row.addView(label("${hit.subtitle}  /  ${hit.externalId}", 8f, muted).apply { gravity = Gravity.START })
+                    row.addView(actionButton("GUARDÁ ESTE NODO") { CatalogIntegrations.save(archive, hit); Toast.makeText(this@MainActivity, "NODO LOCAL AGREGADO · LAS CONEXIONES LAS ELEGÍS VOS", Toast.LENGTH_SHORT).show(); showTab("MEMORY") })
+                    externalResults.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
+                } }.onFailure { externalResults.addView(label(it.message ?: "NO SE PUDO CONSULTAR WIKIDATA.", 8.5f, violet)) }
+            } }.start()
+        })
+        content.addView(externalResults)
+        fun render(query: String = "") {
+            resultBox.removeAllViews()
+            val entities = runCatching { archive.search(query) }.getOrDefault(emptyList())
+            if (entities.isEmpty()) resultBox.addView(label("NO HAY NODOS TODAVÍA. GUARDÁ UN LIBRO, INVESTIGACIÓN, ARTISTA O PELÍCULA.", 9f, muted).apply { gravity = Gravity.START })
+            entities.take(100).forEach { entity ->
+                val row = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), dp(9), dp(10), dp(9)); background = terminalPanel(Color.rgb(11, 13, 19), if (entity.kind == "ENTITY") violet else green) }
+                row.addView(label(entity.name, 11f, lavender, true).apply { gravity = Gravity.START })
+                row.addView(label("${entity.kind}  /  ${entity.subtitle}  /  ${entity.source.uppercase()}", 8f, muted).apply { gravity = Gravity.START; setPadding(0, dp(3), 0, 0) })
+                val connected = archive.relations(entity.id)
+                if (connected.isNotEmpty()) row.addView(label(connected.joinToString("  ·  ") { "${it.first.relation} → ${it.second.name}" }, 8f, violet).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, 0) })
+                row.setOnClickListener { showEntityDetail(entity) }
+                resultBox.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
+            }
+        }
+        content.addView(actionButton("⌕  BUSCAR EN MEMORY") { render(search.text?.toString().orEmpty()) })
+        content.addView(actionButton("＋  AGREGAR NODO PERSONAL") { addPersonalNode() })
+        content.addView(resultBox)
+        render()
+    }
+
+    private fun showEntityDetail(entity: ArchiveEntity) {
+        val related = archive.relations(entity.id)
+        val note = terminalInput("Nota privada cifrada", archive.privateNotes(entity.id).firstOrNull()?.second.orEmpty(), true)
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(8), dp(14), 0) }
+        body.addView(label("${entity.kind}  /  ${entity.source.uppercase()}", 8f, green, true).apply { gravity = Gravity.START })
+        body.addView(label(entity.sourceUrl, 8f, muted).apply { gravity = Gravity.START; setPadding(0, dp(3), 0, dp(8)) })
+        body.addView(label("CONEXIONES CONFIRMADAS POR VOS", 8f, violet, true).apply { gravity = Gravity.START })
+        if (related.isEmpty()) body.addView(label("Todavía no hay conexiones.", 9f, muted).apply { gravity = Gravity.START; setPadding(0, dp(4), 0, dp(6)) })
+        related.forEach { (relation, target) -> body.addView(actionButton("${relation.relation}  →  ${target.name}  ×") { archive.removeRelation(relation.id); showEntityDetail(entity) }) }
+        body.addView(actionButton("＋ CONECTAR CON OTRO NODO") { createRelation(entity) })
+        body.addView(label("CITAS PERSONALES  /  CIFRADAS", 8f, violet, true).apply { gravity = Gravity.START; setPadding(0, dp(10), 0, dp(4)) })
+        val quotes = archive.privateQuotes(entity.id)
+        if (quotes.isEmpty()) body.addView(label("Todavía no guardaste citas.", 8.5f, muted).apply { gravity = Gravity.START })
+        quotes.forEach { (_, quote) -> body.addView(label("“$quote”", 9f, lavender).apply { gravity = Gravity.START; setPadding(0, dp(3), 0, dp(3)) }) }
+        body.addView(actionButton("＋ AGREGAR CITA") { addPrivateQuote(entity) })
+        body.addView(label("NOTA PERSONAL  /  CIFRADA EN ESTE DISPOSITIVO", 8f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(11), 0, dp(4)) })
+        body.addView(note)
+        AlertDialog.Builder(this).setTitle(entity.name).setView(ScrollView(this).apply { addView(body) })
+            .setNegativeButton("CERRAR", null).setPositiveButton("GUARDÁ NOTA") { _, _ ->
+                val text = note.text?.toString().orEmpty(); if (text.isNotBlank()) archive.savePrivateNote(entity.id, text)
+            }.show().also(::styleJournalDialog)
+    }
+
+    private fun addPersonalNode() {
+        val title = terminalInput("Nombre del nodo")
+        val type = Spinner(this).apply { adapter = terminalSpinnerAdapter(listOf("IDEA", "PERSON", "PLACE", "EVENT", "SUBJECT", "QUOTE")) }
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(title); addView(type) }
+        AlertDialog.Builder(this).setTitle("MEMORY // NUEVO NODO").setView(box).setNegativeButton("CANCELÁ", null)
+            .setPositiveButton("GUARDÁ") { _, _ ->
+                if (title.text.isNullOrBlank()) return@setPositiveButton
+                archive.saveEntity(type.selectedItem.toString(), title.text.toString(), source = "personal")
+                showTab("MEMORY")
+            }.show().also(::styleJournalDialog)
+    }
+
+    private fun createRelation(from: ArchiveEntity) {
+        val candidates = archive.entities().filter { it.id != from.id }
+        if (candidates.isEmpty()) { Toast.makeText(this, "Guardá otro nodo antes de crear una conexión.", Toast.LENGTH_SHORT).show(); return }
+        val relation = terminalInput("Tipo de conexión", "relacionado con")
+        val chooser = Spinner(this).apply { adapter = terminalSpinnerAdapter(candidates.map { "${it.name}  /  ${it.kind}" }) }
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, dp(12), 0); addView(relation); addView(chooser) }
+        AlertDialog.Builder(this).setTitle("MEMORY // CONEXIÓN PERSONAL").setView(box).setNegativeButton("CANCELÁ", null)
+            .setPositiveButton("CONECTÁ") { _, _ ->
+                val target = candidates[chooser.selectedItemPosition]
+                archive.addRelation(from.id, target.id, relation.text.toString())
+                showEntityDetail(from)
+            }.show().also(::styleJournalDialog)
+    }
+
+    private fun addPrivateQuote(entity: ArchiveEntity) {
+        val quote = terminalInput("Texto citado", multiline = true)
+        val locator = terminalInput("Página, capítulo o momento (opcional)")
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), 0, dp(14), 0); addView(quote); addView(locator) }
+        AlertDialog.Builder(this).setTitle("CITA LOCAL // ${entity.name}").setView(box).setNegativeButton("CANCELÁ", null)
+            .setPositiveButton("GUARDÁ CITA") { _, _ ->
+                runCatching { archive.savePrivateQuote(entity.id, quote.text.toString(), locator.text.toString()) }
+                    .onSuccess { Toast.makeText(this, "CITA CIFRADA Y GUARDADA", Toast.LENGTH_SHORT).show(); showEntityDetail(entity) }
+                    .onFailure { Toast.makeText(this, it.message ?: "No se pudo guardar la cita.", Toast.LENGTH_LONG).show() }
+            }.show().also(::styleJournalDialog)
     }
 
     private fun sectionHeading(kicker: String, title: String, detail: String, accent: Int): LinearLayout =
@@ -325,6 +714,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun consumeWidgetPassage(source: Intent?) {
+        if (source?.getStringExtra("wired_widget_mode") == "QUOTE") return
         val reference = source?.getStringExtra("wired_widget_reference") ?: return
         val split = reference.lastIndexOf(' ')
         if (split <= 0) return
@@ -342,9 +732,19 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (SpotifyConnect.handleRedirect(this, intent) { ok, message ->
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                showTab(if (ok) "ARCHIVE" else "HOME")
+            }) return
         consumeWidgetPassage(intent)
-        showTab("READ")
+        showTab(widgetDestination(intent))
         handleChemanduPromptIntent(intent)
+    }
+
+    private fun widgetDestination(source: Intent?): String = when {
+        source?.getStringExtra("wired_widget_mode") == "QUOTE" -> "MEMORY"
+        source?.getStringExtra("wired_widget_reference") != null -> "READ"
+        else -> "HOME"
     }
 
     private fun toggleFavorite(reference: String) {
@@ -471,10 +871,27 @@ class MainActivity : FragmentActivity() {
         content.addView(sectionHeading("C:\\WIRED\\CHEMANDU>  /  ARCHIVO LOCAL", "chemandu'a.exe", "Who is it? Who's me?  ·  Íntimo · Cifrado · Sin conexión", green))
         val allEntries = journal.entries()
         val filter = activeJournalTagFilter
-        val entries = if (filter == null) allEntries else allEntries.filter { entry -> entry.tags.any { it.equals(filter, true) } }
+        val query = activeJournalSearch.trim()
+        val entries = allEntries.filter { entry ->
+            (filter == null || entry.tags.any { it.equals(filter, true) }) &&
+                (query.isBlank() || listOf(entry.title, entry.body, entry.music, entry.location.orEmpty(), entry.tags.joinToString(" "), entry.feelings.keys.joinToString(" ")).any { it.contains(query, true) })
+        }
+        val search = terminalInput("Buscar por texto, etiqueta, ánimo o música", query)
+        content.addView(search)
+        content.addView(actionButton("⌕  BUSCAR EN RECUERDOS") { activeJournalSearch = search.text?.toString().orEmpty(); showJournal() })
         content.addView(actionButton(if (filter == null) "⌕  ÍNDICE DE ETIQUETAS" else "×  FILTRO: $filter  (LIMPIAR)") {
             if (activeJournalTagFilter != null) { activeJournalTagFilter = null; showJournal() } else showTagIndex()
         })
+        val memoryTools = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("↶  RECUERDO AL AZAR" to { openRandomMemory() }, "◷  CÁPSULAS" to { showTimeCapsules() }).forEach { (caption, action) ->
+            memoryTools.addView(actionButton(caption, action).apply { textSize = 8.5f }, LinearLayout.LayoutParams(0, dp(43), 1f).apply { marginEnd = dp(5) })
+        }
+        content.addView(memoryTools, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+        val summaries = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("↗  LÍNEA EMOCIONAL" to { showEmotionalTimeline() }, "▤  CIERRE DEL MES" to { showMonthlyRetrospective() }).forEach { (caption, action) ->
+            summaries.addView(actionButton(caption, action).apply { textSize = 8f; setTextColor(violet) }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(5) })
+        }
+        content.addView(summaries)
         content.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(10), dp(10), dp(10), dp(10))
@@ -513,7 +930,7 @@ class MainActivity : FragmentActivity() {
                 text = entry.body; textSize = 17f; setTextColor(lavender); typeface = Typeface.create("serif", Typeface.NORMAL)
                 gravity = Gravity.START; includeFontPadding = true; setLineSpacing(dp(5).toFloat(), 1.08f)
             }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = if (entry.title.isBlank()) dp(8) else 0 })
-            if (entry.feelings.isNotEmpty()) card.addView(label("ÁNIMO.LOG / " + entry.feelings.keys.joinToString(" · ") { if (it == "Con nostalgia") "Nostálgico" else it } + entry.feelings.filterValues { it == "avassalador" }.keys.joinToString("") { "  ◆ " + it.uppercase() }, 8f, violet).apply { gravity = Gravity.START; setPadding(0, dp(10), 0, dp(2)) })
+            if (entry.feelings.isNotEmpty()) card.addView(label("ÁNIMO.LOG / " + entry.feelings.keys.joinToString(" · ") { JournalMoods.displayName(it) } + entry.feelings.filterValues { it == "avassalador" }.keys.joinToString("") { "  ◆ " + JournalMoods.displayName(it).uppercase() }, 8f, violet).apply { gravity = Gravity.START; setPadding(0, dp(10), 0, dp(2)) })
             if (entry.tags.isNotEmpty()) card.addView(label("ETIQUETAS.LOG / " + entry.tags.joinToString("  ·  ") { "#$it" }, 9f, green, true).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, dp(2)) })
             if (!entry.location.isNullOrBlank()) card.addView(label("UBICACIÓN // " + entry.location, 8f, muted).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, 0) })
             val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10), 0, 0) }
@@ -535,6 +952,93 @@ class MainActivity : FragmentActivity() {
     }
 
 
+    private fun openRandomMemory() {
+        val previous = journal.entries()
+        if (previous.isEmpty()) { Toast.makeText(this, "Todavía no hay recuerdos guardados.", Toast.LENGTH_SHORT).show(); return }
+        val entry = previous.random()
+        val whenCreated = Instant.ofEpochMilli(entry.createdAt).atZone(ZoneId.of(entry.zone))
+            .format(DateTimeFormatter.ofPattern("dd MMM yyyy · HH:mm", java.util.Locale("es", "AR")))
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(8), dp(16), 0) }
+        body.addView(label(whenCreated, 9f, green, true).apply { gravity = Gravity.START })
+        if (entry.title.isNotBlank()) body.addView(label(entry.title, 14f, lavender, true).apply { gravity = Gravity.START; setPadding(0, dp(9), 0, dp(4)) })
+        body.addView(TextView(this).apply { text = entry.body; textSize = 16f; setTextColor(lavender); typeface = Typeface.create("serif", Typeface.NORMAL); gravity = Gravity.START; setLineSpacing(dp(4).toFloat(), 1.06f) })
+        if (entry.music.isNotBlank()) body.addView(label("¿Qué estuviste escuchando?  /  ${entry.music}", 9f, green).apply { gravity = Gravity.START; setPadding(0, dp(8), 0, 0) })
+        AlertDialog.Builder(this).setTitle("MEMORIA RECUPERADA").setView(ScrollView(this).apply { addView(body) })
+            .setPositiveButton("VOLVÉ AL ARCHIVO") { _, _ -> showJournal() }.show().also(::styleJournalDialog)
+    }
+
+    private fun showTimeCapsules() {
+        content.removeAllViews()
+        content.addView(sectionHeading("CHEMANDU'A.EXE  /  FUTURO PRIVADO", "CÁPSULAS DEL TIEMPO", "Los mensajes quedan cifrados y no se muestran antes de su fecha.", violet))
+        content.addView(actionButton("＋  ESCRIBIR UNA CÁPSULA") {
+            val message = terminalInput("Un mensaje para tu yo del futuro", multiline = true)
+            AlertDialog.Builder(this).setTitle("NUEVA CÁPSULA").setView(message).setNegativeButton("CANCELÁ", null)
+                .setPositiveButton("ELEGÍ CUÁNDO ABRIRLA") { _, _ ->
+                    val calendar = java.util.Calendar.getInstance().apply { add(java.util.Calendar.DAY_OF_YEAR, 1) }
+                    android.app.DatePickerDialog(this, { _, year, month, day ->
+                        android.app.TimePickerDialog(this, { _, hour, minute ->
+                            calendar.set(year, month, day, hour, minute, 0); calendar.set(java.util.Calendar.MILLISECOND, 0)
+                            runCatching { archive.createTimeCapsule(message.text.toString(), calendar.timeInMillis) }
+                                .onSuccess { Toast.makeText(this, "CÁPSULA CIFRADA Y GUARDADA", Toast.LENGTH_SHORT).show(); showTimeCapsules() }
+                                .onFailure { Toast.makeText(this, it.message ?: "No se pudo guardar.", Toast.LENGTH_LONG).show() }
+                        }, 18, 18, true).show()
+                    }, calendar.get(java.util.Calendar.YEAR), calendar.get(java.util.Calendar.MONTH), calendar.get(java.util.Calendar.DAY_OF_MONTH)).apply {
+                        datePicker.minDate = System.currentTimeMillis() + 86_400_000L
+                    }.show()
+                }.show().also(::styleJournalDialog)
+        })
+        archive.timeCapsules(includeLocked = true).forEach { (id, unlockAt, text) ->
+            val date = Instant.ofEpochMilli(unlockAt).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd MMM yyyy · HH:mm", java.util.Locale("es", "AR")))
+            val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(12), dp(12), dp(12)); background = terminalPanel(Color.rgb(13, 12, 22), violet) }
+            panel.addView(label(if (text == null) "CÁPSULA CERRADA  /  $date" else "DISPONIBLE  /  $date", 9f, if (text == null) muted else green, true).apply { gravity = Gravity.START })
+            if (text != null) panel.addView(label(text, 14f, lavender).apply { gravity = Gravity.START; setPadding(0, dp(7), 0, 0) })
+            content.addView(panel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
+        }
+        content.addView(actionButton("← VOLVÉ A CHEMANDU'A.EXE") { showTab("chemandu.exe") })
+    }
+
+    private fun showEmotionalTimeline() {
+        val entries = journal.entries().filter { it.createdAt >= System.currentTimeMillis() - 90L * 86_400_000L }
+        val counts = entries.flatMap { it.feelings.keys }.groupingBy { if (it == "Con nostalgia") "Nostálgico" else it }.eachCount().toList().sortedByDescending { it.second }
+        val weeks = entries.groupBy { java.time.LocalDate.ofInstant(Instant.ofEpochMilli(it.createdAt), ZoneId.of(it.zone)).with(java.time.DayOfWeek.MONDAY) }.toSortedMap()
+        val text = buildString {
+            append("ÚLTIMOS 90 DÍAS  /  ${entries.size} FRAGMENTOS\n\n")
+            weeks.toList().takeLast(13).forEach { (week, values) ->
+                val moodCount = values.flatMap { it.feelings.keys }.size
+                append("${week.format(DateTimeFormatter.ofPattern("dd MMM", java.util.Locale("es", "AR")))}  ")
+                append("▮".repeat(values.size.coerceAtMost(12)))
+                append("  ${values.size} recuerdos · $moodCount etiquetas de ánimo\n")
+            }
+            append("\nETIQUETAS MÁS USADAS\n")
+            if (counts.isEmpty()) append("Todavía no elegiste estados de ánimo. Está bien dejar el espacio vacío.\n")
+            counts.take(8).forEach { (name, count) -> append("$name  /  $count\n") }
+            append("\nEsto describe tus registros; no es una evaluación de salud.")
+        }
+        AlertDialog.Builder(this).setTitle("LÍNEA EMOCIONAL · LOCAL").setMessage(text)
+            .setPositiveButton("CERRAR", null).show().also(::styleJournalDialog)
+    }
+
+    private fun showMonthlyRetrospective() {
+        val now = java.time.YearMonth.now()
+        val entries = journal.entries().filter { java.time.YearMonth.from(java.time.LocalDate.ofInstant(Instant.ofEpochMilli(it.createdAt), ZoneId.of(it.zone))) == now }
+        val moods = entries.flatMap { it.feelings.keys }.groupingBy { it }.eachCount().toList().sortedByDescending { it.second }.take(5)
+        val tags = entries.flatMap { it.tags }.groupingBy { it }.eachCount().toList().sortedByDescending { it.second }.take(8)
+        val music = entries.map { it.music }.filter { it.isNotBlank() }.distinct()
+        val text = buildString {
+            append("${now.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale("es", "AR")).uppercase()} ${now.year}\n")
+            append("${entries.size} fragmentos guardados en este dispositivo.\n\n")
+            append("ESTADOS QUE ELEGISTE\n")
+            if (moods.isEmpty()) append("Sin etiquetas de ánimo este mes.\n") else moods.forEach { append("${it.first} · ${it.second}\n") }
+            append("\nETIQUETAS\n")
+            append(if (tags.isEmpty()) "Sin etiquetas." else tags.joinToString(" · ") { "#${it.first}" })
+            append("\n\nMÚSICA\n")
+            append(if (music.isEmpty()) "Sin registros musicales." else music.joinToString("\n"))
+            append("\n\nResumen local de tus propios registros; no contiene interpretación automática.")
+        }
+        AlertDialog.Builder(this).setTitle("RETROSPECTIVA · $now").setMessage(text)
+            .setPositiveButton("CERRAR", null).show().also(::styleJournalDialog)
+    }
+
     private fun showTagIndex() {
         content.removeAllViews()
         content.addView(label("CHEMANDU // TAG INDEX", 16f, green, true))
@@ -554,12 +1058,7 @@ class MainActivity : FragmentActivity() {
 
     private fun addFeelingPicker(container: LinearLayout, initial: Map<String, String>): MutableMap<String, String> {
         val selected = initial.toMutableMap()
-        val feelings = listOf(
-            "Alegría", "Tristeza", "Ansiedad", "Calma",
-            "Soledad", "Enojo", "Confusión", "Vacío",
-            "Esperanza", "Cansancio", "Amor", "Melancolía",
-            "Nostálgico"
-        )
+        val feelings = JournalMoods.categories
         container.addView(label("ÁNIMO // ¿CÓMO TE SENTISTE?", 12f, violet, true).apply {
             gravity = Gravity.START
             setPadding(0, dp(14), 0, dp(5))
@@ -789,7 +1288,7 @@ class MainActivity : FragmentActivity() {
         val feelings = addFeelingPicker(box, emptyMap())
         box.addView(includeLocation)
         var handingOffForSave = false
-        AlertDialog.Builder(this).setTitle("chemandu.exe // nueva entrada").setView(ScrollView(this).apply { addView(box) })
+        AlertDialog.Builder(this).setTitle("chemandu'a.exe // nueva entrada").setView(ScrollView(this).apply { addView(box) })
             .setNegativeButton("CANCELAR", null)
             .setPositiveButton("GUARDÁ", null).create().also { dialog ->
                 dialog.setOnShowListener {
@@ -838,6 +1337,65 @@ class MainActivity : FragmentActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == backupExportRequest) {
+            val passphrase = pendingBackupPassphrase
+            pendingBackupPassphrase = null
+            val uri = data?.data
+            if (resultCode == RESULT_OK && uri != null && passphrase != null) {
+                Toast.makeText(this, "PREPARANDO RESPALDO CIFRADO…", Toast.LENGTH_SHORT).show()
+                Thread {
+                    val result = runCatching {
+                        val output = contentResolver.openOutputStream(uri) ?: throw IllegalStateException("No se pudo crear el archivo de respaldo.")
+                        PortableBackup.export(this, output, passphrase)
+                    }
+                    passphrase.fill('\u0000')
+                    runOnUiThread { result.onSuccess { Toast.makeText(this, "RESPALDO WIRED CIFRADO Y GUARDADO", Toast.LENGTH_LONG).show() }
+                        .onFailure { Toast.makeText(this, it.message ?: "No se pudo crear el respaldo.", Toast.LENGTH_LONG).show() } }
+                }.start()
+            } else passphrase?.fill('\u0000')
+            return
+        }
+        if (requestCode == backupRestoreRequest && resultCode == RESULT_OK && data?.data != null) {
+            pendingRestoreUri = data.data
+            promptBackupPassphrase("ABRIR RESPALDO WIRED") { passphrase ->
+                val uri = pendingRestoreUri ?: return@promptBackupPassphrase
+                pendingRestoreUri = null
+                Toast.makeText(this, "VERIFICANDO CIFRADO Y PREPARANDO LA IMPORTACIÓN…", Toast.LENGTH_SHORT).show()
+                Thread {
+                    val result = runCatching {
+                        val input = contentResolver.openInputStream(uri) ?: throw IllegalStateException("No se pudo leer el archivo elegido.")
+                        PortableBackup.restore(this, input, passphrase)
+                    }
+                    passphrase.fill('\u0000')
+                    runOnUiThread { result.onSuccess { report ->
+                        Toast.makeText(this, "RESTAURADO · ${report.journalAdded} RECUERDOS · ${report.recordsAdded} REGISTROS · ${report.recordsSkipped} REPETIDOS", Toast.LENGTH_LONG).show()
+                        showTab("HOME")
+                    }.onFailure { Toast.makeText(this, it.message ?: "No se pudo abrir el respaldo.", Toast.LENGTH_LONG).show() } }
+                }.start()
+            }
+            return
+        }
+        if (requestCode == archiveTabRequest && resultCode == RESULT_OK && data?.data != null) {
+            val uri = data.data!!
+            val displayName = contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else "import.zip"
+            } ?: "import.zip"
+            content.addView(label("IMPORTANDO ${displayName.uppercase()}…", 9f, green, true))
+            Thread {
+                val report = runCatching {
+                    val input = contentResolver.openInputStream(uri) ?: throw IllegalStateException("No se pudo leer el archivo elegido.")
+                    if (displayName.lowercase().endsWith(".csv")) LetterboxdImporter(archive).importCsv(input, displayName)
+                    else LetterboxdImporter(archive).importZip(input)
+                }
+                runOnUiThread {
+                    report.onSuccess {
+                        Toast.makeText(this, "IMPORTACIÓN LOCAL · ${it.added} NUEVOS · ${it.duplicates} REPETIDOS · ${it.conflicts} CONFLICTOS", Toast.LENGTH_LONG).show()
+                        activeArchiveSection = "CINEMA"; showTab("ARCHIVE")
+                    }.onFailure { Toast.makeText(this, it.message ?: "No se pudo importar el archivo.", Toast.LENGTH_LONG).show(); showTab("ARCHIVE") }
+                }
+            }.start()
+            return
+        }
         if (requestCode == babelCoverRequest && resultCode == RESULT_OK && data?.data != null) {
             try {
                 val bytes = contentResolver.openInputStream(data.data!!)?.use { it.readBytes() } ?: throw IllegalStateException("No se pudo leer la tapa.")
@@ -966,6 +1524,13 @@ class MainActivity : FragmentActivity() {
         val books = babel.books()
         val completed = babel.completedInYear(year)
         content.addView(sectionHeading("LECTURAS  /  ARCHIVO PERSONAL", "Biblioteca de Babel", "Libros que terminaste, estás leyendo o querés empezar.", violet))
+        libraryNavigation("BOOKS")
+        content.addView(actionButton("⌕  BUSCAR EN OPEN LIBRARY") {
+            content.removeAllViews()
+            content.addView(sectionHeading("BIBLIOTECA DE BABEL  /  CATÁLOGO EXTERNO", "LIBROS", "Títulos, autores y ediciones · guardá solo lo que quieras sumar.", green))
+            libraryNavigation("BOOKS")
+            addCatalogSearch("openlibrary", "BUSCAR LIBROS", "La búsqueda sale del dispositivo; la importación es local y selectiva.")
+        })
         val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(12), dp(12), dp(12)); background = terminalPanel(Color.rgb(12, 20, 17), green) }
         panel.addView(label("META ANUAL // " + year, 10f, green, true).apply { gravity = Gravity.START })
         panel.addView(label(completed.toString() + " / 12 LIBROS", 25f, lavender, true).apply { gravity = Gravity.START })
@@ -985,6 +1550,12 @@ class MainActivity : FragmentActivity() {
             if (book.review.isNotBlank()) details.addView(label(book.review, 9f, lavender).apply { gravity = Gravity.START })
             details.addView(actionButton("EDITAR") { editBabelBook(book) })
             card.addView(details, LinearLayout.LayoutParams(0, -2, 1f)); content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        }
+        archive.entities("BOOK").filter { it.source != "legacy-babel" }.forEach { book ->
+            val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(11), dp(10), dp(11), dp(10)); background = terminalPanel(Color.rgb(12, 13, 19), violet) }
+            panel.addView(label(book.name, 11f, lavender, true).apply { gravity = Gravity.START })
+            panel.addView(label("${book.subtitle}  /  ${book.source.uppercase()}  /  ${book.metadata.let { runCatching { org.json.JSONObject(it).optString("year") }.getOrDefault("") }}", 8f, muted).apply { gravity = Gravity.START; setPadding(0, dp(3), 0, 0) })
+            content.addView(panel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
         }
         if (books.isEmpty()) content.addView(label("TODAVÍA NO HAY LIBROS EN LA BIBLIOTECA.", 10f, muted))
     }
@@ -1039,6 +1610,44 @@ class MainActivity : FragmentActivity() {
             setPadding(0, dp(4), 0, dp(18))
             letterSpacing = 0.08f
         })
+
+        val prompt = terminalInput("C:\\WIRED> escribí help")
+        content.addView(prompt)
+        val output = TextView(this).apply {
+            text = terminalHistory.takeLast(8).joinToString("\n\n")
+            textSize = 9f; setTextColor(green); typeface = plex; gravity = Gravity.START
+            setPadding(dp(2), dp(10), dp(2), dp(10)); setLineSpacing(dp(3).toFloat(), 1f)
+        }
+        fun execute() {
+            val command = prompt.text?.toString().orEmpty()
+            if (command.isBlank()) return
+            val result = TerminalCommands.dispatch(command)
+            terminalHistory += "C:\\WIRED> $command\n${result.message}"
+            output.text = terminalHistory.takeLast(8).joinToString("\n\n")
+            prompt.setText("")
+            when (result.route) {
+                "READ", "chemandu.exe", "LIBRARY", "ARCHIVE", "MEMORY", "SETTINGS", "TERMINAL" -> showTab(result.route)
+                "RESEARCH" -> showResearch(result.query)
+                "SEARCH" -> showMemory(result.query)
+                "RANDOM_MEMORY" -> openRandomMemory()
+                "SOUND" -> { activeArchiveSection = "SOUND"; showTab("ARCHIVE") }
+                "LETTERBOXD" -> { activeArchiveSection = "CINEMA"; showTab("ARCHIVE") }
+                "STATUS" -> AlertDialog.Builder(this).setTitle("WIRED // ESTADO LOCAL").setMessage(
+                    "BIBLIA: ${runCatching { bible.books().size }.getOrDefault(0)} libros\n" +
+                        "RECUERDOS: ${runCatching { journal.entries().size }.getOrDefault(0)}\n" +
+                        "NODOS: ${runCatching { archive.entities().size }.getOrDefault(0)}\n" +
+                        "PELÍCULAS: ${runCatching { archive.films().size }.getOrDefault(0)}\n" +
+                        "DATOS LOCALES · SIN CUENTA WIRED"
+                ).setPositiveButton("CERRAR", null).show().also(::styleJournalDialog)
+                "WEATHER" -> {
+                    val weather = getSharedPreferences("wired_weather", MODE_PRIVATE).getString("label", null) ?: "Todavía no hay clima guardado."
+                    AlertDialog.Builder(this).setTitle("WIRED // CLIMA").setMessage(weather).setPositiveButton("AJUSTES") { _, _ -> showTab("SETTINGS") }.setNegativeButton("CERRAR", null).show().also(::styleJournalDialog)
+                }
+            }
+        }
+        content.addView(actionButton("↵  EJECUTAR COMANDO") { execute() })
+        content.addView(output)
+        content.addView(label("HELP  /  OPEN  /  SEARCH  /  RANDOM MEMORY  /  SYSTEM STATUS", 7.5f, muted, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(14)) })
 
         val books = runCatching { bible.books() }.getOrDefault(emptyList())
         val fragments = runCatching { journal.entries().size }.getOrDefault(-1)
@@ -1122,6 +1731,21 @@ class MainActivity : FragmentActivity() {
         })
     }
 
+    private fun promptBackupPassphrase(title: String, onSubmit: (CharArray) -> Unit) {
+        val field = EditText(this).apply {
+            hint = "Frase de al menos 10 caracteres"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setTextColor(lavender); setHintTextColor(muted); typeface = plex; textSize = 12f
+        }
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), 0); addView(field) }
+        AlertDialog.Builder(this).setTitle(title).setMessage("La frase no se guarda en WIRED. Sin ella, este archivo no se puede recuperar.")
+            .setView(box).setNegativeButton("CANCELÁ", null).setPositiveButton("SEGUÍ") { _, _ ->
+                val phrase = field.text?.toString().orEmpty()
+                if (phrase.length < 10) Toast.makeText(this, "Usá una frase de al menos 10 caracteres.", Toast.LENGTH_LONG).show()
+                else onSubmit(phrase.toCharArray())
+            }.show().also(::styleJournalDialog)
+    }
+
     private fun authenticateChemandu() {
         if (biometricPromptInFlight) return
         val authenticators = if (Build.VERSION.SDK_INT >= 30) {
@@ -1164,11 +1788,61 @@ class MainActivity : FragmentActivity() {
         prompt.authenticate(info)
     }
     private fun showSettings() {
-        content.addView(sectionHeading("WIRED  /  CONFIGURACIÓN LOCAL", "AJUSTES", "Ajustes del clima, el widget y el diario.", violet))
+        content.addView(sectionHeading("WIRED  /  CONFIGURACIÓN LOCAL", "SETTINGS", "Conexiones opcionales, privacidad y ajustes del entorno.", violet))
 
-        val weatherSection = settingsSection("01  /  CLIMA", "UBICACIÓN DEL DISPOSITIVO · OPEN-METEO", green) {
+        val spotifySection = settingsSection("01  /  ARCHIVO DE SONIDO", "SPOTIFY PERSONAL · PKCE · SIN CLIENT SECRET", violet) {
+            val clientId = terminalInput("Developer Client ID", prefs.getString("spotify_client_id", "").orEmpty())
+            addView(clientId)
+            addView(label("Agregá wired://spotify-callback como Redirect URI en tu aplicación de Spotify. WIRED solo muestra las reproducciones recientes en pantalla; no conserva historial ni carátulas de Spotify.", 8.5f, muted).apply {
+                gravity = Gravity.START; setPadding(0, dp(6), 0, dp(8))
+            })
+            addView(actionButton("GUARDÁ CLIENT ID") {
+                prefs.edit().putString("spotify_client_id", clientId.text.toString().trim()).apply()
+                Toast.makeText(this@MainActivity, "CLIENT ID GUARDADO EN ESTE DISPOSITIVO", Toast.LENGTH_SHORT).show()
+            })
+            if (SpotifyConnect.isConnected(this@MainActivity)) {
+                addView(actionButton("DESCONECTAR Y BORRAR TOKENS") {
+                    SpotifyConnect.disconnect(this@MainActivity)
+                    Toast.makeText(this@MainActivity, "SPOTIFY DESCONECTADO · TOKENS BORRADOS", Toast.LENGTH_SHORT).show()
+                    showTab("SETTINGS")
+                }.apply { setTextColor(violet) })
+            }
+            addView(label("MusicBrainz, Open Library, OpenAlex, Wikidata y Gutendex funcionan sin iniciar sesión.", 8.5f, muted).apply {
+                gravity = Gravity.START; setPadding(0, dp(8), 0, 0)
+            })
+        }
+        content.addView(spotifySection, settingsSectionParams())
+
+        val weatherSection = settingsSection("02  /  CLIMA", "UBICACIÓN OPCIONAL · OPEN-METEO", green) {
+            val city = terminalInput("Ciudad y país (opcional)", getSharedPreferences("wired_weather", MODE_PRIVATE).getString("manual_place", "").orEmpty())
+            addView(city)
+            addView(actionButton("USAR CIUDAD MANUAL · SIN PERMISO DE UBICACIÓN") {
+                val query = city.text?.toString().orEmpty().trim()
+                if (query.isBlank()) { city.error = "Ingresá una ciudad."; return@actionButton }
+                Thread {
+                    val result = runCatching {
+                        val encoded = java.net.URLEncoder.encode(query, "UTF-8")
+                        val conn = java.net.URL("https://geocoding-api.open-meteo.com/v1/search?name=$encoded&count=1&language=es&format=json").openConnection() as java.net.HttpURLConnection
+                        try {
+                            conn.connectTimeout = 10_000; conn.readTimeout = 12_000
+                            val response = org.json.JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+                            val place = response.optJSONArray("results")?.optJSONObject(0) ?: throw IllegalStateException("No encontramos esa ciudad.")
+                            Triple(place.getDouble("latitude").toFloat(), place.getDouble("longitude").toFloat(), listOf(place.optString("name"), place.optString("country")).filter { it.isNotBlank() }.joinToString(", "))
+                        } finally { conn.disconnect() }
+                    }
+                    runOnUiThread {
+                        result.onSuccess { (lat, lon, name) ->
+                            getSharedPreferences("wired_weather", MODE_PRIVATE).edit().putFloat("manual_latitude", lat).putFloat("manual_longitude", lon).putString("manual_place", name).apply()
+                            WorkManager.getInstance(applicationContext).enqueue(OneTimeWorkRequestBuilder<WidgetRefreshWorker>().build())
+                            Toast.makeText(this@MainActivity, "CLIMA MANUAL CONFIGURADO · $name", Toast.LENGTH_LONG).show()
+                        }.onFailure { Toast.makeText(this@MainActivity, it.message ?: "No se pudo buscar la ciudad.", Toast.LENGTH_LONG).show() }
+                    }
+                }.start()
+            })
             addView(actionButton("ACTUALIZAR TEMPERATURA LOCAL") {
-                if (hasLocationPermission()) {
+                val weatherPrefs = getSharedPreferences("wired_weather", MODE_PRIVATE)
+                val manual = weatherPrefs.contains("manual_latitude") && weatherPrefs.contains("manual_longitude")
+                if (manual || hasLocationPermission()) {
                     WorkManager.getInstance(applicationContext)
                         .enqueue(OneTimeWorkRequestBuilder<WidgetRefreshWorker>().build())
                     Toast.makeText(this@MainActivity, "SE PIDIÓ ACTUALIZAR EL CLIMA", Toast.LENGTH_SHORT).show()
@@ -1180,7 +1854,11 @@ class MainActivity : FragmentActivity() {
                     )
                 }
             })
-            addView(label("La ubicación se usa para actualizar el clima desde Open-Meteo. No hay seguimiento continuo.", 9f, muted).apply {
+            addView(actionButton("VOLVER A UBICACIÓN DEL DISPOSITIVO") {
+                getSharedPreferences("wired_weather", MODE_PRIVATE).edit().remove("manual_latitude").remove("manual_longitude").remove("manual_place").apply()
+                Toast.makeText(this@MainActivity, "SE USARÁ EL CLIMA DEL DISPOSITIVO SI DAS PERMISO", Toast.LENGTH_SHORT).show()
+            })
+            addView(label("Podés elegir una ciudad sin habilitar ubicación. Si elegís el dispositivo, WIRED usa la última ubicación disponible y no hace seguimiento continuo.", 9f, muted).apply {
                 gravity = Gravity.START
                 setPadding(0, dp(9), 0, 0)
                 setLineSpacing(dp(2).toFloat(), 1f)
@@ -1188,7 +1866,7 @@ class MainActivity : FragmentActivity() {
         }
         content.addView(weatherSection, settingsSectionParams())
 
-        val frequencySection = settingsSection("02  /  ACTUALIZACIÓN DEL VERSÍCULO", "WIDGET · ACTUALIZACIÓN AUTOMÁTICA", green) {
+        val frequencySection = settingsSection("03  /  ACTUALIZACIÓN DEL VERSÍCULO", "WIDGET · ACTUALIZACIÓN AUTOMÁTICA", green) {
             val selected = prefs.getLong("refresh_minutes", 30L)
             val options = listOf(15L to "15 MIN", 30L to "30 MIN", 60L to "1 H", 1440L to "24 H")
             val row = LinearLayout(this@MainActivity).apply {
@@ -1225,7 +1903,28 @@ class MainActivity : FragmentActivity() {
         }
         content.addView(frequencySection, settingsSectionParams())
 
-        val dailySection = settingsSection("03  /  CHEMANDU DIARIO", "DIARIO PRIVADO · FRAGMENTO DEL DÍA", violet) {
+        val widgetModeSection = settingsSection("04  /  CONTENIDO DEL WIDGET", "BIBLIA, FAVORITO O CITA LITERARIA", green) {
+            val modes = listOf("VERSE" to "BIBLIA · PASAJE DEL CICLO", "FAVORITE" to "UN VERSÍCULO FAVORITO", "QUOTE" to "CITA LITERARIA ALEATORIA")
+            val spinner = Spinner(this@MainActivity).apply {
+                adapter = terminalSpinnerAdapter(modes.map { it.second })
+                setSelection(modes.indexOfFirst { it.first == prefs.getString("widget_content_mode", "VERSE") }.coerceAtLeast(0))
+            }
+            var selectedIndex = modes.indexOfFirst { it.first == prefs.getString("widget_content_mode", "VERSE") }.coerceAtLeast(0)
+            spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                    if (position == selectedIndex) return
+                    selectedIndex = position
+                    prefs.edit().putString("widget_content_mode", modes[position].first).apply()
+                    WiredWidgetUpdater.updateAll(applicationContext)
+                }
+                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            }
+            addView(spinner)
+            addView(label("El modo por defecto sigue mostrando la Biblia. Las citas aparecen solo si guardaste alguna en MEMORY; no se muestra el diario en el widget.", 8.5f, muted).apply { gravity = Gravity.START; setPadding(0, dp(6), 0, 0) })
+        }
+        content.addView(widgetModeSection, settingsSectionParams())
+
+        val dailySection = settingsSection("05  /  CHEMANDU DIARIO", "DIARIO PRIVADO · FRAGMENTO DEL DÍA", violet) {
             val enabled = prefs.getBoolean("chemandu_daily_enabled", true)
             val dailyToggle = CheckBox(this@MainActivity).apply {
                 text = "RECIBIR UNA PREGUNTA POR DÍA"
@@ -1264,7 +1963,7 @@ class MainActivity : FragmentActivity() {
         }
         content.addView(dailySection, settingsSectionParams())
 
-        val opacitySection = settingsSection("04  /  PANEL DEL WIDGET", "OPACIDAD DEL FONDO · 0—100%", violet) {
+        val opacitySection = settingsSection("06  /  PANEL DEL WIDGET", "OPACIDAD DEL FONDO · 0—100%", violet) {
             val value = label("${prefs.getInt("panel_opacity", 50).coerceIn(0, 100)}%", 14f, lavender, true).apply {
                 gravity = Gravity.START
                 setPadding(0, 0, 0, dp(4))
@@ -1293,12 +1992,33 @@ class MainActivity : FragmentActivity() {
         }
         content.addView(opacitySection, settingsSectionParams())
 
+        val backupSection = settingsSection("07  /  PORTABILIDAD PRIVADA", "RESPALDO CIFRADO CON FRASE PERSONAL", violet) {
+            addView(label("Incluye recuerdos, fotos, conexiones, notas cifradas, biblioteca local y preferencias. Al restaurar se mezclan los datos y no se reemplazan los registros existentes. No incluye tokens de Spotify.", 9f, muted).apply {
+                gravity = Gravity.START; setPadding(0, 0, 0, dp(9)); setLineSpacing(dp(2).toFloat(), 1f)
+            })
+            addView(actionButton("CREAR RESPALDO WIRED…") {
+                promptBackupPassphrase("CREAR RESPALDO CIFRADO") { phrase ->
+                    pendingBackupPassphrase = phrase
+                    startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE); type = "application/octet-stream"
+                        putExtra(Intent.EXTRA_TITLE, "WIRED-3.0.wired")
+                    }, backupExportRequest)
+                }
+            })
+            addView(actionButton("RESTAURAR RESPALDO…") {
+                startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE); type = "application/octet-stream"
+                }, backupRestoreRequest)
+            })
+        }
+        content.addView(backupSection, settingsSectionParams())
+
         content.addView(label("ALMACENAMIENTO // SOLO LOCAL", 9f, green, true).apply {
             gravity = Gravity.START
             setPadding(dp(2), dp(10), 0, dp(4))
             letterSpacing = 0.08f
         })
-        content.addView(label("Las entradas del diario quedan en este dispositivo y están protegidas con cifrado. Todavía no hay opciones para exportarlas o restaurarlas. Evitá desinstalar WIRED si querés conservar tus datos.", 9f, muted).apply {
+        content.addView(label("Los datos personales permanecen locales y cifrados. Guardá el archivo WIRED en un lugar privado y conservá la frase fuera del dispositivo.", 9f, muted).apply {
             gravity = Gravity.START
             setLineSpacing(dp(2).toFloat(), 1f)
             setPadding(dp(2), 0, dp(2), dp(12))
@@ -1374,3 +2094,4 @@ class MainActivity : FragmentActivity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
     companion object { private const val LOCATION_REQUEST = 4102; private const val CHEMANDU_NOTIFICATION_REQUEST = 4103 }
 }
+

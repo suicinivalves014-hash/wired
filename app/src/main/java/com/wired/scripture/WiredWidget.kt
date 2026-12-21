@@ -192,9 +192,10 @@ object WiredWidgetUpdater {
     fun update(context: Context, widgetIds: IntArray) {
         if (widgetIds.isEmpty()) return
         val now = java.time.LocalDateTime.now()
-        val verse = DailyVerse.forCurrentSlot(context)
         val date = now.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"))
         val prefs = context.getSharedPreferences("wired_settings", Context.MODE_PRIVATE)
+        val widgetMode = prefs.getString("widget_content_mode", "VERSE") ?: "VERSE"
+        val verse = widgetContent(context, widgetMode)
         val interval = prefs.getLong("refresh_minutes", 30L)
         val panelOpacity = prefs.getInt("panel_opacity", 50).coerceIn(0, 100)
         val cycleLabel = when (interval) {
@@ -203,13 +204,18 @@ object WiredWidgetUpdater {
             60L -> "1 HORA"
             else -> "DIARIO"
         }
-        val slotLabel = "PASAJES // $cycleLabel"
+        val slotLabel = when (widgetMode) {
+            "FAVORITE" -> "VERSÍCULO GUARDADO"
+            "QUOTE" -> "CITA ALEATORIA"
+            else -> "PASAJES // $cycleLabel"
+        }
         val manager = AppWidgetManager.getInstance(context)
         val contentWidthPx = dp(context, 256f)
 
         widgetIds.forEach { id ->
             val openPassage = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra("wired_widget_mode", widgetMode)
                 putExtra("wired_widget_reference", verse.reference)
                 putExtra("wired_widget_book", verse.book)
             }
@@ -275,4 +281,28 @@ object WiredWidgetUpdater {
             manager.updateAppWidget(id, views)
         }
     }
+
+    private fun widgetContent(context: Context, mode: String): Verse {
+        val daily = DailyVerse.forCurrentSlot(context)
+        return when (mode) {
+            "FAVORITE" -> runCatching {
+                val reference = WiredDatabase(context).readableDatabase.rawQuery(
+                    "SELECT verse_reference FROM favorites ORDER BY RANDOM() LIMIT 1", null
+                ).use { if (it.moveToFirst()) it.getString(0) else null } ?: return daily
+                val match = Regex("^(.+)\\s+(\\d+):(\\d+)$").matchEntire(reference) ?: return daily
+                val bible = BibleDatabase(context)
+                val bookId = bible.resolveBookId(match.groupValues[1]) ?: return daily
+                val verseNumber = match.groupValues[3].toIntOrNull() ?: return daily
+                val text = bible.verses(bookId, match.groupValues[2].toInt()).firstOrNull { it.number == verseNumber }?.text ?: return daily
+                val bookName = bible.books().firstOrNull { it.id == bookId }?.name ?: match.groupValues[1]
+                Verse(text, reference, bookName, "favorite")
+            }.getOrDefault(daily)
+            "QUOTE" -> runCatching {
+                val quote = ArchiveStore(context).randomQuote() ?: return daily
+                Verse(quote.first, "CITA · ${quote.second}", quote.second, "quote")
+            }.getOrDefault(daily)
+            else -> daily
+        }
+    }
 }
+

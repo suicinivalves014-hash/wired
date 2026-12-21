@@ -1,8 +1,8 @@
-name: Build WIRED 2.2 APK
+name: Build and verify WIRED 3.0
 
 on:
   push:
-    branches: [main, wired-2.1-refinement]
+    branches: [main, wired-2.1-refinement, wired-3.0]
   workflow_dispatch:
 
 permissions:
@@ -87,6 +87,22 @@ jobs:
             adb shell pm path android
             gradle --no-daemon connectedDebugAndroidTest
 
+      - name: Collect visual smoke screenshots
+        if: steps.storage_tests.outcome == 'success'
+        run: |
+          mkdir -p visual-screenshots
+          for file in $(adb shell run-as com.wired.scripture ls cache/wired-visual); do
+            adb exec-out run-as com.wired.scripture cat "cache/wired-visual/$file" > "visual-screenshots/$file"
+          done
+
+      - name: Upload visual screenshots
+        if: steps.storage_tests.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: WIRED-3.0.0-visual-validation
+          path: visual-screenshots/*.png
+          if-no-files-found: error
+
       - name: Report instrumentation result
         if: always()
         env:
@@ -151,6 +167,11 @@ jobs:
           WIRED_KEY_PASSWORD: ${{ secrets.WIRED_KEY_PASSWORD }}
         run: gradle --no-daemon assembleRelease
 
+      - name: Verify release identity and version
+        run: |
+          "$ANDROID_SDK_ROOT/build-tools/36.0.0/aapt" dump badging app/build/outputs/apk/release/app-release.apk > "$RUNNER_TEMP/apk-badging.txt"
+          grep -F "package: name='com.wired.scripture' versionCode='21' versionName='3.0.0'" "$RUNNER_TEMP/apk-badging.txt"
+
       - name: Verify APK uses the permanent certificate
         env:
           WIRED_KEYSTORE_PATH: ${{ runner.temp }}/wired-release.p12
@@ -169,7 +190,8 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: WIRED-2.2-permanent-signed-apk
+          name: WIRED-3.0.0-permanent-signed-apk
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
+

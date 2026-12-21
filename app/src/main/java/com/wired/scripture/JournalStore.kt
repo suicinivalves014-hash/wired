@@ -4,8 +4,11 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import org.json.JSONObject
+import org.json.JSONArray
+import android.util.Base64
 import java.io.File
 import java.io.InputStream
+import java.io.ByteArrayInputStream
 import java.time.ZoneId
 import java.util.UUID
 
@@ -22,6 +25,15 @@ data class JournalEntry(
     val music: String = "",
     val photos: List<String> = emptyList()
 )
+
+object JournalMoods {
+    val categories = listOf(
+        "Alegría", "Tristeza", "Ansiedad", "Calma", "Soledad", "Enojo", "Confusión",
+        "Vacío", "Esperanza", "Cansancio", "Amor", "Melancolía", "Nostálgico"
+    )
+
+    fun displayName(stored: String): String = if (stored == "Con nostalgia") "Nostálgico" else stored
+}
 
 class JournalStore(context: Context) :
     SQLiteOpenHelper(context.applicationContext, "chemandu.db", null, 1) {
@@ -216,6 +228,48 @@ class JournalStore(context: Context) :
         names.distinct().forEach { name -> photoFile(name)?.delete() }
     }
 
+    /** Import one passphrase-backup entry, keeping its stable ID and timestamps and re-encrypting for this device. */
+    fun importPortableEntry(entry: JSONObject, photoBytes: Map<String, ByteArray>): Boolean {
+        val id = entry.getString("id")
+        val alreadyExists = readableDatabase.rawQuery("SELECT 1 FROM entries WHERE id=?", arrayOf(id)).use { it.moveToFirst() }
+        if (alreadyExists) return false
+        val storedPhotos = mutableListOf<String>()
+        try {
+            val photoRefs = entry.optJSONArray("photos") ?: JSONArray()
+            for (i in 0 until photoRefs.length()) {
+                val archiveName = photoRefs.getString(i)
+                val bytes = photoBytes[archiveName] ?: throw IllegalStateException("Falta una foto del recuerdo; el respaldo no se importó completo.")
+                storedPhotos += storePhoto(ByteArrayInputStream(bytes))
+            }
+            val payload = JSONObject()
+                .put("title", entry.optString("title"))
+                .put("body", entry.optString("body"))
+                .put("location", entry.optString("location").takeIf { it.isNotBlank() })
+                .put("feelings", entry.optJSONObject("feelings") ?: JSONObject())
+                .put("tags", entry.optJSONArray("tags") ?: JSONArray())
+                .put("prompt", entry.optString("prompt").takeIf { it.isNotBlank() })
+                .put("music", entry.optString("music"))
+                .put("photos", JSONArray(storedPhotos))
+                .toString()
+            val encrypted = JournalCrypto.encrypt(payload)
+            val now = System.currentTimeMillis()
+            writableDatabase.beginTransaction()
+            try {
+                writableDatabase.execSQL(
+                    "INSERT OR IGNORE INTO entries(id,created_at,updated_at,timezone_id,encrypted_payload) VALUES(?,?,?,?,?)",
+                    arrayOf(id, entry.getLong("created_at"), now, entry.optString("timezone_id", ZoneId.systemDefault().id), encrypted)
+                )
+                val inserted = writableDatabase.rawQuery("SELECT 1 FROM entries WHERE id=?", arrayOf(id)).use { it.moveToFirst() }
+                writableDatabase.setTransactionSuccessful()
+                if (!inserted) { discardPhotos(storedPhotos); return false }
+            } finally { writableDatabase.endTransaction() }
+            return true
+        } catch (e: Exception) {
+            discardPhotos(storedPhotos)
+            throw e
+        }
+    }
+
     fun photoBytes(name: String): ByteArray? = try {
         val file = photoFile(name) ?: return null
         if (file.isFile) JournalCrypto.decryptBytes(file.readBytes()) else null
@@ -244,3 +298,4 @@ class JournalStore(context: Context) :
         entry.photos.distinct().forEach { name -> photoFile(name)?.delete() }
     }
 }
+

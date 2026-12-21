@@ -15,6 +15,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="wired" android:host="spotify-callback" />
+            </intent-filter>
         </activity>
         <receiver android:name=".ChemanduNotificationReceiver" android:exported="false" />
         <receiver android:name=".ChemanduBootReceiver" android:enabled="true" android:exported="true">
@@ -32,3 +38,4 @@
         </receiver>
     </application>
 </manifest>
+
