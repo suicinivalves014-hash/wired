@@ -86,14 +86,12 @@ jobs:
             adb wait-for-device
             adb shell pm path android
             gradle --no-daemon testDebugUnitTest connectedDebugAndroidTest
-
-      - name: Collect visual smoke screenshots
-        if: steps.storage_tests.outcome == 'success'
-        run: |
-          mkdir -p visual-screenshots
-          for file in $(adb shell run-as com.wired.scripture ls cache/wired-visual); do
-            adb exec-out run-as com.wired.scripture cat "cache/wired-visual/$file" > "visual-screenshots/$file"
-          done
+            mkdir -p visual-screenshots
+            files=$(adb shell run-as com.wired.scripture ls cache/wired-visual)
+            test -n "$files"
+            for file in $files; do
+              adb exec-out run-as com.wired.scripture cat "cache/wired-visual/$file" > "visual-screenshots/$file"
+            done
 
       - name: Upload visual screenshots
         if: steps.storage_tests.outcome == 'success'
