@@ -173,9 +173,11 @@ class StorageRegressionTest {
         val upgraded = WiredDatabase(context).readableDatabase
         val count = upgraded.rawQuery("SELECT COUNT(*) FROM favorites", null).use { it.moveToFirst(); it.getInt(0) }
         val archiveTable = upgraded.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name='archive_entities'", null).use { it.moveToFirst() }
+        val memoryMembership = upgraded.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name='archive_memory_nodes'", null).use { it.moveToFirst() }
         assertEquals(1, count)
         assertTrue(archiveTable)
-        assertEquals(2, upgraded.version)
+        assertTrue(memoryMembership)
+        assertEquals(WiredDatabase.DATABASE_VERSION, upgraded.version)
     }
 
     @Test
