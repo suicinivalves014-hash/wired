@@ -125,6 +125,38 @@ class ArchiveStore(context: Context) {
         database.insertWithOnConflict("archive_music", null, values, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
+    fun musicFolder(): List<ArchiveEntity> = database.rawQuery(
+        "SELECT e.id,e.kind,e.name,e.subtitle,e.source,e.external_id,e.source_url,e.metadata_json FROM archive_entities e JOIN archive_music m ON m.entity_id=e.id ORDER BY e.name COLLATE NOCASE", null
+    ).use { c -> buildList { while (c.moveToNext()) add(ArchiveEntity(c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getString(4),c.getString(5),c.getString(6),c.getString(7))) } }
+
+    fun removeFromMusicFolder(entityId: String) { database.delete("archive_music", "entity_id=?", arrayOf(entityId)) }
+
+    /** Films enter MEMORY only after an explicit user choice. Other saved archive records remain discoverable. */
+    fun memoryEntities(): List<ArchiveEntity> = memoryQuery(null)
+    fun memorySearch(query: String): List<ArchiveEntity> = memoryQuery(query)
+
+    private fun memoryQuery(query: String?): List<ArchiveEntity> {
+        val selection = if (query.isNullOrBlank()) "" else " AND (e.name LIKE ? OR e.subtitle LIKE ?)"
+        val args = if (selection.isEmpty()) emptyArray() else arrayOf("%$query%", "%$query%")
+        val sql = """SELECT e.id,e.kind,e.name,e.subtitle,e.source,e.external_id,e.source_url,e.metadata_json
+            FROM archive_entities e LEFT JOIN archive_films f ON f.entity_id=e.id
+            LEFT JOIN archive_memory_nodes n ON n.entity_id=e.id
+            WHERE (f.entity_id IS NULL OR n.entity_id IS NOT NULL)$selection
+            ORDER BY e.updated_at DESC,e.name COLLATE NOCASE LIMIT 250""".trimIndent()
+        return database.rawQuery(sql, args).use { c -> buildList { while (c.moveToNext()) add(ArchiveEntity(c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getString(4),c.getString(5),c.getString(6),c.getString(7))) } }
+    }
+
+    fun includeFilmInMemory(entityId: String) {
+        require(database.rawQuery("SELECT 1 FROM archive_films WHERE entity_id=?", arrayOf(entityId)).use { it.moveToFirst() })
+        database.insertWithOnConflict("archive_memory_nodes", null, ContentValues().apply {
+            put("entity_id", entityId); put("added_at", System.currentTimeMillis())
+        }, SQLiteDatabase.CONFLICT_IGNORE)
+    }
+
+    fun isFilmInMemory(entityId: String): Boolean = database.rawQuery(
+        "SELECT 1 FROM archive_memory_nodes WHERE entity_id=?", arrayOf(entityId)
+    ).use { it.moveToFirst() }
+
     fun addRelation(fromId: String, toId: String, relation: String, origin: String = "PERSONAL", sourceUrl: String = ""): Boolean {
         require(fromId != toId && relation.isNotBlank())
         val values = ContentValues().apply {
@@ -298,4 +330,3 @@ class ArchiveStore(context: Context) {
 
     private object BabelStoreHolder { fun open(path: String) = SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READONLY) }
 }
-

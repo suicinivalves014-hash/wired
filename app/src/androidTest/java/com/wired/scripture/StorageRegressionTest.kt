@@ -219,6 +219,20 @@ class StorageRegressionTest {
         assertEquals("Film, The", film.title)
         assertEquals("A quote, with commas", film.review)
         assertEquals(4.5, film.rating!!, 0.01)
+        assertTrue("Las películas importadas no deben aparecer solas en MEMORY.", store.memorySearch("Film, The").isEmpty())
+        store.includeFilmInMemory(film.entityId)
+        assertEquals("Film, The", store.memorySearch("Film, The").single().name)
+    }
+
+    @Test
+    fun musicFolderStoresAndRemovesMusicBrainzSelectionsWithoutDeletingArchiveEntity() {
+        val store = ArchiveStore(context)
+        val id = store.saveEntity("RECORDING", "Prueba sonora", "Artista", "musicbrainz", "recording-1")
+        store.saveMusic(id, "Artista", "Disco")
+        assertEquals(id, store.musicFolder().single().id)
+        store.removeFromMusicFolder(id)
+        assertTrue(store.musicFolder().isEmpty())
+        assertEquals("Prueba sonora", store.entities().single { it.id == id }.name)
     }
 
     @Test
@@ -267,4 +281,3 @@ class StorageRegressionTest {
         assertEquals(1, ArchiveStore(context).timeCapsules(includeLocked = true).size)
     }
 }
-

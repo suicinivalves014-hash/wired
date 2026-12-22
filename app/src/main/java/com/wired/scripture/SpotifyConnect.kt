@@ -14,7 +14,7 @@ import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.security.SecureRandom
 
-data class SpotifyRecentTrack(val title: String, val artist: String, val playedAt: String, val url: String, val imageUrl: String)
+data class SpotifyRecentTrack(val title: String, val artist: String, val playedAt: String, val url: String, val imageUrl: String, val uri: String = "")
 
 /** PKCE connection for the app owner's personal Spotify account. Playback records are never persisted. */
 object SpotifyConnect {
@@ -35,7 +35,7 @@ object SpotifyConnect {
             .appendQueryParameter("code_challenge", challenge).appendQueryParameter("state", state)
             .appendQueryParameter("scope", listOf(
                 "user-read-recently-played", "user-read-currently-playing", "user-read-playback-state",
-                "user-top-read", "user-library-read"
+                "user-top-read", "user-library-read", "playlist-read-private", "playlist-modify-private"
             ).joinToString(" ")).build()
         activity.startActivity(Intent(Intent.ACTION_VIEW, uri))
     }
@@ -71,8 +71,11 @@ object SpotifyConnect {
         return parseTracks(getJson(context, "me/player/recently-played?limit=50"), "track", "played_at")
     }
 
-    fun currentlyPlaying(context: Context): List<SpotifyRecentTrack> =
-        parseTracks(getJson(context, "me/player/currently-playing"), "item", "")
+    fun currentlyPlaying(context: Context): List<SpotifyRecentTrack> {
+        val response = getJson(context, "me/player/currently-playing") ?: return emptyList()
+        val track = response.optJSONObject("item") ?: return emptyList()
+        return parseTracks(JSONObject().put("items", JSONArray().put(JSONObject().put("item", track))), "item", "")
+    }
 
     fun topTracks(context: Context): List<SpotifyRecentTrack> =
         parseTracks(getJson(context, "me/top/tracks?time_range=medium_term&limit=20"), "track", "")
@@ -103,7 +106,7 @@ object SpotifyConnect {
             val artists = track.optJSONArray("artists")
             val artistNames = (0 until (artists?.length() ?: 0)).mapNotNull { artists?.optJSONObject(it)?.optString("name")?.takeIf(String::isNotBlank) }
             val image = track.optJSONObject("album")?.optJSONArray("images")?.optJSONObject(0)?.optString("url").orEmpty()
-            SpotifyRecentTrack(title, artistNames.joinToString(", "), item.optString(dateField), track.optJSONObject("external_urls")?.optString("spotify").orEmpty(), image)
+            SpotifyRecentTrack(title, artistNames.joinToString(", "), item.optString(dateField), track.optJSONObject("external_urls")?.optString("spotify").orEmpty(), image, track.optString("uri"))
         }
     }
 
@@ -129,7 +132,43 @@ object SpotifyConnect {
 
     fun disconnect(context: Context) { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply() }
     fun isConnected(context: Context): Boolean = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).let {
-        it.contains("token") && it.getInt("scope_version", 0) >= 2
+        it.contains("token") && it.getInt("scope_version", 0) >= 3
+    }
+
+    /** Puts a selected song in a private Spotify playlist. Track metadata is not retained by WIRED. */
+    fun addToWiredPlaylist(context: Context, spotifyUri: String) {
+        require(spotifyUri.startsWith("spotify:track:")) { "Spotify no devolvió un identificador válido para esta canción." }
+        val items = getJson(context, "me/playlists?limit=50")?.optJSONArray("items") ?: JSONArray()
+        var playlistId: String? = null
+        for (i in 0 until items.length()) {
+            val item = items.optJSONObject(i) ?: continue
+            if (item.optString("name") == "WIRED // Música") { playlistId = item.optString("id").takeIf(String::isNotBlank); break }
+        }
+        if (playlistId == null) {
+            val created = postJson(context, "me/playlists", JSONObject()
+                .put("name", "WIRED // Música")
+                .put("description", "Selección personal guardada desde WIRED")
+                .put("public", false))
+            playlistId = created.optString("id").takeIf(String::isNotBlank)
+                ?: throw IllegalStateException("Spotify no devolvió la playlist privada.")
+        }
+        postJson(context, "playlists/$playlistId/items", JSONObject().put("uris", JSONArray().put(spotifyUri)))
+    }
+
+    private fun postJson(context: Context, path: String, payload: JSONObject): JSONObject {
+        val conn = URL("https://api.spotify.com/v1/$path").openConnection() as HttpURLConnection
+        try {
+            conn.connectTimeout = 12_000; conn.readTimeout = 18_000; conn.requestMethod = "POST"; conn.doOutput = true
+            conn.setRequestProperty("Authorization", "Bearer ${accessToken(context)}")
+            conn.setRequestProperty("Content-Type", "application/json"); conn.setRequestProperty("Accept", "application/json")
+            conn.outputStream.use { it.write(payload.toString().toByteArray(StandardCharsets.UTF_8)) }
+            val code = conn.responseCode
+            val body = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (code == 401) { disconnect(context); throw IllegalStateException("La conexión venció. Volvé a vincular Spotify.") }
+            if (code == 403) throw IllegalStateException("Spotify no habilitó la edición de playlists. Volvé a vincular WIRED y aceptá los permisos nuevos.")
+            if (code !in 200..299) throw IllegalStateException("No se pudo guardar la canción en Spotify (HTTP $code).")
+            return if (body.isBlank()) JSONObject() else JSONObject(body)
+        } finally { conn.disconnect() }
     }
 
     private fun accessToken(context: Context): String {
@@ -155,7 +194,7 @@ object SpotifyConnect {
         prefs.edit().putString("token", Base64.encodeToString(JournalCrypto.encrypt(access), Base64.NO_WRAP))
             .putString("refresh", Base64.encodeToString(JournalCrypto.encrypt(refresh), Base64.NO_WRAP))
             .putLong("expires_at", System.currentTimeMillis() + response.optLong("expires_in", 3600L) * 1000L)
-            .putInt("scope_version", 2).apply()
+            .putInt("scope_version", 3).apply()
     }
 
     private fun tokenRequest(fields: Map<String, String>): JSONObject {

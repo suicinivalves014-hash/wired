@@ -43,12 +43,17 @@ class VisualSmokeTest {
             capture(device, app, "03-books")
             tap(device, "INVESTIGACIÓN"); capture(device, app, "04-research")
             tap(device, "DOMINIO PÚBLICO"); capture(device, app, "05-public-domain")
+            assertTrue("El catálogo externo debe quedar disponible.", device.hasObject(By.text("ABRIR CATÁLOGO DE PROJECT GUTENBERG")))
+            assertTrue("No debe mostrarse la búsqueda interna anterior.", !device.hasObject(By.text("⌕  BUSCAR LIBROS")))
             tap(device, "ARCHIVE"); capture(device, app, "06-sound")
-            tap(device, "CINE"); capture(device, app, "07-cinema")
-            tap(device, "MEMORY"); capture(device, app, "08-memory")
-            tap(device, ">_"); capture(device, app, "09-terminal")
+            tap(device, "MI MÚSICA"); assertTrue(device.hasObject(By.textContains("CARPETA MUSICAL"))); capture(device, app, "07-music-folder")
+            tap(device, "DESCUBRIR"); assertTrue(device.hasObject(By.textContains("DESCUBRIR MÚSICA"))); capture(device, app, "08-music-discovery")
+            tap(device, "BUSCAR"); device.waitForIdle()
+            tap(device, "CINE"); capture(device, app, "09-cinema")
+            tap(device, "MEMORY"); capture(device, app, "10-memory")
+            tap(device, ">_"); capture(device, app, "11-terminal")
             assertNotNull(device.wait(Until.findObject(By.desc("Configuración")), 3_000))
-            device.findObject(By.desc("Configuración")).click(); capture(device, app, "10-settings")
+            device.findObject(By.desc("Configuración")).click(); capture(device, app, "12-settings")
 
             scenario.onActivity { activity ->
                 val authenticated = MainActivity::class.java.getDeclaredField("chemanduAuthenticated").apply { isAccessible = true }
@@ -56,7 +61,7 @@ class VisualSmokeTest {
                 MainActivity::class.java.getDeclaredMethod("showTab", String::class.java).apply { isAccessible = true }.invoke(activity, "chemandu.exe")
             }
             device.waitForIdle()
-            capture(device, app, "11-journal")
+            capture(device, app, "13-journal")
             tapContains(device, "ESCRIBIR UN FRAGMENTO")
             assertNotNull("No se abrió el editor del diario.", device.wait(Until.findObject(By.textContains("Título del fragmento")), 4_000))
             repeat(3) {
@@ -64,7 +69,7 @@ class VisualSmokeTest {
                 device.waitForIdle()
             }
             assertNotNull("El selector de ánimos no aparece en el editor.", device.wait(Until.findObject(By.textContains("Alegría")), 3_000))
-            capture(device, app, "12-journal-moods")
+            capture(device, app, "14-journal-moods")
         }
     }
 

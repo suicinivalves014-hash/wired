@@ -101,6 +101,7 @@ class WiredDatabase(context: Context) : SQLiteOpenHelper(
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) createArchiveSchema(db)
+        if (oldVersion < 3) createMemoryMembershipSchema(db)
     }
 
     private fun createArchiveSchema(db: SQLiteDatabase) {
@@ -221,11 +222,19 @@ class WiredDatabase(context: Context) : SQLiteOpenHelper(
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_archive_relation_from ON archive_relations(from_entity)")
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_archive_relation_to ON archive_relations(to_entity)")
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_archive_activity_date ON archive_activity(happened_at)")
+        createMemoryMembershipSchema(db)
+    }
+
+    private fun createMemoryMembershipSchema(db: SQLiteDatabase) {
+        db.execSQL("""CREATE TABLE IF NOT EXISTS archive_memory_nodes(
+            entity_id TEXT PRIMARY KEY NOT NULL,
+            added_at INTEGER NOT NULL,
+            FOREIGN KEY(entity_id) REFERENCES archive_entities(id) ON DELETE CASCADE
+        )""".trimIndent())
     }
 
     companion object {
         const val DATABASE_NAME = "wired_v2.db"
-        const val DATABASE_VERSION = 2
+        const val DATABASE_VERSION = 3
     }
 }
-

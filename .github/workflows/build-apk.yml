@@ -94,7 +94,7 @@ jobs:
         if: steps.storage_tests.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: WIRED-3.0.1-visual-validation
+          name: WIRED-3.0.2-visual-validation
           path: visual-screenshots/**/*.png
           if-no-files-found: error
 
@@ -165,7 +165,7 @@ jobs:
       - name: Verify release identity and version
         run: |
           "$ANDROID_SDK_ROOT/build-tools/36.0.0/aapt" dump badging app/build/outputs/apk/release/app-release.apk > "$RUNNER_TEMP/apk-badging.txt"
-          grep -F "package: name='com.wired.scripture' versionCode='22' versionName='3.0.1'" "$RUNNER_TEMP/apk-badging.txt"
+          grep -F "package: name='com.wired.scripture' versionCode='23' versionName='3.0.2'" "$RUNNER_TEMP/apk-badging.txt"
 
       - name: Verify APK uses the permanent certificate
         env:
@@ -190,7 +190,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: WIRED-3.0.1-permanent-signed-apk
+          name: WIRED-3.0.2-permanent-signed-apk
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14

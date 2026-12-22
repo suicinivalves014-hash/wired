@@ -27,7 +27,7 @@ data class CatalogHit(
 object CatalogIntegrations {
     private val rateLock = Any()
     private val lastRequest = mutableMapOf<String, Long>()
-    private const val USER_AGENT = "WIRED/3.0.1 (https://github.com/suicinivalves014-hash/wired)"
+    private const val USER_AGENT = "WIRED/3.0.2 (https://github.com/suicinivalves014-hash/wired)"
 
     fun search(store: ArchiveStore, service: String, query: String): List<CatalogHit> {
         require(query.isNotBlank()) { "Escribí algo para buscar." }
@@ -60,8 +60,31 @@ object CatalogIntegrations {
         return id
     }
 
+    /** Discover artist connections from the user's saved MusicBrainz artists (never Spotify listening data). */
+    fun relatedMusicBrainzArtists(seed: ArchiveEntity): List<CatalogHit> {
+        require(seed.kind == "ARTIST" && seed.source == "musicbrainz") { "Elegí un artista guardado de MusicBrainz." }
+        val id = seed.externalId
+        require(id.matches(Regex("[0-9a-fA-F-]{36}"))) { "El identificador de MusicBrainz no es válido." }
+        val root = requestUrl("musicbrainz", "https://musicbrainz.org/ws/2/artist/$id?inc=artist-rels&fmt=json")
+        val relations = root.optJSONArray("relations") ?: JSONArray()
+        val seen = mutableSetOf<String>()
+        return (0 until relations.length()).mapNotNull { i ->
+            val relation = relations.optJSONObject(i) ?: return@mapNotNull null
+            val artist = relation.optJSONObject("artist") ?: return@mapNotNull null
+            val artistId = artist.optString("id"); val name = artist.optString("name")
+            if (artistId.isBlank() || name.isBlank() || artistId == id || !seen.add(artistId)) null else {
+                val type = relation.optString("type").ifBlank { "RELACIÓN MUSICAL" }
+                CatalogHit("musicbrainz", "ARTIST", artistId, name, "${type.replaceFirstChar { it.uppercase() }} · relacionado con ${seed.name}", "", "https://musicbrainz.org/artist/$artistId")
+            }
+        }.take(30)
+    }
+
     private fun request(service: String, query: String): JSONObject {
         val endpoint = searchUrl(service, query)
+        return requestUrl(service, endpoint)
+    }
+
+    private fun requestUrl(service: String, endpoint: String): JSONObject {
         val rateKey = if (service.startsWith("musicbrainz")) "musicbrainz" else service
         if (service.startsWith("musicbrainz") || service == "openlibrary") synchronized(rateLock) {
             val previous = lastRequest[rateKey] ?: 0L

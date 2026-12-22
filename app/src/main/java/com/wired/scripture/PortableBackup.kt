@@ -36,7 +36,7 @@ object PortableBackup {
     private val tableOrder = listOf(
         "favorite_collections", "favorites", "journal_entries", "personal_notes", "reading_progress", "reading_history",
         "reading_plans", "reading_plan_days", "archive_entities", "archive_books", "archive_films", "archive_music",
-        "archive_relations", "archive_notes", "archive_quotes", "archive_activity", "archive_import_batches",
+        "archive_relations", "archive_memory_nodes", "archive_notes", "archive_quotes", "archive_activity", "archive_import_batches",
         "archive_sync_state", "journal_time_capsules"
     )
     private val wiredTables = tableOrder.toSet()
@@ -304,4 +304,3 @@ object PortableBackup {
         finally { spec.clearPassword() }
     }
 }
-

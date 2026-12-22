@@ -64,6 +64,7 @@ class MainActivity : FragmentActivity() {
     private var activeResearchType = "works"
     private var activeArchiveSection = "SOUND"
     private var activeSoundType = "musicbrainz"
+    private var activeSoundArea = "SEARCH"
     private var activeSpotifyMode = "RECENT"
     private var pendingBabelCover: ByteArray? = null
     private var babelCoverPreview: ImageView? = null
@@ -332,7 +333,13 @@ class MainActivity : FragmentActivity() {
         content.addView(label("Los catálogos de Project Gutenberg no determinan por sí solos la situación legal de una obra en tu país.", 9f, muted).apply {
             gravity = Gravity.START; setPadding(0, 0, 0, dp(12))
         })
-        addCatalogSearch("gutendex", "BUSCAR LIBROS", "Elegí el formato disponible y abrilo en la fuente original.")
+        content.addView(label("La búsqueda integrada de dominio público se quitó. Podés explorar el catálogo de Project Gutenberg; verificá la disponibilidad de cada título según tu país.", 9f, muted).apply {
+            gravity = Gravity.START; setLineSpacing(dp(3).toFloat(), 1f); setPadding(0, 0, 0, dp(14))
+        })
+        content.addView(actionButton("ABRIR CATÁLOGO DE PROJECT GUTENBERG") {
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.gutenberg.org/ebooks/"))) }
+                .onFailure { Toast.makeText(this, "No se pudo abrir el catálogo.", Toast.LENGTH_SHORT).show() }
+        })
     }
 
     private fun addCatalogSearch(service: String, buttonText: String, helper: String, initialQuery: String = "") {
@@ -385,6 +392,59 @@ class MainActivity : FragmentActivity() {
         content.addView(sectionHeading("WIRED  /  ARCHIVO PERSONAL", "ARCHIVE", "Una historia cultural elegida por vos; queda en este dispositivo.", violet))
         archiveNavigation(activeArchiveSection)
         if (activeArchiveSection == "CINEMA") { showCinemaArchive(); return }
+        val musicSections = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("SEARCH" to "BUSCAR", "FOLDER" to "MI MÚSICA", "DISCOVER" to "DESCUBRIR").forEach { (key, title) ->
+            musicSections.addView(actionButton(if (activeSoundArea == key) "◆ $title" else title) {
+                activeSoundArea = key; showTab("ARCHIVE")
+            }.apply { textSize = 8f; setTextColor(if (activeSoundArea == key) green else muted) },
+                LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(5) })
+        }
+        content.addView(musicSections, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+        if (activeSoundArea == "FOLDER") {
+            content.addView(label("CARPETA MUSICAL  /  GUARDADA EN ESTE DISPOSITIVO", 9f, green, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(8)) })
+            content.addView(label("Las selecciones de MusicBrainz quedan en tu archivo local. Las canciones de Spotify se guardan en una playlist privada de Spotify.", 8.5f, muted).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(10)) })
+            val saved = archive.musicFolder()
+            if (saved.isEmpty()) content.addView(label("Todavía no guardaste música de MusicBrainz. Buscá artistas, álbumes o grabaciones para empezar.", 9f, muted).apply { gravity = Gravity.START })
+            saved.forEach { item ->
+                val row = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), dp(9), dp(10), dp(9)); background = terminalPanel(Color.rgb(12, 13, 19), green) }
+                row.addView(label(item.name, 11f, lavender, true).apply { gravity = Gravity.START })
+                row.addView(label("${item.kind}  /  ${item.subtitle}  /  MUSICBRAINZ", 8f, muted).apply { gravity = Gravity.START; setPadding(0, dp(3), 0, 0) })
+                row.addView(actionButton("QUITAR DE MI CARPETA") { archive.removeFromMusicFolder(item.id); showTab("ARCHIVE") })
+                content.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
+            }
+            return
+        }
+        if (activeSoundArea == "DISCOVER") {
+            content.addView(label("DESCUBRIR MÚSICA  /  A PARTIR DE TU CARPETA", 9f, violet, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(5)) })
+            content.addView(label("Elegí un artista de MusicBrainz que ya guardaste. WIRED busca relaciones musicales publicadas en MusicBrainz y vos decidís qué sumar. No se analizan tus escuchas de Spotify.", 8.5f, muted).apply { gravity = Gravity.START; setLineSpacing(dp(2).toFloat(), 1f); setPadding(0, 0, 0, dp(9)) })
+            val artists = archive.musicFolder().filter { it.kind == "ARTIST" && it.source == "musicbrainz" }
+            if (artists.isEmpty()) {
+                content.addView(label("Guardá primero algún artista desde la búsqueda de MusicBrainz.", 9f, muted).apply { gravity = Gravity.START })
+                return
+            }
+            val selector = Spinner(this).apply { adapter = terminalSpinnerAdapter(artists.map { it.name }) }
+            content.addView(selector)
+            val discoveryResults = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            content.addView(actionButton("ENCONTRAR ARTISTAS RELACIONADOS") {
+                val seed = artists[selector.selectedItemPosition.coerceIn(0, artists.lastIndex)]
+                discoveryResults.removeAllViews(); discoveryResults.addView(label("CONSULTANDO RELACIONES DE MUSICBRAINZ…", 9f, green))
+                Thread { val result = runCatching { CatalogIntegrations.relatedMusicBrainzArtists(seed) }; runOnUiThread {
+                    discoveryResults.removeAllViews()
+                    result.onSuccess { hits ->
+                        if (hits.isEmpty()) discoveryResults.addView(label("NO HAY RELACIONES PUBLICADAS PARA ESTE ARTISTA.", 9f, muted))
+                        hits.forEach { hit ->
+                            val row = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(9), dp(8), dp(9), dp(8)); background = terminalPanel(Color.rgb(12, 13, 19), violet) }
+                            row.addView(label(hit.title, 10.5f, lavender, true).apply { gravity = Gravity.START })
+                            row.addView(label(hit.subtitle, 8f, muted).apply { gravity = Gravity.START })
+                            row.addView(actionButton("＋ SUMAR A MI CARPETA") { CatalogIntegrations.save(archive, hit); Toast.makeText(this@MainActivity, "ARTISTA GUARDADO EN TU CARPETA MUSICAL", Toast.LENGTH_SHORT).show(); showTab("ARCHIVE") })
+                            discoveryResults.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
+                        }
+                    }.onFailure { discoveryResults.addView(label(it.message ?: "NO SE PUDIERON CARGAR LAS RELACIONES.", 8.5f, violet)) }
+                } }.start()
+            })
+            content.addView(discoveryResults)
+            return
+        }
         content.addView(label("MUSICBRAINZ  /  IDENTIFICACIÓN MUSICAL", 9f, green, true).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(8)) })
         val soundModes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("musicbrainz" to "ARTISTAS", "musicbrainz_release" to "ÁLBUMES", "musicbrainz_recording" to "GRABACIONES").forEach { (type, caption) ->
@@ -409,7 +469,7 @@ class MainActivity : FragmentActivity() {
                         val savedLabel = when (hit.kind) { "ALBUM" -> "ÁLBUM"; "RECORDING" -> "GRABACIÓN"; else -> "ARTISTA" }
                         row.addView(actionButton("GUARDÁ $savedLabel") {
                             CatalogIntegrations.save(archive, hit)
-                            Toast.makeText(this@MainActivity, "$savedLabel GUARDADO EN MEMORY", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@MainActivity, "$savedLabel GUARDADO EN TU CARPETA MUSICAL", Toast.LENGTH_SHORT).show()
                         })
                         resultBox.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
                     }
@@ -464,14 +524,21 @@ class MainActivity : FragmentActivity() {
                             ))
                             tracks.forEach { track ->
                                 val detail = listOf(track.artist, track.playedAt.takeIf { it.isNotBlank() }).filterNotNull().filter { it.isNotBlank() }.joinToString("  /  ")
-                                spotifyResults.addView(actionButton(listOf(track.title, detail).filter { it.isNotBlank() }.joinToString("\n")) {
-                                    track.url.takeIf { it.startsWith("https://open.spotify.com/") }?.let {
-                                        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }
-                                    }
-                                }.apply {
-                                    setTextColor(lavender)
-                                    contentDescription = "${track.title}, ${track.artist}. Abrir en Spotify."
+                                val trackRow = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), dp(8), dp(10), dp(9)); background = terminalPanel(Color.rgb(12, 12, 20), green) }
+                                trackRow.addView(label(track.title, 10.5f, lavender, true).apply { gravity = Gravity.START })
+                                if (detail.isNotBlank()) trackRow.addView(label(detail, 8f, muted).apply { gravity = Gravity.START; setPadding(0, dp(2), 0, dp(4)) })
+                                trackRow.addView(actionButton("ABRIR EN SPOTIFY") {
+                                    track.url.takeIf { it.startsWith("https://open.spotify.com/") }?.let { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))) } }
                                 })
+                                if (track.uri.startsWith("spotify:track:")) trackRow.addView(actionButton("＋ AÑADIR A PLAYLIST PRIVADA WIRED // MÚSICA") {
+                                    Toast.makeText(this@MainActivity, "GUARDANDO EN SPOTIFY…", Toast.LENGTH_SHORT).show()
+                                    Thread { val outcome = runCatching { SpotifyConnect.addToWiredPlaylist(this@MainActivity, track.uri) }; runOnUiThread {
+                                        outcome.onSuccess { Toast.makeText(this@MainActivity, "SUMADA A LA PLAYLIST PRIVADA WIRED // MÚSICA", Toast.LENGTH_LONG).show() }
+                                            .onFailure { Toast.makeText(this@MainActivity, it.message ?: "No se pudo guardar la canción.", Toast.LENGTH_LONG).show() }
+                                    } }.start()
+                                })
+                                trackRow.contentDescription = "${track.title}, ${track.artist}. Spotify."
+                                spotifyResults.addView(trackRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
                             }
                         }.onFailure { spotifyResults.addView(label(it.message ?: "NO SE PUDO CONSULTAR SPOTIFY.", 9f, violet)) }
                     }
@@ -523,6 +590,9 @@ class MainActivity : FragmentActivity() {
             item.addView(label(film.title + (film.year?.let { "  ($it)" } ?: ""), 11f, lavender, true).apply { gravity = Gravity.START })
             item.addView(label(listOf(film.watchedAt, film.rating?.let { "★ $it" }, if (film.rewatch) "REVISITA" else null).filterNotNull().filter { it.isNotBlank() }.joinToString("  /  "), 8f, green).apply { gravity = Gravity.START })
             if (film.review.isNotBlank()) item.addView(label(film.review, 9f, lavender).apply { gravity = Gravity.START; setPadding(0, dp(5), 0, 0) })
+            item.addView(actionButton(if (archive.isFilmInMemory(film.entityId)) "YA ESTÁ EN MEMORY" else "＋ AGREGAR A MEMORY") {
+                archive.includeFilmInMemory(film.entityId); Toast.makeText(this, "PELÍCULA AGREGADA A MEMORY", Toast.LENGTH_SHORT).show(); showTab("ARCHIVE")
+            }.apply { isEnabled = !archive.isFilmInMemory(film.entityId); alpha = if (isEnabled) 1f else 0.65f })
             content.addView(item, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
         }
     }
@@ -530,7 +600,7 @@ class MainActivity : FragmentActivity() {
     private fun showMemory(initialQuery: String = "") {
         content.addView(sectionHeading("WIRED  /  NODOS ELEGIDOS POR VOS", "MEMORY", "Conexiones personales entre libros, ideas, música, cine y recuerdos.", violet))
         content.addView(label("Las relaciones externas se muestran como referencias. Las conexiones de este mapa las confirmás vos.", 9f, muted).apply { gravity = Gravity.START; setPadding(0, 0, 0, dp(10)) })
-        val graphNodes = runCatching { archive.entities().take(24) }.getOrDefault(emptyList())
+        val graphNodes = runCatching { archive.memoryEntities().take(24) }.getOrDefault(emptyList())
         val graphIds = graphNodes.map { it.id }.toSet()
         val edges = graphNodes.flatMap { node -> runCatching { archive.relations(node.id).map { it.first.fromId to it.first.toId } }.getOrDefault(emptyList()) }
             .filter { it.first in graphIds && it.second in graphIds }.distinct()
@@ -561,8 +631,8 @@ class MainActivity : FragmentActivity() {
         content.addView(externalResults)
         fun render(query: String = "") {
             resultBox.removeAllViews()
-            val entities = runCatching { archive.search(query) }.getOrDefault(emptyList())
-            if (entities.isEmpty()) resultBox.addView(label("NO HAY NODOS TODAVÍA. GUARDÁ UN LIBRO, INVESTIGACIÓN, ARTISTA O PELÍCULA.", 9f, muted).apply { gravity = Gravity.START })
+            val entities = runCatching { archive.memorySearch(query) }.getOrDefault(emptyList())
+            if (entities.isEmpty()) resultBox.addView(label("NO HAY NODOS TODAVÍA. LAS PELÍCULAS SE AGREGAN A MEMORY UNA POR UNA DESDE ARCHIVE.", 9f, muted).apply { gravity = Gravity.START })
             entities.take(100).forEach { entity ->
                 val row = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), dp(9), dp(10), dp(9)); background = terminalPanel(Color.rgb(11, 13, 19), if (entity.kind == "ENTITY") violet else green) }
                 row.addView(label(entity.name, 11f, lavender, true).apply { gravity = Gravity.START })
